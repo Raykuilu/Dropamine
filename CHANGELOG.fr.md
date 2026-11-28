@@ -2,6 +2,18 @@
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
+## 3.14.1
+
+> Sac de couchage : invitations tant que tu es couché
+
+### Changements
+- Sac de couchage : les invitations automatiques restent ouvertes tant que tu es au repos dans le sac (son aura « Au repos », 2 h au plus), au lieu de 5 minutes. Quand tu te lèves : « Invitations fermées. » Recouche-toi dans le sac et les invitations se rouvrent toutes seules (« Invitations rouvertes. »), sans nouvelle annonce en /dire et sans réinviter personne, même après un /reload.
+- `/drop sac test` : essaie l'invitation automatique sans poser le sac (par exemple pendant sa recharge) : 2 minutes comme si tu étais au repos, rien n'est dit en /dire. `/drop sac test stop` l'arrête.
+- `/drop sac aura` : dit si l'addon voit l'aura « Au repos » du sac sur toi (vert : vue, jaune : pas sur toi, rouge : illisible sur ce client).
+
+### Correctifs
+- Sac de couchage : un joueur déjà invité n'est plus réinvité au clic suivant sur la macro.
+
 ## 3.14.0
 
 > Le sac de couchage

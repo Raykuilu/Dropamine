@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.14.1
+
+> Sleeping bag: invites while you rest
+
+### Changes
+- Sleeping bag: auto-invites now stay open as long as you are resting in the bag (the bag's rest aura, up to 2 hours) instead of 5 minutes. When you get up: "Invites closed." Lie down in the bag again and invites reopen by themselves ("Invites reopened."), with no new /say announcement and without inviting anyone twice, even after a /reload.
+- `/drop bag test`: try the auto-invite without putting the bag down (for example while it is on cooldown): 2 minutes as if you were resting, nothing is said in /say. `/drop bag test stop` ends it.
+- `/drop bag aura`: tells you whether the addon sees the bag's rest aura on you (green: seen, yellow: not on you, red: unreadable on this client).
+
+### Fixes
+- Sleeping bag: a player who was already invited is no longer invited again on your next click on the macro.
+
 ## 3.14.0
 
 > The sleeping bag
