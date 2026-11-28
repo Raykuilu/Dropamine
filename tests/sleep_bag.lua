@@ -219,5 +219,54 @@ check(prints[1] == "|cffffd100Aura « Au repos » du sac (1331671) : pas sur toi
 aura = 99999 prints = {} ns.SlashExt.sac("aura") check(prints[1] == "|cff40ff40Aura « Au repos » du sac (1331671) : vue sur toi.|r", "/drop sac aura : vue")
 SB.Test(true) aura = nil SB.OnAura("player")
 _G.C_Timer = nil
+
+-- sortir du sac et s'y recoucher : invitations rouvertes toutes seules, sans réinviter personne
+local reads = 0
+_G.C_UnitAuras = { GetPlayerAuraBySpellID = function(id) reads = reads + 1 if id == 1331671 and aura then return { spellId = id, expirationTime = aura } end return nil end }
+local function reload()   -- la mémoire de l'addon repart à zéro, DropamineDB reste
+  SB.state.until_, SB.state.open, SB.state.rest, SB.state.pose = 0, nil, nil, nil
+  SB.state.invited, SB.state.queue, SB.state.blocked, SB.state.lastAnnounce = {}, {}, {}, -1e9
+end
+group, leader, raid = 0, false, false ns.db.sleepBagClick = nil
+T = 100000 cd = { 99999, 600 } said = {} invited = {} prints = {} SB.state.queue = {}
+aura = T + 7200 ns.SlashExt.sac("annonce") check(#said == 1, "cycle : annonce, déjà au repos")
+whisper("inv", "Abe") check(invited[1] == "Abe", "cycle : Abe invité")
+prints = {} T = 100100 aura = nil SB.OnAura("player") check(prints[1] == "Invitations fermées.", "cycle 1 : sorti du sac, fermé")
+whisper("inv", "Bob2") check(#invited == 1, "hors du sac : pas d'invitation")
+prints = {} T = 100200 aura = T + 7000 SB.OnAura("player") check(prints[1] == "Invitations rouvertes." and #prints == 1, "cycle 1 : recouché, rouvert sans macro")
+check(#said == 1, "pas de nouvelle annonce en /dire")
+whisper("inv", "Abe") check(#invited == 1, "Abe pas réinvité après la réouverture")
+whisper("inv", "Bob2") check(invited[2] == "Bob2", "Bob2 invité après la réouverture")
+SB.OnAura("player") check(#prints == 2, "aura toujours là : pas de second « rouvertes »")
+-- deuxième cycle, avec /reload pendant la sortie
+prints = {} T = 100300 aura = nil SB.OnAura("player") check(prints[1] == "Invitations fermées.", "cycle 2 : fermé")
+reload()
+prints = {} T = 100400 aura = T + 6800 SB.OnAura("player") check(prints[1] == "Invitations rouvertes.", "cycle 2 : /reload pendant la sortie, rouvert")
+whisper("inv", "Abe") whisper("inv", "Bob2") check(#invited == 2, "après /reload : Abe et Bob2 pas réinvités")
+whisper("inv", "Cyd") check(invited[3] == "Cyd", "après /reload : Cyd invité")
+-- /reload pendant le repos : la fenêtre reste ouverte, la liste aussi
+reload() T = 100500 whisper("inv", "Cyd") check(#invited == 3, "/reload au repos : Cyd pas réinvité")
+whisper("inv", "Dee") check(invited[4] == "Dee", "/reload au repos : Dee invitée")
+-- troisième cycle
+prints = {} T = 100600 aura = nil SB.OnAura("player") T = 100700 aura = T + 6600 SB.OnAura("player")
+check(prints[1] == "Invitations fermées." and prints[2] == "Invitations rouvertes.", "cycle 3 : fermé puis rouvert")
+-- un autre joueur : rien n'est lu
+local before = reads SB.OnAura("target") SB.OnAura("party1") check(reads == before, "UNIT_AURA d'un autre : aucune lecture")
+-- pose finie (plus de 2 h) : l'aura qui revient ne rouvre plus ; hors d'une pose, aucune lecture
+prints = {} T = 100800 aura = nil SB.OnAura("player")
+T = 100000 + SB.POSE + 1 aura = T + 7200 SB.OnAura("player") check(#prints == 1 and not SB.IsOpen(), "pose finie : pas de réouverture")
+before = reads SB.OnAura("player") SB.OnAura("player") check(reads == before, "hors d'une pose : aucune lecture d'aura")
+-- un test n'est pas une pose : pas de réouverture après « stop »
+aura = nil T = 120000 ns.SlashExt.sac("test") SB.Test(true)
+prints = {} aura = T + 7200 SB.OnAura("player") check(#prints == 0, "après le mode test : pas de réouverture")
+aura = nil
+-- réinvitation en double (corrigé) : un invité pas encore confirmé par le jeu reste en file ; le clic suivant ne le réinvite pas
+T = 130000 cd = { 129999, 600 } said = {} invited = {} prints = {} SB.state.queue = {}
+ns.SlashExt.sac("annonce") whisper("inv", "Eli") check(invited[1] == "Eli" and #SB.state.queue == 1, "Eli invité, pas encore confirmé")
+T = 130100 cd = { 130099, 600 } ns.SlashExt.sac("annonce") check(#invited == 1, "clic suivant : Eli pas réinvité")
+-- … mais un joueur dont l'invitation a été bloquée l'est bien au clic
+whisper("inv", "Fin") SB.OnBlocked("Dropamine", "InviteUnit()")
+T = 130200 cd = { 130199, 600 } ns.SlashExt.sac("annonce") check(invited[3] == "Fin" and #invited == 3, "bloqué : réinvité au clic, une fois")
+ns.db.sleepBagClick = nil
 print(fail == 0 and "OK : sac de couchage" or (fail .. " échec(s)"))
 os.exit(fail == 0 and 0 or 1)

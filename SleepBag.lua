@@ -6,6 +6,7 @@
 --  * tant que tu es « Au repos » grâce au sac (aura 1331671, 2 h au plus ; 5 minutes de grâce avant qu'elle
 --    n'arrive), qui te chuchote « inv » (ou « invite », « 123 »), aussi par Battle.net, est invité : seulement si tu
 --    es seul ou chef, groupe pas plein, jamais en raid, une fois par joueur ; l'aura partie, « Invitations fermées » ;
+--    recouché dans le sac (l'aura revient, pendant la pose), « Invitations rouvertes », sans réinviter personne ;
 --  * si le jeu exigeait un clic pour inviter, les demandes attendent le prochain clic sur la macro ;
 --  * rappel unique la première fois que le sac est dans les sacs.
 local _, ns = ...
@@ -16,7 +17,7 @@ local SB = { WINDOW = 300, ANNOUNCE_GAP = 60, PENDING = 120,
   MACRO = "Sac Dropamine",   -- nom français ; la macro prend le nom traduit (Tr) et retrouve l'ancien
   WORDS = { inv = true, invite = true, ["123"] = true } }
 ns.SleepBag = SB
-SB.state = { until_ = 0, lastAnnounce = -1e9, invited = {}, queue = {} }
+SB.state = { until_ = 0, lastAnnounce = -1e9, invited = {}, queue = {}, blocked = {} }
 
 local function Call(fn, ...)
   if type(fn) ~= "function" then return nil end
@@ -103,14 +104,51 @@ function SB.IsOpen()
   if seen then ns.Print(Tr["Invitations fermées."]) end
   return false
 end
+-- la pose du sac (macro, /drop sac ouvrir) dure au plus SB.POSE : on peut sortir du sac et s'y recoucher, les
+-- invitations se rouvrent toutes seules, sans réinviter qui l'a déjà été (liste gardée dans DropamineDB).
+SB.POSE = 7200 + 300
+function SB.Invited()
+  local db = ns.db
+  if not db then return SB.state.invited end
+  if type(db.sleepBagInvited) ~= "table" then db.sleepBagInvited = {} end
+  return db.sleepBagInvited
+end
+function SB.PoseActive()
+  local at = ns.db and ns.db.sleepBagPose or SB.state.pose
+  return type(at) == "number" and epoch() - at >= 0 and epoch() - at < SB.POSE
+end
+function SB.NewPose()
+  local db, st = ns.db, SB.state
+  st.invited, st.blocked, st.pose = {}, {}, epoch()
+  if db then db.sleepBagInvited, db.sleepBagPose = {}, st.pose end
+end
+local function endPose()
+  local db = ns.db
+  SB.state.pose = nil
+  if db then db.sleepBagPose = nil end
+end
 function SB.OpenWindow()
   local db = ns.db
+  if not SB.PoseActive() then SB.NewPose() end
   if db then db.sleepBagWin, db.sleepBagRest, db.sleepBagRestEnd = epoch(), nil, nil end
   SB.state.until_, SB.state.open, SB.state.rest = now() + SB.WINDOW, true, nil
   SB.IsOpen()
 end
--- l'aura a changé : fermeture dès que « Au repos » disparaît
-function SB.OnAura(unit) if unit == "player" then SB.IsOpen() end end
+-- l'aura a changé (joueur seulement) : fermeture dès que « Au repos » disparaît ; pendant une pose, réouverture dès
+-- qu'elle revient. Hors d'une pose, rien n'est lu.
+function SB.OnAura(unit)
+  if unit ~= "player" then return end
+  local db, st = ns.db, SB.state
+  if st.open or (db and type(db.sleepBagWin) == "number") then SB.IsOpen() return end
+  if not SB.PoseActive() then
+    if (db and db.sleepBagPose) or st.pose then endPose() end
+    return
+  end
+  if not SB.RestAura() then return end
+  if db then db.sleepBagWin, db.sleepBagRest, db.sleepBagRestEnd = epoch(), nil, nil end
+  st.until_, st.open, st.rest = now() + SB.WINDOW, true, nil
+  if SB.IsOpen() then ns.Print(Tr["Invitations rouvertes."]) end
+end
 
 -- mode test (/drop sac test) : sans poser le sac (recharge), dit si l'aura 1331671 est lue sur ce client, puis
 -- simule 2 minutes « Au repos » : un ami chuchote « inv » pour essayer ; /drop sac test stop simule le lever.
@@ -139,8 +177,8 @@ function SB.Test(stop)
   end
   st.fake = nil
   local on = SB.RestAura()
-  SB.OpenWindow()
-  st.invited, st.queue, st.fake = {}, {}, now() + SB.TEST
+  SB.NewPose() SB.OpenWindow() endPose()   -- un test n'est pas une pose : pas de réouverture après
+  st.queue, st.fake = {}, now() + SB.TEST
   SB.IsOpen()
   ns.Print(Tr["Mode test : invitations ouvertes 2 minutes comme si tu étais au repos dans le sac (rien n'est dit en /dire). Fais chuchoter « inv » par un ami ; /drop sac test stop pour simuler la fin du repos."])
   SB.PrintAura(on)   -- en dernier, bien visible : lu avant la simulation
@@ -258,7 +296,8 @@ function SB.Announce()
   local t = now()
   if t - st.lastAnnounce < SB.ANNOUNCE_GAP then SB.OpenWindow() return false end
   if type(_G.SendChatMessage) ~= "function" or not pcall(_G.SendChatMessage, SB.Text(SB.FullName()), "SAY") then return false end
-  st.lastAnnounce, st.invited, st.pending = t, {}, nil
+  st.lastAnnounce, st.pending = t, nil
+  SB.NewPose()   -- nouvelle pose : nouvelle liste d'invités
   SB.OpenWindow()
   return true
 end
@@ -282,15 +321,16 @@ function SB.CanInvite()
 end
 local function inviteFn() return (_G.C_PartyInfo and _G.C_PartyInfo.InviteUnit) or _G.InviteUnit end
 local function blockedText() return string.format(Tr["Le jeu bloque l'invitation automatique : clique sur ta macro sac pour inviter %s."], table.concat(SB.state.queue, ", ")) end
--- pendant un clic du joueur (macro) : les invitations en attente partent
+-- pendant un clic du joueur (macro) : les invitations en attente partent. Un joueur déjà invité n'est repris que
+-- si le jeu avait bloqué sa tentative (il restait en file jusqu'au message du jeu : plus de réinvitation en double).
 function SB.Flush()
-  local st, n = SB.state, 0
+  local st, n, done = SB.state, 0, SB.Invited()
   local invite = inviteFn()
   if type(invite) ~= "function" then return 0 end
   for _, who in ipairs(st.queue) do
-    if SB.CanInvite() and pcall(invite, who) then st.invited[who] = true n = n + 1 end
+    if (not done[who] or st.blocked[who]) and SB.CanInvite() and pcall(invite, who) then done[who] = true n = n + 1 end
   end
-  st.queue = {}
+  st.queue, st.blocked = {}, {}
   return n
 end
 function SB.OnWhisper(msg, sender)
@@ -299,20 +339,23 @@ function SB.OnWhisper(msg, sender)
   local word = lower(msg):gsub("^%s+", ""):gsub("%s+$", "")
   if not SB.WORDS[word] then return false end
   local who = tostring(sender or "")
-  if who == "" or st.invited[who] then return false end
+  local done = SB.Invited()
+  if who == "" or done[who] then return false end
   for _, q in ipairs(st.queue) do if q == who then return false end end
   if not SB.CanInvite() then return false end
   st.queue[#st.queue + 1] = who
   if ns.db and ns.db.sleepBagClick then ns.Print(blockedText()) return false end
   ns.Print(string.format(Tr["%s demande une invitation."], who))
+  done[who] = true   -- la tentative compte : une invitation par joueur et par pose, même après /reload
   local invite = inviteFn()
   if type(invite) == "function" then pcall(invite, who) end
   return true
 end
--- le jeu a bloqué l'invitation : mode « clic » pour la suite
+-- le jeu a bloqué l'invitation : mode « clic » pour la suite ; les joueurs en file seront invités au clic
 function SB.OnBlocked(addon, fn)
   if tostring(addon) ~= "Dropamine" or not tostring(fn):find("InviteUnit", 1, true) then return end
   if ns.db then ns.db.sleepBagClick = true end
+  for _, q in ipairs(SB.state.queue) do SB.state.blocked[q] = true end
   if #SB.state.queue > 0 then ns.Print(blockedText()) end
 end
 -- « Vous avez invité X à rejoindre votre groupe. » (texte du jeu, dans sa langue) : X sort de la file
@@ -324,7 +367,7 @@ function SB.OnSystem(msg)
   local st = SB.state
   for i = #st.queue, 1, -1 do
     local q = st.queue[i]
-    if q == who or q:match("^([^%-]+)") == who then st.invited[q] = true table.remove(st.queue, i) end
+    if q == who or q:match("^([^%-]+)") == who then SB.Invited()[q] = true st.blocked[q] = nil table.remove(st.queue, i) end
   end
 end
 -- messages Battle.net : l'expéditeur est un compte ; on invite le personnage WoW qu'il joue (« Nom-Royaume » ailleurs)
@@ -414,7 +457,7 @@ local function slash(rest)
   elseif r:match("^%s*test") then
     SB.Test(r:match("^%s*test%s+stop") ~= nil or r:match("^%s*test%s+fin") ~= nil)
   elseif r:match("^%s*ouvr") or r:match("^%s*open") then   -- invitations ouvertes sans annonce (annonce faite à la main)
-    SB.OpenWindow() SB.state.invited = {}
+    SB.NewPose() SB.OpenWindow()
     ns.Print(Tr["Invitations automatiques ouvertes tant que tu es au repos dans le sac : qui te chuchote « inv » est invité."])
   else
     SB.Give()
