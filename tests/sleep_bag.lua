@@ -197,7 +197,7 @@ aura = nil
 _G.C_UnitAuras = { GetPlayerAuraBySpellID = function(id) if id == 1331671 and aura then return { spellId = id, expirationTime = aura } end return nil end }
 T = 70000 cd = { 69990, 600 } said = {} invited = {} prints = {} SB.state.queue = {}
 ns.SlashExt.sac("test")
-check(prints[1] == "Aura « Au repos » du sac (1331671) : pas sur toi." and prints[2]:find("Mode test", 1, true) == 1, "test : diagnostic puis explication")
+check(prints[1]:find("Mode test", 1, true) == 1 and prints[2] == "|cffffd100Aura « Au repos » du sac (1331671) : pas sur toi.|r", "test : explication puis diagnostic en couleur, en dernier")
 check(#said == 0 and #timers == 1 and timers[1].d > 120, "test : rien en /dire, minuterie de fin")
 T = 70000 + 60 whisper("inv", "Quy") check(invited[1] == "Quy", "test : invité comme au repos")
 T = 70000 + 60 whisper("inv", "Quy") check(#invited == 1, "test : une invitation par joueur")
@@ -208,9 +208,16 @@ prints = {} ns.SlashExt.sac("test stop") check(prints[1] == "Mode test : aucun t
 timers = {} prints = {} T = 80000 ns.SlashExt.sac("test")
 T = 80000 + 121 timers[1].fn() check(prints[#prints] == "Invitations fermées." and not SB.IsOpen(), "test : fermé au bout de 2 minutes")
 -- aura réelle lue : le diagnostic le dit
-aura = 90000 + 7200 prints = {} T = 90000 ns.SlashExt.sac("test") check(prints[1] == "Aura « Au repos » du sac (1331671) : vue sur toi.", "diagnostic : aura vue")
+aura = 90000 + 7200 prints = {} T = 90000 ns.SlashExt.sac("test") check(prints[2] == "|cff40ff40Aura « Au repos » du sac (1331671) : vue sur toi.|r", "diagnostic : aura vue")
 SB.state.fake = nil aura = nil SB.OnAura("player")
-_G.C_UnitAuras = nil prints = {} T = 91000 ns.SlashExt.sac("test") check(prints[1] == "Aura « Au repos » du sac : illisible sur ce client.", "diagnostic : aucune API")
-SB.Test(true) _G.C_Timer = nil
+_G.C_UnitAuras = nil prints = {} T = 91000 ns.SlashExt.sac("test") check(prints[2] == "|cffff4040Aura « Au repos » du sac : illisible sur ce client.|r", "diagnostic : aucune API")
+SB.Test(true)
+-- /drop sac aura : lecture réelle, sans tenir compte du test en cours
+_G.C_UnitAuras = { GetPlayerAuraBySpellID = function(id) if id == 1331671 and aura then return { spellId = id, expirationTime = aura } end return nil end }
+aura = nil prints = {} T = 92000 ns.SlashExt.sac("test") prints = {} ns.SlashExt.sac("aura")
+check(prints[1] == "|cffffd100Aura « Au repos » du sac (1331671) : pas sur toi.|r" and SB.state.fake ~= nil, "/drop sac aura : vraie lecture, test gardé")
+aura = 99999 prints = {} ns.SlashExt.sac("aura") check(prints[1] == "|cff40ff40Aura « Au repos » du sac (1331671) : vue sur toi.|r", "/drop sac aura : vue")
+SB.Test(true) aura = nil SB.OnAura("player")
+_G.C_Timer = nil
 print(fail == 0 and "OK : sac de couchage" or (fail .. " échec(s)"))
 os.exit(fail == 0 and 0 or 1)

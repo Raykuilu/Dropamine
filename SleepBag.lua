@@ -116,6 +116,19 @@ function SB.OnAura(unit) if unit == "player" then SB.IsOpen() end end
 -- simule 2 minutes « Au repos » : un ami chuchote « inv » pour essayer ; /drop sac test stop simule le lever.
 -- Rien n'est dit en /dire ; les règles d'invitation restent les mêmes.
 SB.TEST = 120
+-- l'aura est-elle lue ? ligne en couleur (vert : vue, jaune : pas là, rouge : illisible) ; aussi /drop sac aura
+function SB.PrintAura(on)
+  if on == "read" then
+    local fake = SB.state.fake
+    SB.state.fake = nil
+    on = SB.RestAura()
+    SB.state.fake = fake
+  end
+  if on then ns.Print("|cff40ff40" .. Tr["Aura « Au repos » du sac (1331671) : vue sur toi."] .. "|r")
+  elseif on == false then ns.Print("|cffffd100" .. Tr["Aura « Au repos » du sac (1331671) : pas sur toi."] .. "|r")
+  else ns.Print("|cffff4040" .. Tr["Aura « Au repos » du sac : illisible sur ce client."] .. "|r") end
+  return on
+end
 function SB.Test(stop)
   local st = SB.state
   if stop then
@@ -126,13 +139,11 @@ function SB.Test(stop)
   end
   st.fake = nil
   local on = SB.RestAura()
-  ns.Print(on and Tr["Aura « Au repos » du sac (1331671) : vue sur toi."]
-    or (on == false and Tr["Aura « Au repos » du sac (1331671) : pas sur toi."])
-    or Tr["Aura « Au repos » du sac : illisible sur ce client."])
   SB.OpenWindow()
   st.invited, st.queue, st.fake = {}, {}, now() + SB.TEST
   SB.IsOpen()
   ns.Print(Tr["Mode test : invitations ouvertes 2 minutes comme si tu étais au repos dans le sac (rien n'est dit en /dire). Fais chuchoter « inv » par un ami ; /drop sac test stop pour simuler la fin du repos."])
+  SB.PrintAura(on)   -- en dernier, bien visible : lu avant la simulation
   -- fin des 2 minutes : pas d'événement d'aura, on revérifie nous-mêmes
   local T = _G.C_Timer
   if T and type(T.After) == "function" then
@@ -398,6 +409,8 @@ local function slash(rest)
   if r:match("^%s*annonce") or r:match("^%s*announce") then
     if #SB.state.queue > 0 then SB.Flush() end   -- des joueurs attendent : ce clic les invite aussi
     SB.Announce()
+  elseif r:match("^%s*aura") then   -- couché dans le vrai sac : l'aura 1331671 est-elle lue ?
+    SB.PrintAura("read")
   elseif r:match("^%s*test") then
     SB.Test(r:match("^%s*test%s+stop") ~= nil or r:match("^%s*test%s+fin") ~= nil)
   elseif r:match("^%s*ouvr") or r:match("^%s*open") then   -- invitations ouvertes sans annonce (annonce faite à la main)
