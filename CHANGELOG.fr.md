@@ -4,6 +4,8 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 
 ## 3.14.0
 
+> Le sac de couchage
+
 ### Nouveautés
 - Sac de couchage (« Sac de couchage douillet », bonus d'XP partagé en groupe) : `/drop sac`, ou le bouton « Sac » de la fenêtre Progression (affiché seulement si tu as le sac), crée une macro à glisser dans ta barre, avec l'icône du sac et sa recharge. Un clic pose le sac à tes pieds et l'annonce en /dire, en anglais pour tous : « Sleeping bag down, group XP bonus! /w Prénom Nom inv to join · auto-invite by Dropamine ».
 - Pendant 5 minutes, qui te chuchote « inv » (ou « invite », « 123 »), aussi par message Battle.net, est invité automatiquement : seulement si tu es seul ou chef, groupe pas plein, jamais en raid, une fois par joueur. Si le jeu exigeait un clic pour inviter, l'addon le détecte et un clic sur la macro invite tous ceux qui attendent.
@@ -11,6 +13,8 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 - Rappel unique la première fois que le sac est dans tes sacs. Messages traduits dans les 7 langues.
 
 ## 3.13.0
+
+> Chasse en groupe et nouvelle fenêtre Progression
 
 ### Nouveautés
 - Chasse partagée avec le groupe : les addons Dropamine d'un même groupe s'échangent les objets recherchés (numéros seulement, rien hors du groupe). Au jet de groupe, une ligne dans le chat dit qui chasse l'objet, et l'infobulle de l'objet aussi. Réglages > Chasse > « Partager ma chasse avec mon groupe ».
@@ -32,6 +36,8 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 
 ## 3.12.1
 
+> Correctifs pour toutes les langues du client
+
 ### Corrections
 - Clients dans d'autres langues : les messages de montée de compétence et les infobulles reconnaissent le nom de compétence donné par ton client (appris à la dernière lecture des compétences), et « sacs pleins » est reconnu avec le texte du jeu dans toutes les langues.
 - Chasse : les objets que le Journal des donjons ne connaît pas (ajoutés depuis dropamine.app, comme le Maillet de Zul'Farrak) prennent leur emplacement dans le jeu et retrouvent leur case. Le donjon à côté du nom de l'objet utilise la place vraiment libre (ou l'aile seule, comme « Cathédrale ») et s'affiche enfin.
@@ -41,6 +47,8 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 - Toast « Nouvelle recette ! » : un clic ouvre le métier sur cette recette, comme les toasts « recette possible » (avant, il se fermait seulement). Quand la ligne du chat n'a pas de lien vers la recette, la recette est retrouvée par son nom, ou complétée par l'événement du jeu qui suit.
 
 ## 3.12.0
+
+> Sept langues
 
 ### Nouveautés
 - Dropamine parle allemand, espagnol, italien, portugais du Brésil et russe, en plus de l'anglais et du français. « Auto » suit la langue de ton client du jeu ; Réglages > Langue ou `/drop lang de|es|it|pt|ru` en choisit une (l'interface se recharge). Seule la langue utilisée est chargée, les autres ne prennent aucune mémoire. Ces traductions sont nouvelles : signale-nous sur CurseForge ou GitHub un mot qui sonne faux.
@@ -54,6 +62,8 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 - Toast « Nouvelle recette ! » : il part aussi sur la ligne du chat du jeu (« Vous avez appris à … un nouvel objet : … »), par exemple après avoir acheté et lu un patron, et une seule fois quand l'événement du jeu arrive en plus. Une erreur pendant sa préparation s'affiche dans le chat au lieu de faire disparaître le toast.
 
 ## 3.11.1
+
+> Journal de collection et sorties de groupe
 
 ### Nouveautés
 - La chasse BiS peut être coupée, pour les complétionnistes qui ne veulent que le carnet de collection : Réglages > Chasse et collection (« Chasse BiS »), la visite guidée, ou `/drop chasse off` / `on`. Coupée : plus d'onglet Chasse, plus d'essais comptés, plus d'alerte « objet recherché » ni de cadre au butin, rien sur la chasse dans `/drop hiscores`. Le carnet de collection continue et ta liste de chasse est gardée.
@@ -72,10 +82,14 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 
 ## 3.11.0
 
+> Tes vraies compétences d’armes dans les Hiscores
+
 ### Nouveautés
 - `/drop hiscores` : une ligne d'export à coller sur dropamine.app (compétences d'armes, Défense, niveau, métiers, guilde), pour que ton entrée dans les classements utilise tes vraies compétences d'armes au lieu d'une estimation. L'addon n'envoie rien : tu copies et tu colles toi-même.
 
 ## 3.10.0
+
+> Paliers de guilde et Hardcore
 
 ### Nouveautés
 - Paliers de guilde (coupé par défaut) : un message de guilde quand ton niveau total franchit un palier (Progression > Annonces, avec un bouton d'essai).

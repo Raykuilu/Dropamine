@@ -2,6 +2,8 @@
 
 ## 3.14.0
 
+> The sleeping bag
+
 ### New
 - Sleeping bag ("Cozy sleeping bag", XP bonus shared with the group): `/drop bag`, or the "Bag" button in the Progression window (shown only if you own the bag), creates a macro to drag onto your bar, with the bag's icon and cooldown. One click puts the bag down at your feet and announces it in /say, in English for everyone: "Sleeping bag down, group XP bonus! /w First Last inv to join · auto-invite by Dropamine".
 - For 5 minutes, whoever whispers you "inv" (or "invite", "123"), Battle.net messages included, is invited automatically: only if you are alone or the leader, the group is not full, never in a raid, once per player. If the game required a click to invite, the addon notices and one click on the macro invites everyone waiting.
@@ -9,6 +11,8 @@
 - One-time hint the first time the bag is in your bags. Messages in all 7 languages.
 
 ## 3.13.0
+
+> Group hunt and a new Progression window
 
 ### New
 - Hunt shared with your group: Dropamine addons in the same group swap their wanted items (item numbers only, nothing outside the group). At group rolls a chat line says who hunts the item, and the item tooltip shows it too. Settings > Hunt > "Share my hunt with my group".
@@ -30,6 +34,8 @@
 
 ## 3.12.1
 
+> Fixes for every client language
+
 ### Fixes
 - Clients in other languages: skill-up messages and tooltips recognise the skill name your client uses (learned from the last skill read), and "bags full" is recognised with the game's own text in every language.
 - Hunt: items the Dungeon Journal does not know (added from dropamine.app, such as the Mallet of Zul'Farrak) get their equipment slot from the game, so they show on their tile. The dungeon next to the item name now uses the real free space (or just the wing, like "Cathedral"), so it actually shows.
@@ -39,6 +45,8 @@
 - "New recipe!" toast: clicking it opens the profession on that recipe, like the "recipe possible" toasts (it used to just close). When the chat line has no recipe link, the recipe is found by name, or completed by the game event that follows.
 
 ## 3.12.0
+
+> Seven languages
 
 ### New
 - Dropamine now speaks German, Spanish, Italian, Brazilian Portuguese and Russian, besides English and French. "Auto" follows your game client; Settings > Language or `/drop lang de|es|it|pt|ru` picks one (the interface reloads). Only the language in use is loaded, the others take no memory. These translations are new: tell us on CurseForge or GitHub if a word is off.
@@ -52,6 +60,8 @@
 - "New recipe!" toast: it now also shows from the game's chat line ("You have learned how to create a new item: …"), for example after buying and reading a pattern, and only once when the game event arrives too. An error while preparing it now shows in the chat instead of hiding the toast.
 
 ## 3.11.1
+
+> Collection log and group outings
 
 ### New
 - BiS hunt can be turned off, for collectors who only want the collection log: Settings > Hunt and collection ("BiS hunt"), the setup tour, or `/drop hunt off` / `on`. Off: no Hunt tab, no attempt counting, no "hunted item" alert or loot frame highlight, nothing about the hunt in `/drop hiscores`. The collection log keeps going and your hunt list is kept.
@@ -70,10 +80,14 @@
 
 ## 3.11.0
 
+> Your real weapon skills on the Hiscores
+
 ### New
 - `/drop hiscores`: an export line to paste on dropamine.app (weapon skills, Defense, level, professions, guild), so your Hiscores entry uses your real weapon skills instead of an estimate. Nothing is sent by the add-on: you copy and paste it yourself.
 
 ## 3.10.0
+
+> Guild milestones and Hardcore
 
 ### New
 - Guild milestones (off by default): a guild message when your total level crosses a milestone (Progress > Announcements, with a preview test button).
