@@ -190,5 +190,27 @@ check(SB.RestAura() == nil, "aucune API : inconnu")
 T = 60000 SB.OpenWindow() ns.db.sleepBagRest, ns.db.sleepBagRestEnd = true, 1700000000 + 60000 + 3600
 invited = {} T = 60000 + 1800 whisper("inv", "Oli") check(invited[1] == "Oli", "sans API : ouvert jusqu'à la fin notée de l'aura")
 T = 60000 + 3601 whisper("inv", "Pat") check(#invited == 1, "sans API : fermé après la fin notée")
+-- /drop sac test : sac en recharge, aura simulée 2 minutes, diagnostic de l'aura, fin par « stop » ou au bout de 2 minutes
+local timers = {}
+_G.C_Timer = { After = function(d, fn) timers[#timers + 1] = { d = d, fn = fn } end }
+aura = nil
+_G.C_UnitAuras = { GetPlayerAuraBySpellID = function(id) if id == 1331671 and aura then return { spellId = id, expirationTime = aura } end return nil end }
+T = 70000 cd = { 69990, 600 } said = {} invited = {} prints = {} SB.state.queue = {}
+ns.SlashExt.sac("test")
+check(prints[1] == "Aura « Au repos » du sac (1331671) : pas sur toi." and prints[2]:find("Mode test", 1, true) == 1, "test : diagnostic puis explication")
+check(#said == 0 and #timers == 1 and timers[1].d > 120, "test : rien en /dire, minuterie de fin")
+T = 70000 + 60 whisper("inv", "Quy") check(invited[1] == "Quy", "test : invité comme au repos")
+T = 70000 + 60 whisper("inv", "Quy") check(#invited == 1, "test : une invitation par joueur")
+prints = {} ns.SlashExt.sac("test stop") check(prints[1] == "Invitations fermées.", "test stop : fin du repos simulée")
+whisper("inv", "Ray2") check(#invited == 1, "test stop : plus d'invitation")
+prints = {} ns.SlashExt.sac("test stop") check(prints[1] == "Mode test : aucun test en cours.", "stop sans test")
+-- sans « stop » : la minuterie ferme au bout de 2 minutes
+timers = {} prints = {} T = 80000 ns.SlashExt.sac("test")
+T = 80000 + 121 timers[1].fn() check(prints[#prints] == "Invitations fermées." and not SB.IsOpen(), "test : fermé au bout de 2 minutes")
+-- aura réelle lue : le diagnostic le dit
+aura = 90000 + 7200 prints = {} T = 90000 ns.SlashExt.sac("test") check(prints[1] == "Aura « Au repos » du sac (1331671) : vue sur toi.", "diagnostic : aura vue")
+SB.state.fake = nil aura = nil SB.OnAura("player")
+_G.C_UnitAuras = nil prints = {} T = 91000 ns.SlashExt.sac("test") check(prints[1] == "Aura « Au repos » du sac : illisible sur ce client.", "diagnostic : aucune API")
+SB.Test(true) _G.C_Timer = nil
 print(fail == 0 and "OK : sac de couchage" or (fail .. " échec(s)"))
 os.exit(fail == 0 and 0 or 1)

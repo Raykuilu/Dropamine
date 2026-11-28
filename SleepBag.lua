@@ -31,6 +31,11 @@ local function lower(s) return (string.lower(tostring(s or ""))) end
 -- aura « Au repos » du sac sur le joueur, par son identifiant (pas son nom : 7 langues) : true/false et sa fin
 -- (GetTime), ou nil si aucune API d'aura ne répond. C_UnitAuras par identifiant, sinon parcours des auras.
 function SB.RestAura()
+  local fake = SB.state.fake   -- /drop sac test : aura simulée (sac en recharge), en mémoire seulement
+  if fake then
+    if now() < fake then return true, fake end
+    SB.state.fake = nil
+  end
   local U, any = _G.C_UnitAuras, false
   if type(U) == "table" and type(U.GetPlayerAuraBySpellID) == "function" then
     local ok, a = pcall(U.GetPlayerAuraBySpellID, SB.AURA)
@@ -106,6 +111,36 @@ function SB.OpenWindow()
 end
 -- l'aura a changé : fermeture dès que « Au repos » disparaît
 function SB.OnAura(unit) if unit == "player" then SB.IsOpen() end end
+
+-- mode test (/drop sac test) : sans poser le sac (recharge), dit si l'aura 1331671 est lue sur ce client, puis
+-- simule 2 minutes « Au repos » : un ami chuchote « inv » pour essayer ; /drop sac test stop simule le lever.
+-- Rien n'est dit en /dire ; les règles d'invitation restent les mêmes.
+SB.TEST = 120
+function SB.Test(stop)
+  local st = SB.state
+  if stop then
+    if not st.fake then ns.Print(Tr["Mode test : aucun test en cours."]) return false end
+    st.fake = nil
+    SB.IsOpen()
+    return true
+  end
+  st.fake = nil
+  local on = SB.RestAura()
+  ns.Print(on and Tr["Aura « Au repos » du sac (1331671) : vue sur toi."]
+    or (on == false and Tr["Aura « Au repos » du sac (1331671) : pas sur toi."])
+    or Tr["Aura « Au repos » du sac : illisible sur ce client."])
+  SB.OpenWindow()
+  st.invited, st.queue, st.fake = {}, {}, now() + SB.TEST
+  SB.IsOpen()
+  ns.Print(Tr["Mode test : invitations ouvertes 2 minutes comme si tu étais au repos dans le sac (rien n'est dit en /dire). Fais chuchoter « inv » par un ami ; /drop sac test stop pour simuler la fin du repos."])
+  -- fin des 2 minutes : pas d'événement d'aura, on revérifie nous-mêmes
+  local T = _G.C_Timer
+  if T and type(T.After) == "function" then
+    local mine = st.fake
+    pcall(T.After, SB.TEST + 0.5, function() if st.fake == nil or st.fake == mine then SB.IsOpen() end end)
+  end
+  return true
+end
 
 -- ------------------------------------------------------------------------------------------------ l'objet
 -- Sur Forever, le nom interne d'un objet du serveur peut manquer : on regarde aussi le nom affiché dans son lien
@@ -363,6 +398,8 @@ local function slash(rest)
   if r:match("^%s*annonce") or r:match("^%s*announce") then
     if #SB.state.queue > 0 then SB.Flush() end   -- des joueurs attendent : ce clic les invite aussi
     SB.Announce()
+  elseif r:match("^%s*test") then
+    SB.Test(r:match("^%s*test%s+stop") ~= nil or r:match("^%s*test%s+fin") ~= nil)
   elseif r:match("^%s*ouvr") or r:match("^%s*open") then   -- invitations ouvertes sans annonce (annonce faite à la main)
     SB.OpenWindow() SB.state.invited = {}
     ns.Print(Tr["Invitations automatiques ouvertes tant que tu es au repos dans le sac : qui te chuchote « inv » est invité."])
