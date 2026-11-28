@@ -146,5 +146,49 @@ _G.UnitName = function() return "Ray", "Kuilu" end
 check(SB.FullName() == "Ray Kuilu", "prénom et nom")
 check(SB.Text(SB.FullName()) == "Sleeping bag down, group XP bonus! /w Ray Kuilu inv to join · auto-invite by Dropamine", "annonce avec prénom et nom")
 _G.UnitName = function() return "Ray" end
+
+-- après 3.14.0 : invitations ouvertes tant que l'aura « Au repos » du sac (sort 1331671) est sur le joueur
+local aura = nil   -- nil : pas d'aura ; sinon sa fin (GetTime)
+_G.C_UnitAuras = { GetPlayerAuraBySpellID = function(id) if id == 1331671 and aura then return { spellId = id, expirationTime = aura } end return nil end }
+group, leader, raid = 0, false, false ns.db.sleepBagClick = nil SB.state.queue = {}
+T = 20000 cd = { 19999, 600 } said = {} invited = {} prints = {}
+ns.SlashExt.sac("annonce") check(#said == 1, "aura : annonce")
+T = 20010 whisper("inv", "Gus") check(invited[1] == "Gus", "aura pas encore là (déroulement) : grâce, invité")
+aura = 20015 + 7200 SB.OnAura("player")
+T = 20000 + 3600 whisper("inv", "Hal") check(invited[2] == "Hal", "au repos depuis 1 h (bien après 5 minutes) : toujours invité")
+check(ns.db.sleepBagRest == true and math.abs(ns.db.sleepBagRestEnd - (1700000000 + 20015 + 7200)) < 1, "aura vue et sa fin notée (heure réelle)")
+-- /reload pendant le repos : mémoire vide, l'aura est toujours là
+SB.state.until_ = 0 SB.state.open = nil SB.state.rest = nil SB.state.invited = {} SB.state.queue = {}
+T = 20000 + 3700 whisper("inv", "Ian") check(invited[3] == "Ian", "après /reload, toujours au repos : invité")
+-- l'aura part (on se lève du sac) : fermeture immédiate, message court, plus d'invitation
+prints = {} aura = nil SB.OnAura("party1") check(#prints == 0, "aura d'un autre : rien")
+SB.OnAura("player") check(prints[1] == "Invitations fermées." and #prints == 1, "aura partie : « Invitations fermées. »")
+check(ns.db.sleepBagWin == nil and not SB.IsOpen(), "fenêtre fermée (aussi dans DropamineDB)")
+whisper("inv", "Jo") check(#invited == 3, "après la fin du repos : plus d'invitation")
+SB.OnAura("player") check(#prints == 1, "message une seule fois")
+-- aura jamais arrivée : fermée sans message après les 5 minutes de grâce
+T = 30000 cd = { 29999, 600 } said = {} invited = {} prints = {} SB.state.queue = {}
+ns.SlashExt.sac("annonce") check(#said == 1, "annonce sans aura")
+T = 30000 + 299 whisper("inv", "Kai") check(invited[1] == "Kai", "grâce : invité")
+T = 30000 + 301 whisper("inv", "Lea") check(#invited == 1 and #prints == 1, "grâce passée sans aura : fermé, sans « Invitations fermées »")
+-- 2 h : l'aura expire d'elle-même (le jeu la retire) → fermé
+T = 40000 cd = { 39999, 600 } said = {} invited = {} prints = {} SB.state.queue = {}
+aura = 40000 + 7200 ns.SlashExt.sac("annonce") check(#said == 1 and ns.db.sleepBagRest == true, "déjà au repos à l'annonce")
+T = 40000 + 7199 whisper("inv", "Mia") check(invited[1] == "Mia", "1 h 59 : invité")
+T = 40000 + 7201 aura = nil SB.OnAura("player") whisper("inv", "Ned") check(#invited == 1 and prints[#prints] == "Invitations fermées.", "2 h : fini")
+-- repli par l'index des auras (client sans GetPlayerAuraBySpellID)
+_G.C_UnitAuras = { GetAuraDataByIndex = function(_, i) if i == 1 then return { spellId = 999 } elseif i == 2 and aura then return { spellId = 1331671, expirationTime = aura } end end }
+aura = 50 check(SB.RestAura() == true, "aura trouvée par index")
+aura = nil check(SB.RestAura() == false, "absente par index")
+_G.C_UnitAuras = nil
+_G.UnitBuff = function(_, i) if i == 1 and aura then return "Au repos", 0, 0, nil, 7200, aura, "player", false, false, 1331671 end end
+aura = 60 local on, fin = SB.RestAura() check(on == true and fin == 60, "aura trouvée par UnitBuff (10e retour)")
+aura = nil check(SB.RestAura() == false, "UnitBuff : absente")
+_G.UnitBuff = nil
+-- plus aucune API d'aura : la fin notée de l'aura sert de repli
+check(SB.RestAura() == nil, "aucune API : inconnu")
+T = 60000 SB.OpenWindow() ns.db.sleepBagRest, ns.db.sleepBagRestEnd = true, 1700000000 + 60000 + 3600
+invited = {} T = 60000 + 1800 whisper("inv", "Oli") check(invited[1] == "Oli", "sans API : ouvert jusqu'à la fin notée de l'aura")
+T = 60000 + 3601 whisper("inv", "Pat") check(#invited == 1, "sans API : fermé après la fin notée")
 print(fail == 0 and "OK : sac de couchage" or (fail .. " échec(s)"))
 os.exit(fail == 0 and 0 or 1)

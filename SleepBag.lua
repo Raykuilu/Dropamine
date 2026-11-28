@@ -3,14 +3,16 @@
 --  * un clic pose le sac à tes pieds ([@player], sans cercle de placement) et l'annonce en /dire, en anglais pour
 --    tous (serveurs aux langues mêlées) : « Sleeping bag down, group XP bonus! /w Prénom Nom inv to join · auto-invite
 --    by Dropamine » ; le jeu n'autorise /dire que pendant un clic, d'où l'annonce dans la macro ;
---  * pendant 5 minutes, qui te chuchote « inv » (ou « invite », « 123 »), aussi par Battle.net, est invité :
---    seulement si tu es seul ou chef, groupe pas plein, jamais en raid, une fois par joueur ;
+--  * tant que tu es « Au repos » grâce au sac (aura 1331671, 2 h au plus ; 5 minutes de grâce avant qu'elle
+--    n'arrive), qui te chuchote « inv » (ou « invite », « 123 »), aussi par Battle.net, est invité : seulement si tu
+--    es seul ou chef, groupe pas plein, jamais en raid, une fois par joueur ; l'aura partie, « Invitations fermées » ;
 --  * si le jeu exigeait un clic pour inviter, les demandes attendent le prochain clic sur la macro ;
 --  * rappel unique la première fois que le sac est dans les sacs.
 local _, ns = ...
 local Tr = ns.L
 
 local SB = { WINDOW = 300, ANNOUNCE_GAP = 60, PENDING = 120,
+  AURA = 1331671,            -- « Au repos » donné par le sac (spell 1331671)
   MACRO = "Sac Dropamine",   -- nom français ; la macro prend le nom traduit (Tr) et retrouve l'ancien
   WORDS = { inv = true, invite = true, ["123"] = true } }
 ns.SleepBag = SB
@@ -26,14 +28,84 @@ end
 local function now() return Call(_G.GetTime) or 0 end
 local function lower(s) return (string.lower(tostring(s or ""))) end
 
--- fenêtre d'invitation : aussi en heure réelle (time()) dans DropamineDB, pour survivre à un /reload
+-- aura « Au repos » du sac sur le joueur, par son identifiant (pas son nom : 7 langues) : true/false et sa fin
+-- (GetTime), ou nil si aucune API d'aura ne répond. C_UnitAuras par identifiant, sinon parcours des auras.
+function SB.RestAura()
+  local U, any = _G.C_UnitAuras, false
+  if type(U) == "table" and type(U.GetPlayerAuraBySpellID) == "function" then
+    local ok, a = pcall(U.GetPlayerAuraBySpellID, SB.AURA)
+    if ok then
+      any = true
+      if type(a) == "table" then return true, tonumber(a.expirationTime) end
+    end
+  end
+  local byIndex = type(U) == "table" and type(U.GetAuraDataByIndex) == "function" and U.GetAuraDataByIndex
+  local buff = _G.UnitBuff or _G.UnitAura
+  if byIndex or type(buff) == "function" then
+    for i = 1, 40 do
+      local id, exp
+      if byIndex then
+        local ok, d = pcall(byIndex, "player", i, "HELPFUL")
+        if ok then any = true end
+        if not ok or type(d) ~= "table" then break end
+        id, exp = tonumber(d.spellId), tonumber(d.expirationTime)
+      else
+        local ok, name, _, _, _, _, e, _, _, _, sid = pcall(buff, "player", i, "HELPFUL")
+        if ok then any = true end
+        if not ok or name == nil then break end
+        id, exp = tonumber(sid), tonumber(e)
+      end
+      if id == SB.AURA then return true, exp end
+    end
+  end
+  if any then return false end
+  return nil
+end
+
+-- fenêtre d'invitation : ouverte tant que l'aura « Au repos » du sac est sur le joueur. Avant qu'elle n'arrive
+-- (déroulement, ~15 s), 5 minutes de grâce (SB.WINDOW) ; elle partie, fermée. Notée en heure réelle (time()) dans
+-- DropamineDB, pour survivre à un /reload ; si plus aucune API d'aura ne répond, la fin notée de l'aura sert de repli.
 local function epoch() return Call(_G.time) or 0 end
-function SB.OpenWindow() if ns.db then ns.db.sleepBagWin = epoch() end SB.state.until_ = now() + SB.WINDOW end
-function SB.IsOpen()
+local function close()
+  local db, st = ns.db, SB.state
+  if db then db.sleepBagWin, db.sleepBagRest, db.sleepBagRestEnd = nil, nil, nil end
+  st.until_, st.open, st.rest = 0, nil, nil
+end
+local function grace()
   if now() <= SB.state.until_ then return true end
   local at = ns.db and ns.db.sleepBagWin
   return type(at) == "number" and epoch() - at >= 0 and epoch() - at < SB.WINDOW
 end
+function SB.IsOpen()
+  local db, st = ns.db, SB.state
+  if not (st.open or (db and type(db.sleepBagWin) == "number")) then return false end
+  local on, exp = SB.RestAura()
+  if on then
+    st.rest = true
+    if db then
+      db.sleepBagRest = true
+      if exp and exp > 0 then db.sleepBagRestEnd = epoch() + (exp - now()) end
+    end
+    return true
+  end
+  local seen = st.rest or (db and db.sleepBagRest)
+  if on == nil then
+    local fin = db and db.sleepBagRestEnd
+    if type(fin) == "number" and epoch() < fin then return true end
+  end
+  if not seen and grace() then return true end
+  close()
+  if seen then ns.Print(Tr["Invitations fermées."]) end
+  return false
+end
+function SB.OpenWindow()
+  local db = ns.db
+  if db then db.sleepBagWin, db.sleepBagRest, db.sleepBagRestEnd = epoch(), nil, nil end
+  SB.state.until_, SB.state.open, SB.state.rest = now() + SB.WINDOW, true, nil
+  SB.IsOpen()
+end
+-- l'aura a changé : fermeture dès que « Au repos » disparaît
+function SB.OnAura(unit) if unit == "player" then SB.IsOpen() end end
 
 -- ------------------------------------------------------------------------------------------------ l'objet
 -- Sur Forever, le nom interne d'un objet du serveur peut manquer : on regarde aussi le nom affiché dans son lien
@@ -238,6 +310,7 @@ if ns.On then
   ns.On("ADDON_ACTION_FORBIDDEN", function(_, addon, fn) SB.OnBlocked(addon, fn) end)
   ns.On("CHAT_MSG_SYSTEM", function(_, msg) SB.OnSystem(msg) end)
   ns.On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID) SB.OnCast(unit, spellID) end)
+  ns.On("UNIT_AURA", function(_, unit) SB.OnAura(unit) end)
 end
 if type(_G.ChatFrame_AddMessageEventFilter) == "function" then
   pcall(_G.ChatFrame_AddMessageEventFilter, "CHAT_MSG_WHISPER", function(_, _, msg, sender) heard("filter", msg, sender) return false end)
@@ -267,7 +340,7 @@ end
 function SB.Give()
   local ok, info = SB.MakeMacro()
   if not ok then ns.Print(info) return false end
-  ns.Print(Tr["Macro « Sac Dropamine » sur ton curseur : pose-la dans ta barre. Un clic pose le sac, l'annonce en /dire et invite pendant 5 minutes qui te chuchote « inv »."]
+  ns.Print(Tr["Macro « Sac Dropamine » sur ton curseur : pose-la dans ta barre. Un clic pose le sac, l'annonce en /dire et invite qui te chuchote « inv » tant que tu es au repos dans le sac."]
     .. (info and "" or (" " .. Tr["(sac pas trouvé dans tes sacs : la macro utilise son nom)"])))
   return true
 end
@@ -292,7 +365,7 @@ local function slash(rest)
     SB.Announce()
   elseif r:match("^%s*ouvr") or r:match("^%s*open") then   -- invitations ouvertes sans annonce (annonce faite à la main)
     SB.OpenWindow() SB.state.invited = {}
-    ns.Print(Tr["Invitations automatiques ouvertes 5 minutes : qui te chuchote « inv » est invité."])
+    ns.Print(Tr["Invitations automatiques ouvertes tant que tu es au repos dans le sac : qui te chuchote « inv » est invité."])
   else
     SB.Give()
   end
