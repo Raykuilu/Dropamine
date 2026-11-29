@@ -267,7 +267,7 @@ local function Tiers(where150, where225)
   }
 end
 ns.PROF_TIERS = {
-  alchemy = Tiers({ Alliance = "Expert : Ainethil ou Sylvanna Forestmoon, terrasse des Artisans, Darnassus (55.5, 23.1) ; ou Dalaran, montagnes d'Alterac (18.7, 62.4)", Horde = "Expert : Doctor Herbert Halsey, l'Apothicarium, Fossoyeuse (48.3, 72.3)" },
+  alchemy = Tiers({ Alliance = "Expert : Ainethil, terrasse des Artisans, Darnassus (55.5, 23.1) ; ou Dalaran, montagnes d'Alterac (18.7, 62.4)", Horde = "Expert : Doctor Herbert Halsey, l'Apothicarium, Fossoyeuse (48.3, 72.3)" },
     { Alliance = "Artisan : Kylanna Windwhisper, bastion de Plumelune, Féralas (32.6, 43.7) ; ou Master Mycologist Shurome, Gangrebois (51.5, 81.9)", Horde = "Artisan : Rogvar, Pierrêche, marais des Chagrins (48.3, 55.5) ; ou Master Mycologist Shurome, Gangrebois (51.5, 81.9)" }),
   blacksmithing = Tiers({ Alliance = "Expert : Bengus Deepforge, la Grande forge, Forgefer (51.6, 42.4) ; ou Alard Schmied, Dalaran (19.7, 63.2)", Horde = "Expert : Saru Steelfury, vallée de l'Honneur, Orgrimmar (82.4, 23.5)" },
     { Alliance = "Artisan : Brikk Keencraft, Baie-du-Butin, Strangleronce (29.0, 75.5)", Horde = "Artisan : Brikk Keencraft, Baie-du-Butin, Strangleronce (29.0, 75.5)" }),
@@ -277,7 +277,7 @@ ns.PROF_TIERS = {
     { Alliance = "Artisan : Buzzek Bracketswing, Gadgetzan, Tanaris (52.2, 27.6)", Horde = "Artisan : Buzzek Bracketswing, Gadgetzan, Tanaris (52.2, 27.6)" }),
   leatherworking = Tiers({ Alliance = "Expert : seulement à Darnassus, terrasse des Artisans (Telonis, 64.6, 21.5)", Horde = "Expert : seulement aux Pitons-du-Tonnerre, Hauteur du Milieu (Una, 41.7, 42.7)" },
     { Alliance = "Artisan : Drakk Stonehand, Nid-de-l'Aigle, les Hinterlands (13.4, 43.4)", Horde = "Artisan : Hahrana Ironhide, camp Mojache, Féralas (74.4, 43.1)" }),
-  tailoring = Tiers({ Alliance = "Expert : Georgio Bolero ou Lawrence Schneider, quartier des Mages, Hurlevent (53.3, 81.7) ; ou Charles Worth, Dalaran (17.9, 60.7)", Horde = "Expert : Josef Gregorian, quartier de la Magie, Fossoyeuse (70.8, 30.6)" },
+  tailoring = Tiers({ Alliance = "Expert : Georgio Bolero, quartier des Mages, Hurlevent (53.3, 81.7) ; ou Charles Worth, Dalaran (17.9, 60.7)", Horde = "Expert : Josef Gregorian, quartier de la Magie, Fossoyeuse (70.8, 30.6)" },
     { Alliance = "Artisan : Timothy Worthington, île de Theramore, marécage d'Âprefange (66.2, 51.6)", Horde = "Artisan : Daryl Stack, Moulin-de-Tarren, contreforts de Hautebrande (63.6, 20.8)" }),
   herbalism = Tiers(GATHER_WHERE, GATHER_WHERE), mining = Tiers(GATHER_WHERE, GATHER_WHERE), skinning = Tiers(GATHER_WHERE, GATHER_WHERE),
   cooking = {
