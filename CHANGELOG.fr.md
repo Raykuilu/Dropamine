@@ -1,5 +1,20 @@
 # Journal des versions
 
+<!--
+Comment écrire les notes de version (à partir de la version qui suit la 3.14.1 ; les entrées publiées ne changent pas).
+  * Sous le numéro de version : la ligne de titre court qui commence par « > ».
+  * Sections, seulement les utiles, dans cet ordre : Corrigé, Nouveau, Changé
+    (Fixed, New, Changed dans CHANGELOG.md).
+  * Chaque point commence par une phrase en gras qui dit ce que ça change pour le joueur,
+    puis une explication concrète : ce qui se passait, ce qui se passe maintenant.
+  * Quand un joueur l’a signalé, finir par : Merci à NOM pour le signalement.
+  * Pas de jargon technique.
+Exemple :
+  * **Le sac de couchage n’invite plus deux fois le même joueur.** Un nouveau clic sur la macro
+    pouvait réinviter quelqu’un de déjà invité. Chaque joueur n’est maintenant invité qu’une fois.
+    Merci à NOM pour le signalement.
+-->
+
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
 ## 3.14.1

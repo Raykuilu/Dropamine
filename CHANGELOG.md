@@ -1,5 +1,20 @@
 # Changelog
 
+<!--
+How to write release notes (from the version after 3.14.1; published entries stay as they are).
+  * Under the version number: the short title line starting with ">".
+  * Sections, only those needed, in this order: Fixed, New, Changed.
+  * Every point starts with a bold sentence saying what it changes for the player,
+    then a concrete explanation: what happened before, what happens now.
+  * When a player reported it, end with: Thanks to NAME for the report.
+  * No technical jargon.
+Example:
+  * **The sleeping bag no longer invites the same player twice.** Clicking the macro again
+    could invite someone who had already been invited. Each player now gets one invite.
+    Thanks to NAME for the report.
+Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
+-->
+
 ## 3.14.1
 
 > Sleeping bag: invites while you rest
