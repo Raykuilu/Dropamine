@@ -3445,6 +3445,8 @@ ns.On("PLAYER_LOGOUT", function()
   if ns.CaptureCharSheet then pcall(ns.CaptureCharSheet) end
   local c = ns.CharDB()
   c.session.lastSeen = (type(time) == "function" and time()) or nil
+  -- ligne d'export pour dropamine.app, avant la remise des réglages du compte (cases « inclus » du personnage)
+  if ns.Hiscores and ns.Hiscores.Store then pcall(ns.Hiscores.Store) end
   -- 3.6.0 : réglages du compte remis en place avant l'écriture du fichier
   pcall(ns.RestoreAccountUI)
 end)

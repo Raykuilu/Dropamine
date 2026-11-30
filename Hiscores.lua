@@ -206,6 +206,22 @@ function HS.Build()
   return line, { played = tp, extra = extra, name = name, level = level, guild = guild, weapons = wsum, defense = N(defense and defense.rank) or 0, count = #weapons }
 end
 
+-- Dernière ligne gardée par personnage dans DropamineDB.export["Nom-Royaume"], pour que dropamine.app la lise dans le
+-- fichier SavedVariables (écrit par le jeu au /reload et à la déconnexion). La ligne est celle de la fenêtre de copie,
+-- avec les mêmes cases cochées. Rien de lisible à ce moment-là : l'ancienne ligne est gardée.
+function HS.Store()
+  local db = ns.db
+  if not db then return false end
+  local line, info = HS.Build()
+  if not line or type(info) ~= "table" or info.name == "" or (N(info.level) or 0) <= 0 then return false end
+  local key = ns.CharKey and ns.CharKey()
+  if type(key) ~= "string" or key:sub(1, 2) == "?-" then return false end
+  db.export = type(db.export) == "table" and db.export or {}
+  db.export[key] = { line = line, at = Now(), name = info.name, realm = (ns.RealmNow and ns.RealmNow()) or "",
+    region = REGION[N(Call(_G.GetCurrentRegion)) or 0] or "", level = info.level, version = tostring(ns.VERSION or "") }
+  return true
+end
+
 function HS.Open()
   local line, info = HS.Build()
   if not line then if ns.Print then ns.Print(info) end return nil end

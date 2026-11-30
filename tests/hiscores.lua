@@ -104,5 +104,44 @@ do
   HS.MarkExported(200)
   check(HS.CheckReminder("20261128") == nil, "après un nouvel export : plus de rappel")
 end
+-- ligne gardée dans DropamineDB.export pour dropamine.app (lue dans le fichier SavedVariables)
+ns.SkillsForCharSheet = function()
+  return { { id = 393, name = "Dépeçage", rank = 223 } }, { { id = 136, name = "Bâtons", rank = 176 } }, { id = 95, name = "Défense", rank = 177 }
+end
+ns.CharKey = function() return "Ray-Forever" end
+ns.RealmNow = function() return "Forever" end
+check(HS.Store() == true, "ligne gardée")
+local e = ns.db.export and ns.db.export["Ray-Forever"]
+check(e and e.line == HS.Build() and e.at == 1795600000, "même ligne que la fenêtre de copie, datée")
+check(e and e.name == "Ray" and e.realm == "Forever" and e.region == "eu" and e.level == 36 and e.version == "3.11.0", "repères du personnage")
+local keep = e and e.line
+local lvl = _G.UnitLevel _G.UnitLevel = function() return 0 end
+check(HS.Store() == false and ns.db.export["Ray-Forever"].line == keep, "niveau illisible : ancienne ligne gardée")
+_G.UnitLevel = lvl
+local sk = ns.SkillsForCharSheet ns.SkillsForCharSheet = function() return {}, {}, nil end
+check(HS.Store() == false and ns.db.export["Ray-Forever"].line == keep, "compétences pas lues : ancienne ligne gardée")
+ns.SkillsForCharSheet = sk
+ns.CharKey = function() return "?-Forever" end check(HS.Store() == false, "personnage sans nom : rien")
+ns.CharKey = function() return "Zoe-Forever" end HS.Store()
+check(ns.db.export["Zoe-Forever"] and ns.db.export["Ray-Forever"].line == keep, "une entrée par personnage")
+local f = assert(io.open("Core.lua", "rb")) local core = f:read("*a") f:close()
+local out = core:sub((core:find('ns.On("PLAYER_LOGOUT"', 1, true)))
+check(out:find("Hiscores.Store", 1, true) < out:find("RestoreAccountUI", 1, true), "à la déconnexion, avant la remise des réglages du compte")
+-- exemple de fichier pour le site (demandé par SAMPLE=chemin)
+local sample = os.getenv("SAMPLE")
+if sample then
+  ns.CharKey = function() return "Testeur-Forever" end
+  _G.UnitName = function() return "Testeur" end _G.GetGuildInfo = function() return "Guilde Exemple" end
+  ns.db.export = {} HS.Store()
+  local function q(v) if type(v) == "number" then return tostring(v) end return (string.format("%q", v)) end
+  local out = { "", "DropamineDB = {", '["export"] = {' }
+  for k, v in pairs(ns.db.export) do
+    out[#out + 1] = '[' .. q(k) .. '] = {'
+    for _, n in ipairs({ "line", "at", "name", "realm", "region", "level", "version" }) do out[#out + 1] = '["' .. n .. '"] = ' .. q(v[n]) .. "," end
+    out[#out + 1] = "},"
+  end
+  for _, l in ipairs({ "},", '["ui"] = {', '["hsHunt"] = true,', "},", '["chars"] = {', '["Testeur-Forever"] = {', '["goals"] = {', "},", "},", "},", "}", "OSRS_TotalLevelDB = nil", "" }) do out[#out + 1] = l end
+  local o = assert(io.open(sample, "wb")) o:write(table.concat(out, "\n")) o:close()
+end
 if fail > 0 then os.exit(1) end
 print("OK : export Hiscores")
