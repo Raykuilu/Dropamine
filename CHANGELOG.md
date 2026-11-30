@@ -4,16 +4,25 @@
 How to write release notes (from the version after 3.14.1; published entries stay as they are).
   * Under the version number: the short title line starting with ">".
   * Sections, only those needed, in this order: Fixed, New, Changed.
-  * Every point starts with a bold sentence saying what it changes for the player,
-    then a concrete explanation: what happened before, what happens now.
+  * Every point is one line starting with "- " (dropamine.app reads nothing else), opening with a
+    bold sentence saying what it changes for the player, then what happened before and what happens now.
   * When a player reported it, end with: Thanks to NAME for the report.
   * No technical jargon.
 Example:
-  * **The sleeping bag no longer invites the same player twice.** Clicking the macro again
-    could invite someone who had already been invited. Each player now gets one invite.
-    Thanks to NAME for the report.
+- **The sleeping bag no longer invites the same player twice.** Clicking the macro again could invite someone who had already been invited. Each player now gets one invite. Thanks to NAME for the report.
 Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 -->
+
+## 3.15.0
+
+> Sync with dropamine.app, no more copy and paste
+
+### Fixed
+- **A tile in the compact grid no longer stays stuck on an old value.** With "Animation to the tile" on, several gains in a row in the same notification could leave a skill and the total frozen until you closed the panel. They now always catch up.
+- **Two wrong Expert trainers are gone for the Alliance.** Sylvanna Forestmoon was listed for alchemy and Lawrence Schneider for tailoring, but neither teaches the Expert rank. Only the other trainers are shown now.
+
+### New
+- **Send your character to dropamine.app without copy and paste.** The addon now saves your export line each time you log out or type `/reload`. On dropamine.app, click "Choose Dropamine.lua" and pick that file in `World of Warcraft/_forever_/WTF/Account/<your account>/SavedVariables`. It holds what `/drop hiscores` shows, with the boxes you ticked. Pasting the line still works.
 
 ## 3.14.1
 
