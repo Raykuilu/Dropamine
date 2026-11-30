@@ -16,6 +16,7 @@ run "$LUA" tests/collection_sort_share.lua
 run "$LUA" tests/quiet_pvp.lua
 run "$LUA" tests/sleep_bag.lua
 run "$LUA" tests/trainer_ranks.lua
+run "$LUA" tests/toast_hold.lua
 run "$LUA" tests/profile_search.lua
 run "$LUA" tests/bug_report.lua
 run "$LUA" tests/hardcore.lua

@@ -524,6 +524,9 @@ function C.Register(drop, iconPath, opts)
   local Q = ns.Progress
   if Q and Q.QuietBlocks and Q.QuietBlocks(opts) then return nil end
   local e = drop._osrsFly
+  -- retenue déjà levée (filet des 30 s) sur un toast encore là : nouveau suivi, sinon la retenue reposée par un
+  -- gain suivant n'était plus jamais levée (case figée)
+  if e and e.released then e = nil end
   local targets = C.TargetsFor(opts, drop)
   if #targets == 0 then return nil end
   if P.Wake then P.Wake("gain") end   -- 3.3.6 : opacité pleine à chaque gain
@@ -542,7 +545,8 @@ function C.Register(drop, iconPath, opts)
         if not en or en.launched then return end
         -- Avant que le toast disparaisse : mémoriser le centre de SON icône.
         if C.SnapToast then C.SnapToast(en) end
-        local function check() if not DropAlive(self) then C.Launch(en) end end
+        -- cadre déjà repris par un autre toast : celui-ci est bien fini
+        local function check() if not DropAlive(self) or self._osrsFly ~= en then C.Launch(en) end end
         if not After(0, check) then check() end
       end)
     end
@@ -550,7 +554,7 @@ function C.Register(drop, iconPath, opts)
     local function fallback()
       if e.released then return end
       tries = tries + 1
-      if DropAlive(drop) and tries < C.FALLBACK_MAX then After(C.FALLBACK_STEP, fallback) return end
+      if drop._osrsFly == e and DropAlive(drop) and tries < C.FALLBACK_MAX then After(C.FALLBACK_STEP, fallback) return end
       if e.launched then After(C.FLY + 0.5, function() C.Land(e, true) end) return end
       C.Release(e)
     end
