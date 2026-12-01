@@ -2632,6 +2632,14 @@ function PU.SkillRank(id)
   end
   return 0
 end
+-- Texte d'une ligne du volet de droite : centré sur la ligne (8), ou posé en bas pour un titre de boss, afin qu'il
+-- touche ses objets (ligne suivante) et non ceux du boss précédent
+PU.LOG_TEXT_Y, PU.LOG_BOSS_Y = 8, 20
+function PU.PlaceLogLine(c, ln, dy)
+  local y = ln.y + dy
+  ln.fs:ClearAllPoints() ln.fs:SetPoint("TOPLEFT", c, "TOPLEFT", 206, -y)
+  ln.val:ClearAllPoints() ln.val:SetPoint("TOPRIGHT", c, "TOPRIGHT", -16, -y)
+end
 function PU.BuildCollection(f)
   local p = Page(f, "collection")
   local c = PU.Card(p, 0, 0, PU.CONTENT_W, PU.CONTENT_H, "")
@@ -2705,13 +2713,12 @@ function PU.BuildCollection(f)
   c.rlines = {}
   for i = 1, LOG_RLINES do
     local y = 44 + (i - 1) * 33
-    local ln = {}
+    local ln = { y = y }
     ln.fs = FS(c, "GameFontNormalSmall", "label")
-    ln.fs:SetPoint("TOPLEFT", c, "TOPLEFT", RX, -(y + 8))
     ln.fs:SetWidth(RW - 60)
     if ln.fs.SetJustifyH then ln.fs:SetJustifyH("LEFT") end
     ln.val = FS(c, "GameFontNormalSmall", "title")
-    ln.val:SetPoint("TOPRIGHT", c, "TOPRIGHT", -16, -(y + 8))
+    PU.PlaceLogLine(c, ln, PU.LOG_TEXT_Y)
     if ln.val.SetJustifyH then ln.val:SetJustifyH("RIGHT") end
     ln.icons = {}
     for k = 1, LOG_PERROW do
@@ -3012,6 +3019,7 @@ function PU.RefreshCollection(p)
   local e = c.ui.sel and byKey[c.ui.sel]
   for _, ln in ipairs(c.rlines) do
     ln.fs:Hide() ln.val:Hide()
+    PU.PlaceLogLine(c, ln, PU.LOG_TEXT_Y)
     for _, b in ipairs(ln.icons) do b:Hide() end
     if ln.hit then ln.hit:Hide() end
   end
@@ -3160,6 +3168,7 @@ function PU.RefreshCollection(p)
   for i, ln in ipairs(c.rlines) do
     local l = lines[i + c.ui.rOff]
     if l and l.boss then
+      PU.PlaceLogLine(c, ln, PU.LOG_BOSS_Y)
       ln.fs:SetText(l.boss) ln.val:SetText(l.text) ln.fs:Show() ln.val:Show()
       TextColor(ln.fs, pal.title or pal.text)
     elseif l and l.items then
