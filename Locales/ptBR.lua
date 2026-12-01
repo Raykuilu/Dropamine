@@ -2221,4 +2221,13 @@ T["Plus de place pour une macro de personnage."] = "Sem espaço para uma macro d
 T["Macro « Sac Dropamine » sur ton curseur : pose-la dans ta barre. Un clic pose le sac, l'annonce en /dire et invite qui te chuchote « inv » tant que tu es au repos dans le sac."] = "Macro «Saco Dropamine» no cursor: coloque-a na barra. Um clique abre o saco, anuncia em /dizer e convida quem sussurrar «inv» enquanto você descansa no saco."
 T["(sac pas trouvé dans tes sacs : la macro utilise son nom)"] = "(saco não encontrado nas bolsas: a macro usa o nome dele)"
 T["/drop sac : macro du sac de couchage (pose, annonce, invitations auto sur « inv »)"] = "/drop bag: macro do saco de dormir (abrir, anunciar, convite auto com «inv»)"
+T["%s : %d kills"] = "%s: %d mortes"
+T["Aucun combat de boss reçu pour l'instant."] = "Nenhuma luta de chefe recebida ainda."
+T["Liste provisoire (butin Classic Era)"] = "Lista provisória (saque do Classic Era)"
+T["Premier kill : %s"] = "Primeira morte: %s"
+T["compté : %s (%d)"] = "contado: %s (%d)"
+T["défaite"] = "derrota"
+T["non compté"] = "não contado"
+T["%s : %d kill, toujours pas trouvé"] = "%s: %d morte, ainda não encontrado"
+T["%s : %d kills, toujours pas trouvé"] = "%s: %d mortes, ainda não encontrado"
 end)

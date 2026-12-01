@@ -15,6 +15,19 @@ Exemple :
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
+## 3.16.0
+
+> Prêt pour les raids
+
+### Corrigé
+- **Dans le Collection log, chaque nom de boss est maintenant collé à ses objets.** Un nom de boss touchait les objets du boss du dessus. Il se place maintenant juste au-dessus des siens.
+
+### Nouveau
+- **Le Repaire d’Onyxia est dans ton Collection log, en liste provisoire.** Les raids manquaient au log. Onyxia montre maintenant son butin, avec ou sans Dungeon Journal. La liste vient de Classic Era et peut différer sur Forever : les casques de palier 2 sont laissés de côté, et elle sera corrigée après l’ouverture. Barrow Deeps et le Sommet d’Hyjal suivront quand leur butin sera connu.
+- **Les boss de raid tués sont comptés et fêtés.** Une notification salue ton premier kill de chaque boss de raid, puis le 10e, le 25e, le 50e, le 100e et tous les 50 ensuite, y compris en mode calme (notifications réduites). Les kills sont comptés par personnage, à partir de cette version.
+- **Ta chasse montre depuis combien de temps tu attends.** Pour un objet de raid chassé et pas encore tombé, la liste donne les morts du boss depuis que tu l’as ajouté, par exemple « Onyxia : 14 kills, toujours pas trouvé ». Les objets déjà chassés commencent à compter avec cette version.
+- **Les morts de boss sont comptées plus sûrement.** L’addon devinait un kill d’après le butin affiché dans le chat. Il se fie maintenant à la fin du combat annoncée par le jeu, le butin ne servant plus que de secours. `/drop boss` liste les derniers combats reçus.
+
 ## 3.15.0
 
 > Synchronisation avec dropamine.app, sans copier-coller

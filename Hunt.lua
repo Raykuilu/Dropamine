@@ -51,6 +51,27 @@ local function DJ()
   return type(db) == "table" and db or nil
 end
 function H.HasSource() return DJ() ~= nil end
+-- 3.16.0 : le Journal ne contient aucun raid : les nôtres (Data/Raids.lua) s'y ajoutent, même sans lui
+local function DB()
+  local dj, raids = DJ(), ns.RaidData
+  if not raids then return dj end
+  local out = {}
+  for name, d in pairs(raids) do out[name] = d end
+  for name, d in pairs(dj or {}) do
+    if not out[name] or (type(d) == "table" and type(d.bosses) == "table" and #d.bosses > 0) then out[name] = d end
+  end
+  return out
+end
+H.DB = DB
+local RAIDS = { ["Molten Core"] = true, ["Blackwing Lair"] = true, ["Zul'Gurub"] = true, ["Onyxia's Lair"] = true,
+  ["Ruins of Ahn'Qiraj"] = true, ["Temple of Ahn'Qiraj"] = true, ["Naxxramas"] = true, ["Barrow Deeps"] = true,
+  ["Hyjal Summit"] = true }
+function H.IsRaid(name) return RAIDS[name] == true end
+local function MySide(it)
+  if not it.faction then return true end
+  local ok, side = pcall(_G.UnitFactionGroup or function() end, "player")
+  return not (ok and side) or side == it.faction
+end
 
 -- Cases de l'équipement : id, libellé, groupe d'emplacement
 H.TILES = {
@@ -83,10 +104,11 @@ local ARMOR_OF = {
 }
 local idx
 local function BuildIndex()
-  if idx then return idx end
-  local db = DJ()
+  local dj = DJ()
+  if idx and idx.dj == dj then return idx end   -- reconstruit si le Journal arrive après nous
+  local db = DB()
   if not db then return nil end
-  idx = { byId = {}, list = {} }
+  idx = { byId = {}, list = {}, dj = dj }
   for dname, d in pairs(db) do
     if type(d) == "table" and type(d.bosses) == "table" then
       local lvl = tonumber(tostring(d.level or ""):match("(%d+)%s*$")) or 0
@@ -106,7 +128,7 @@ local function BuildIndex()
               e.src[#e.src + 1] = { dungeon = dname, boss = b.name, level = lvl }
             elseif type(id) == "number" and not idx.byId[id] and type(nm) == "string" then
               -- objets hors équipement (matériaux, quêtes…) : utiles pour repérer la mort d'un boss
-              idx.byId[id] = { id = id, name = nm, group = nil, q = q, src = { { dungeon = dname, boss = b.name, level = lvl } } }
+              idx.byId[id] = { id = id, name = nm, group = nil, q = q, log = it.log, src = { { dungeon = dname, boss = b.name, level = lvl } } }
             end
           end
         end
@@ -283,12 +305,26 @@ end
 ------------------------------------------------------------------------------
 local MAX_ITEMS = 20
 local function FixAttempts311(s)
-  if not s or s.attemptsFix311 or not BuildIndex() then return end   -- attend le journal des donjons
+  if not s or s.attemptsFix311 or not (DJ() and BuildIndex()) then return end   -- attend le journal des donjons
   s.attemptsFix311 = true
   for _, it in ipairs(s.items or {}) do
     if not it.bossKey then
       local _, e = H.SourceOf(it.id)
       if e and e.src and #e.src > 0 then it.attempts = 0 end
+    end
+  end
+end
+-- 3.16.0 : un objet de raid déjà chassé avant cette version se met à compter les morts de son boss, à partir de là
+local function LinkRaidItems(s)
+  for _, it in ipairs(s.items) do
+    if not it.bossKey and it.id then
+      local _, e = H.SourceOf(it.id)
+      local src = e and e.src and #e.src == 1 and e.src[1]
+      if src and ns.RaidData and ns.RaidData[src.dungeon] then
+        it.dungeon, it.boss = src.dungeon, src.boss
+        it.bossKey = src.dungeon .. "|" .. tostring(src.boss)
+        it.baseKills, it.attempts = N(s.kills[it.bossKey]), 0
+      end
     end
   end
 end
@@ -300,8 +336,10 @@ local function Store()
   c.hunt.kills = type(c.hunt.kills) == "table" and c.hunt.kills or {}
   c.hunt.log = type(c.hunt.log) == "table" and c.hunt.log or {}
   FixAttempts311(c.hunt)
+  LinkRaidItems(c.hunt)
   return c.hunt
 end
+H.Store = Store
 local function Attempts(s, it)
   if it.bossKey then return math.max(0, N(s.kills[it.bossKey]) - N(it.baseKills)) end
   return N(it.attempts)
@@ -317,7 +355,8 @@ function H.List()
     if loc and loc ~= it.name then it.name = loc end
     out[#out + 1] = { i = i, id = it.id, name = it.name or ("#" .. tostring(it.id)), rate = it.rate,
       attempts = Attempts(s, it), drops = N(it.drops), last = it.last, tile = it.tile, group = it.group,
-      dungeon = H.LocDungeon(it.dungeon), boss = H.LocBoss(it.boss) }
+      dungeon = H.LocDungeon(it.dungeon), boss = H.LocBoss(it.boss),
+      raid = it.bossKey ~= nil and H.IsRaid(it.dungeon) }
   end
   return out
 end
@@ -755,7 +794,9 @@ local function OnChatLoot(msg, author)
   if e and #e.src == 1 and e.q and e.q >= 2 then
     local key = e.src[1].dungeon .. "|" .. tostring(e.src[1].boss)
     if now - (killAt[key] or 0) > 20 then
-      s.kills[key] = N(s.kills[key]) + 1
+      -- 3.16.0 : secours seulement quand le jeu n'a pas annoncé la fin du combat (RaidKills.lua)
+      if ns.RaidKills then pcall(ns.RaidKills.FromLoot, e.src[1].dungeon, e.src[1].boss)
+      else s.kills[key] = N(s.kills[key]) + 1 end
     end
     killAt[key] = now
   end
@@ -980,8 +1021,6 @@ function H.ScanOwned()
   end
 end
 
-local RAIDS = { ["Molten Core"] = true, ["Blackwing Lair"] = true, ["Zul'Gurub"] = true, ["Onyxia's Lair"] = true,
-  ["Ruins of Ahn'Qiraj"] = true, ["Temple of Ahn'Qiraj"] = true, ["Naxxramas"] = true }
 local BRACKETS = { { "Donjons niv. 10-29", 0, 29 }, { "Donjons niv. 30-49", 30, 49 }, { "Donjons niv. 50-60", 50, 999 } }
 
 -- { { header = "…", entries = { { key, label, x, y, bosses | stat } } } }
@@ -989,7 +1028,7 @@ function H.LogSections()
   local s = Store()
   local log = s and s.log or {}
   local ix = BuildIndex()
-  local db = ix and DJ()
+  local db = ix and DB()
   local secs = {}
   if db then
     local buckets, raids = {}, {}
@@ -1003,7 +1042,7 @@ function H.LogSections()
           for _, it in ipairs(type(b) == "table" and b.loot or {}) do
             local id, nm, q = it[1], it[2], tonumber(it[4]) or 1
             local e = ix.byId[id]
-            if e and e.group and q >= 2 then
+            if e and (e.group or e.log) and q >= 2 and MySide(it) then
               local got = log[id] and true or false
               items[#items + 1] = { id = id, name = nm, got = got }
               if not seen[id] then seen[id] = true y = y + 1 if got then x = x + 1 end end
@@ -1015,7 +1054,8 @@ function H.LogSections()
           end
         end
         if y > 0 then
-          local entry = { key = "dj:" .. dname, label = H.LocDungeon(dname), x = x, y = y, bosses = bosses, level = lvl }
+          local entry = { key = "dj:" .. dname, label = H.LocDungeon(dname), x = x, y = y, bosses = bosses, level = lvl,
+            provisional = d.provisional }
           if RAIDS[dname] then raids[#raids + 1] = entry
           else
             for i, br in ipairs(BRACKETS) do

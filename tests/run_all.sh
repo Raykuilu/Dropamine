@@ -28,6 +28,7 @@ run "$LUA" tests/lang_clients.lua
 run "$LUA" tests/recipe_locale.lua
 run "$LUA" tests/pvp_week.lua
 run "$LUA" tests/group_hunt.lua
+run "$LUA" tests/raids.lua
 run "$LUA" tests/needle.lua
 run "$LUA" tests/hiscores.lua
 run "$LUA" tests/collection_not_mine.lua

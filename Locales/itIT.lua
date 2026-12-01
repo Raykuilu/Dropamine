@@ -2221,4 +2221,13 @@ T["Plus de place pour une macro de personnage."] = "Non c'è più posto per una 
 T["Macro « Sac Dropamine » sur ton curseur : pose-la dans ta barre. Un clic pose le sac, l'annonce en /dire et invite qui te chuchote « inv » tant que tu es au repos dans le sac."] = "Macro «Sacco Dropamine» sul cursore: mettila nella barra. Un clic stende il sacco, lo annuncia in /dire e invita chi ti sussurra «inv» finché riposi nel sacco."
 T["(sac pas trouvé dans tes sacs : la macro utilise son nom)"] = "(sacco non trovato nelle borse: la macro usa il suo nome)"
 T["/drop sac : macro du sac de couchage (pose, annonce, invitations auto sur « inv »)"] = "/drop bag: macro del sacco a pelo (stendi, annuncia, invito auto con «inv»)"
+T["%s : %d kills"] = "%s: %d uccisioni"
+T["Aucun combat de boss reçu pour l'instant."] = "Nessun combattimento con un boss ricevuto finora."
+T["Liste provisoire (butin Classic Era)"] = "Elenco provvisorio (bottino di Classic Era)"
+T["Premier kill : %s"] = "Prima uccisione: %s"
+T["compté : %s (%d)"] = "contato: %s (%d)"
+T["défaite"] = "sconfitta"
+T["non compté"] = "non contato"
+T["%s : %d kill, toujours pas trouvé"] = "%s: %d uccisione, non ancora trovato"
+T["%s : %d kills, toujours pas trouvé"] = "%s: %d uccisioni, non ancora trovato"
 end)

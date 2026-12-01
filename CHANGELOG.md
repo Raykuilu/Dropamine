@@ -13,6 +13,19 @@ Example:
 Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 -->
 
+## 3.16.0
+
+> Ready for raids
+
+### Fixed
+- **Boss names in the Collection log now sit with their own items.** A boss name touched the items of the boss above it. It now stands right above its own.
+
+### New
+- **Onyxia's Lair is in your Collection log, as a provisional list.** Raids were missing from the log. Onyxia now shows her loot, with or without Dungeon Journal. The list comes from Classic Era and may differ in Forever: tier 2 helms are left out, and it will be corrected after the raid opens. Barrow Deeps and Hyjal Summit will follow once their loot is known.
+- **Raid boss kills are counted and celebrated.** A notification marks your first kill of each raid boss, then the 10th, 25th, 50th, 100th and every 50th after that, also in quiet mode (reduced notifications). Kills are counted per character, starting with this version.
+- **Your hunt shows how long you have been waiting.** For a raid item you are hunting and have not seen yet, the list shows the boss kills since you added it, for example "Onyxia: 14 kills, still not found". Items you were already hunting start counting with this version.
+- **Boss kills are counted more reliably.** The addon used to guess a kill from the loot shown in chat. It now uses the end of the fight announced by the game, and keeps the loot only as a backup. `/drop boss` lists the last fights it received.
+
 ## 3.15.0
 
 > Sync with dropamine.app, no more copy and paste

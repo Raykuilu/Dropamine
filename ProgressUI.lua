@@ -2195,7 +2195,7 @@ function PU.BuildHunt(f)
       if it then
         tt:AddLine(tostring(it.name), 1, 0.82, 0)
         if it.boss then tt:AddLine(tostring(it.boss) .. " · " .. tostring(it.dungeon or ""), 1, 1, 1) end
-        tt:AddLine(PU.Tries(it.attempts, it.drops), 0.8, 0.8, 0.8)
+        tt:AddLine(PU.DryStreak(it) or PU.Tries(it.attempts, it.drops), 0.8, 0.8, 0.8)
         tt:AddLine(Tr["Clic droit : retirer"], 0.6, 0.6, 0.6)
       else
         tt:AddLine(ns.Hunt.TileLabel(self.tile), 1, 0.82, 0)
@@ -2572,6 +2572,7 @@ function PU.RefreshHunt(p)
       local ch = H.Chance({ rate = it.rate, attempts = it.attempts })
       local info = PU.Tries(it.attempts, it.drops)
       if it.boss then info = tostring(H.LocBoss(it.boss)) .. " · " .. info end
+      info = PU.DryStreak(it) or info
       if ch then info = info .. string.format(" · " .. Tr["chance %d %%"], math.floor(ch * 100 + 0.5)) end
       PU.SetClipped(e.info, info, math.floor(HW * 0.5))
       -- 3.12.1 : le donjon à côté du nom, en gris, dans la place vraiment libre à gauche du texte de droite ;
@@ -3153,6 +3154,7 @@ function PU.RefreshCollection(p)
   end
   -- lignes de droite : un titre de boss, puis ses objets (14 par ligne)
   local lines = {}
+  if e.provisional then lines[1] = { boss = Tr["Liste provisoire (butin Classic Era)"], text = "" } end
   for _, b in ipairs(e.bosses) do
     local got = 0
     for _, it in ipairs(b.items) do if it.got then got = got + 1 end end
@@ -3516,7 +3518,7 @@ function PU.RefreshOverview(p)
     local ch = ns.Hunt.Chance({ rate = it.rate, attempts = it.attempts })
     k[1].title:SetText(Tr["Chasse"])
     PU.SetFittedText(k[1].value, { tostring(it.name) }, (k[1]._w or 150) - 16)
-    k[1].sub:SetText(PU.Tries(it.attempts, it.drops) .. (ch and string.format(" · %d %%", math.floor(ch * 100 + 0.5)) or ""))
+    k[1].sub:SetText((PU.DryStreak(it) or PU.Tries(it.attempts, it.drops)) .. (ch and string.format(" · %d %%", math.floor(ch * 100 + 0.5)) or ""))
     k[1].value._tipExtra, k[1].sub._tipExtra = nil, nil
   elseif maxed then
     k[1].title:SetText(Tr["Niveau max"])
@@ -4357,6 +4359,13 @@ PU.SK_SORTS = { { id = "gain", label = "Plus progressé" }, { id = "gap", label 
 local SK_KINDS = { level = true, profession = true, secondary = true, melee = true, ranged = true, feral = true, defense = true }
 -- gains d'une compétence sur les « n » derniers jours (aujourd'hui compris) et par jour (du plus ancien au plus récent)
 -- 3.13.0 : « 1 tentative » au singulier
+-- 3.16.0 : objet de raid pas encore tombé : les morts du boss depuis qu'il est dans la liste de chasse
+function PU.DryStreak(it)
+  if not (it and it.raid and (N(it.drops) or 0) == 0) then return nil end
+  local n = N(it.attempts) or 0
+  return string.format(Tr[n == 1 and "%s : %d kill, toujours pas trouvé" or "%s : %d kills, toujours pas trouvé"],
+    tostring(it.boss), n)
+end
 function PU.Tries(n, d)
   return string.format(Tr[(N(n) or 0) == 1 and "%d tentative · %d trouvé(s)" or "%d tentatives · %d trouvé(s)"], n, d)
 end

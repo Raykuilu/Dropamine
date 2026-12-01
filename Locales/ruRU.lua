@@ -2220,4 +2220,13 @@ T["Plus de place pour une macro de personnage."] = "Нет места для м�
 T["Macro « Sac Dropamine » sur ton curseur : pose-la dans ta barre. Un clic pose le sac, l'annonce en /dire et invite qui te chuchote « inv » tant que tu es au repos dans le sac."] = "Макрос «Спальник Dropamine» на курсоре: перетащи его на панель. Клик раскладывает спальник, объявляет в /сказать и приглашает всех, кто шепнёт тебе «inv», пока ты отдыхаешь в спальнике."
 T["(sac pas trouvé dans tes sacs : la macro utilise son nom)"] = "(спальник не найден в сумках: макрос использует его название)"
 T["/drop sac : macro du sac de couchage (pose, annonce, invitations auto sur « inv »)"] = "/drop bag: макрос спальника (разложить, объявить, автоприглашение на «inv»)"
+T["%s : %d kills"] = "%s: убийств: %d"
+T["Aucun combat de boss reçu pour l'instant."] = "Пока не получено ни одного боя с боссом."
+T["Liste provisoire (butin Classic Era)"] = "Предварительный список (добыча Classic Era)"
+T["Premier kill : %s"] = "Первое убийство: %s"
+T["compté : %s (%d)"] = "засчитано: %s (%d)"
+T["défaite"] = "поражение"
+T["non compté"] = "не засчитано"
+T["%s : %d kill, toujours pas trouvé"] = "%s: убийств: %d, ещё не найдено"
+T["%s : %d kills, toujours pas trouvé"] = "%s: убийств: %d, ещё не найдено"
 end)
