@@ -809,6 +809,12 @@ local function OnChatLoot(msg, author)
   end
   if not mine then Refresh() return end
   local nm = link:match("%[(.-)%]")
+  if ns.RaidKills then   -- 3.16.1 : butin de raid reçu, pour la ligne du site (qualité d'après la couleur du lien aussi)
+    local q = Quality(link)
+    local iq = tonumber(link:match("|cnIQ(%d):"))
+    local col = RARE_COLOR[(link:match("|cff(%x%x%x%x%x%x)") or ""):lower()]
+    pcall(ns.RaidKills.OnMyLoot, id, math.max(q, iq or 0, col and col[1] or 0))
+  end
   if e then s.log[id] = true end
   H.lastLoot[#H.lastLoot + 1] = { id = id, link = link, q = Quality(link) }
   local tracked = false

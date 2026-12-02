@@ -77,7 +77,13 @@ check(l3:find(";rc=61~19~88~7~30~4~123456;", 1, true), "records")
 check(l3:find(";hu=9449~42~1;", 1, true), "chasse : codes seuls (numéro, essais, drops), sans nom traduit")
 check(not l3:find(";pv=", 1, true), "JcJ jamais exporté (le site prend l'armurerie)")
 check(#i3.extra == 4, "4 groupes inclus (temps de jeu décoché)")
-for _, k in ipairs({ "hsLog", "hsAch", "hsRec", "hsHunt" }) do ns.db.ui[k] = false end
+ns.RaidKills = { Export = function() return { "rk=1084~9~1795600000~25~", "rl=17064~1084~1795600100" }, 1, 1 end }
+local l5, i5 = HS.Build()
+check(l5:find(";rk=1084~9~1795600000~25~;rl=17064~1084~1795600100;", 1, true), "raids : kills puis butin")
+check(#i5.extra == 5, "5 groupes avec les raids")
+ns.RaidKills = nil
+check(not HS.Build():find(";rk=", 1, true), "sans kill de raid : aucun champ")
+for _, k in ipairs({ "hsLog", "hsAch", "hsRec", "hsHunt", "hsRaid" }) do ns.db.ui[k] = false end
 local l4 = HS.Build()
 check(not (l4:find(";ct=", 1, true) or l4:find(";ac=", 1, true) or l4:find(";rc=", 1, true) or l4:find(";hu=", 1, true) or l4:find(";pv=", 1, true)), "tout décoché : rien en plus")
 local b4, s4 = l4:sub(#HS.PREFIX + 1):match("^(.*);c=(%x+)$")

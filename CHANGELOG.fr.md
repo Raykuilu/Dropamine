@@ -15,6 +15,13 @@ Exemple :
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
+## 3.16.1
+
+> Tes kills et ton butin de raid sur dropamine.app
+
+### Nouveau
+- **Tes kills et ton butin de raid peuvent maintenant être envoyés à dropamine.app.** Chaque boss de raid tué est gardé avec sa date et son heure, le nombre de joueurs et ta guilde, de même que le butin rare ou mieux reçu en raid. Ils partent dans ta ligne d’export avec le reste, pour que le site montre les premiers kills de ta guilde. Une nouvelle case « Raids (kills et butin) » dans `/drop hiscores` permet de les laisser de côté. Seuls les kills à partir de cette version sont gardés.
+
 ## 3.16.0
 
 > Prêt pour les raids

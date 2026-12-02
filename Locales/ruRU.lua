@@ -2229,4 +2229,6 @@ T["défaite"] = "поражение"
 T["non compté"] = "не засчитано"
 T["%s : %d kill, toujours pas trouvé"] = "%s: убийств: %d, ещё не найдено"
 T["%s : %d kills, toujours pas trouvé"] = "%s: убийств: %d, ещё не найдено"
+T["Raids (kills et butin)"] = "Рейды (убийства и добыча)"
+T["%d kills de raid, %d objets reçus"] = "убийств в рейдах: %d, предметов получено: %d"
 end)

@@ -3,12 +3,16 @@
 local handlers = {}
 local clock = 1000000
 _G.time = function() return clock end
-_G.GetItemInfo = function() return nil, nil, 4 end
+local QUAL = { [2589] = 0, [7909] = 3 }
+_G.GetItemInfo = function(link) local id = tonumber(tostring(link):match("item:(%d+)")) return nil, nil, QUAL[id] or 4 end
 _G.UnitName = function() return "Ray" end
 _G.UnitFactionGroup = function() return "Horde" end
+local guild = "Les Veilleurs"
+_G.GetGuildInfo = function() return guild end
+_G.GetNumGroupMembers = function() return 32 end
 _G.LOOT_ITEM_SELF = "You receive loot: %s."
 local where = { "Onyxia's Lair", "raid", 249 }
-_G.GetInstanceInfo = function() return where[1], where[2], 0, "", 40, 0, false, where[3] end
+_G.GetInstanceInfo = function() return where[1], where[2], 9, "", 40, 0, false, where[3] end
 local toasts, printed = {}, {}
 local store = { hunt = { items = { { id = 18813, name = "Ring of Binding", attempts = 7, drops = 0 } }, kills = {}, log = {} } }
 local ns; ns = { db = { ui = {} }, N = tonumber, Print = function(m) printed[#printed + 1] = m end, CharDB = function() return store end,
@@ -42,8 +46,11 @@ assert(it.raid and it.attempts == 0 and store.hunt.items[1].bossKey == KEY)
 -- combat perdu : rien ; victoire : les deux événements ne comptent qu'une fois
 fire("ENCOUNTER_END", 1084, "Onyxia", 9, 40, 0)
 assert(not store.hunt.kills[KEY] and #toasts == 0, "défaite")
-fire("ENCOUNTER_END", 1084, "Onyxia", 9, 40, 1)
-fire("BOSS_KILL", 1084, "Onyxia")
+fire("BOSS_KILL", 1084, "Onyxia")   -- sans taille ni difficulté : ceux du jeu (9, 32)
+local rk = store.hunt.rk
+assert(#rk == 1 and rk[1].e == 1084 and rk[1].d == 9 and rk[1].n == 32 and rk[1].t == clock and rk[1].f and rk[1].g == "Les Veilleurs")
+fire("ENCOUNTER_END", 1084, "Onyxia", 148, 25, 1)    -- le second événement complète l'enregistrement
+assert(#store.hunt.rk == 1 and store.hunt.rk[1].d == 148 and store.hunt.rk[1].n == 25)
 assert(store.hunt.kills[KEY] == 1 and store.hunt.raidKills[KEY] == 1)
 assert(#toasts == 1 and toasts[1].title == "Premier kill : Onyxia" and toasts[1].kind == "achievement")
 -- butin distribué bien après (maître du butin) : pas de second kill
@@ -56,6 +63,11 @@ where[1] = "Логово Ониксии"
 for _ = 2, 25 do clock = clock + 604800 fire("BOSS_KILL", 1084, "Ониксия") end
 assert(store.hunt.raidKills[KEY] == 25 and H.List()[1].attempts == 25)
 assert(#toasts == 3 and toasts[2].title == "Ониксия : 10 kills" and toasts[3].title == "Ониксия : 25 kills")
+-- butin reçu en raid : rare ou mieux seulement, rattaché au dernier boss tué
+assert(#store.hunt.rl == 0, "le butin distribué aux autres n'est pas à nous")
+local function mine(id, col) fire("CHAT_MSG_LOOT", "You receive loot: |c" .. col .. "|Hitem:" .. id .. "::::::::|h[X]|h|r.", "Ray") end
+mine(17064, "ffa335ee") mine(2589, "ff9d9d9d") mine(7909, "ff0070dd")
+assert(#store.hunt.rl == 2 and store.hunt.rl[1].i == 17064 and store.hunt.rl[1].e == 1084 and store.hunt.rl[2].i == 7909)
 -- sans événement : le butin compte, une fois
 clock = clock + 604800 loot(17068) loot(17075)
 assert(store.hunt.kills[KEY] == 26 and store.hunt.raidKills[KEY] == 26, "secours par le butin")
@@ -88,3 +100,23 @@ assert(printed[#printed]:find("Hogger", 1, true) and printed[#printed]:find("non
 ns.SlashExt.boss("test")
 assert(toasts[#toasts].title == "Premier kill : Onyxia")
 print("OK : raids, kills et toasts")
+
+-- ligne du site : 50 derniers kills + le premier de chaque boss ; butin : les 100 derniers
+store.hunt.rk, store.hunt.rl = {}, {}
+where = { "Onyxia's Lair", "raid", 249 } guild = "Les Veilleurs"
+for i = 1, 80 do clock = clock + 100 store.hunt.countedAt = {} fire("ENCOUNTER_END", i <= 60 and 1084 or 1085, "Boss", 9, 40, 1) end
+local first = 0
+for _, r in ipairs(store.hunt.rk) do if r.f then first = first + 1 end end
+assert(first == 2 and #store.hunt.rk == 52, "2 premiers kills + 50 derniers : " .. #store.hunt.rk)
+local seen = {}
+for _, r in ipairs(store.hunt.rk) do if r.f then seen[r.e] = true end end
+assert(store.hunt.rk[1].f and seen[1084] and seen[1085], "premiers kills gardés")
+for i = 1, 130 do clock = clock + 1 mine(10000 + i, "ffa335ee") end
+assert(#store.hunt.rl == 100 and store.hunt.rl[100].i == 10130 and store.hunt.rl[1].i == 10031)
+guild = "Autre Guilde" clock = clock + 100 store.hunt.countedAt = {} fire("ENCOUNTER_END", 1084, "Onyxia", 9, 10, 1)
+local f, nk, nl = ns.RaidKills.Export()
+assert(nk == 52 and nl == 100, nk .. " " .. nl)
+assert(f[1]:find("^rk=1084~9~%d+~40~Les Veilleurs,"), "guilde du moment quand elle diffère de la guilde actuelle")
+assert(f[1]:find("~1084~9~%d+~10~$") or f[1]:find("1084~9~%d+~10~$"), "guilde actuelle : champ vide")
+assert(f[2]:find("^rl=10031~1085~%d+,"))
+print("OK : lignes rk et rl, " .. #f[1] + #f[2] .. " caractères")

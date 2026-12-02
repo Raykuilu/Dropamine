@@ -144,6 +144,14 @@ HS.GROUPS = {
   { key = "hsAch", label = "Succès", get = Ach },
   { key = "hsRec", label = "Records", get = Rec },
   { key = "hsHunt", label = "Chasse", get = Hunt },
+  -- 3.16.1 : kills de raid (boss, difficulté, heure, taille, guilde) et butin de raid reçu
+  { key = "hsRaid", label = "Raids (kills et butin)", get = function()
+      local RK = ns.RaidKills
+      if not (RK and RK.Export) then return nil end
+      local ok, f, nk, nl = pcall(RK.Export)
+      if not ok or type(f) ~= "table" then return nil end
+      return f, string.format(Tr["%d kills de raid, %d objets reçus"], nk or 0, nl or 0)
+    end },
   -- 3.12.2 : JcJ de la semaine (honneur par victoire sur dropamine.app) : ce que l'armurerie ne donne pas
   { key = "hsPvp", label = "JcJ", get = function()
       local PV = ns.PvP

@@ -2230,4 +2230,6 @@ T["défaite"] = "sconfitta"
 T["non compté"] = "non contato"
 T["%s : %d kill, toujours pas trouvé"] = "%s: %d uccisione, non ancora trovato"
 T["%s : %d kills, toujours pas trouvé"] = "%s: %d uccisioni, non ancora trovato"
+T["Raids (kills et butin)"] = "Incursioni (uccisioni e bottino)"
+T["%d kills de raid, %d objets reçus"] = "%d uccisioni in incursione, %d oggetti ricevuti"
 end)

@@ -11,6 +11,8 @@ local RK = ns.RaidKills
 local PAIR = 60                      -- les deux événements d'un même combat, ou le butin arrivé juste avant
 local QUIET_LOOT = { raid = 7200, party = 1800 }   -- après un événement, le butin de ce boss ne recompte pas
 local KEEP = 20                      -- combats gardés pour /drop boss
+local KEEP_KILLS, KEEP_LOOT = 50, 100   -- 3.16.1 : kills (en plus du premier de chaque boss) et butin envoyés au site
+local LOOT_WINDOW = 4 * 3600            -- un butin appartient au dernier boss tué dans ce raid depuis moins de 4 h
 
 local function N(v) return (ns.N and ns.N(v)) or tonumber(v) or 0 end
 local function Plain(v) if v == nil or (ns.IsSecret and ns.IsSecret(v)) then return nil end return v end
@@ -21,7 +23,7 @@ local function Store()
   local H = ns.Hunt
   local s = H and H.Store and H.Store()
   if not s then return nil end
-  for _, k in ipairs({ "raidKills", "countedAt", "eventAt", "bossNames", "encounters" }) do
+  for _, k in ipairs({ "raidKills", "countedAt", "eventAt", "bossNames", "encounters", "rk", "rl" }) do
     s[k] = type(s[k]) == "table" and s[k] or {}
   end
   return s
@@ -62,6 +64,63 @@ function RK.FromLoot(dungeon, boss)
   if now - N(s.eventAt[key]) < QUIET_LOOT[raid and "raid" or "party"] then return false end
   Count(s, key, dungeon, H.LocBoss(boss), raid, now)
   return true
+end
+
+local function Clean(v)
+  local HS = ns.Hiscores
+  if HS and HS.clean then return HS.clean(v) end
+  return (tostring(v or ""):gsub("[|;:,=~%.%c]", " "))
+end
+local function GuildNow()
+  if type(_G.GetGuildInfo) ~= "function" then return "" end
+  local ok, g = pcall(_G.GetGuildInfo, "player")
+  return (ok and Plain(g)) and Clean(g) or ""
+end
+
+-- 3.16.1 : un enregistrement par kill de raid, pour la ligne du site : numéro du combat, difficulté, heure UTC,
+-- taille du groupe, guilde au moment du kill. On garde le premier kill de chaque boss et les 50 derniers.
+function RK.Record(s, encounterID, diff, size, now)
+  local first = true
+  for _, r in ipairs(s.rk) do if r.e == encounterID then first = false break end end
+  s.rk[#s.rk + 1] = { e = encounterID, d = diff, t = now, n = size, g = GuildNow(), f = first or nil }
+  local extra = 0
+  for _, r in ipairs(s.rk) do if not r.f then extra = extra + 1 end end
+  for i = 1, #s.rk do
+    if extra <= KEEP_KILLS then break end
+    if not s.rk[i].f then table.remove(s.rk, i) extra = extra - 1 break end
+  end
+end
+
+-- butin reçu par le joueur en raid (rare ou mieux) : objet, boss tué en dernier dans ce raid, heure
+function RK.OnMyLoot(id, quality)
+  local s = Store()
+  local here, kind = nil, nil
+  if type(_G.GetInstanceInfo) == "function" then
+    local ok, name, k = pcall(_G.GetInstanceInfo)
+    if ok then here, kind = Plain(name), Plain(k) end
+  end
+  if not (s and kind == "raid" and id and (tonumber(quality) or 0) >= 3) then return end
+  local now = Now()
+  local last = s.lastRaid
+  local enc = (last and last.inst == here and now - N(last.t) < LOOT_WINDOW) and last.e or 0
+  s.rl[#s.rl + 1] = { i = id, e = enc, t = now }
+  while #s.rl > KEEP_LOOT do table.remove(s.rl, 1) end
+end
+
+-- champs de la ligne Hiscores : rk=enc~difficulté~heure~taille~guilde,… (guilde vide = celle de la ligne) ; rl=objet~enc~heure,…
+function RK.Export()
+  local s = Store()
+  if not s or (#s.rk == 0 and #s.rl == 0) then return nil end
+  local mine = GuildNow()
+  local rk, rl = {}, {}
+  for _, r in ipairs(s.rk) do
+    rk[#rk + 1] = string.format("%d~%d~%d~%d~%s", N(r.e), N(r.d), N(r.t), N(r.n), (r.g and r.g ~= mine) and r.g or "")
+  end
+  for _, r in ipairs(s.rl) do rl[#rl + 1] = string.format("%d~%d~%d", N(r.i), N(r.e), N(r.t)) end
+  local f = {}
+  if #rk > 0 then f[#f + 1] = "rk=" .. table.concat(rk, ",") end
+  if #rl > 0 then f[#f + 1] = "rl=" .. table.concat(rl, ",") end
+  return f, #rk, #rl
 end
 
 local function Instance()
@@ -110,7 +169,7 @@ function RK.Resolve(encounterID, name, here, instanceID)
   return nil, nil, home
 end
 
-function RK.OnEncounter(event, encounterID, name, success)
+function RK.OnEncounter(event, encounterID, name, success, diff, size)
   local s = Store()
   if not s then return end
   encounterID, name = tonumber(Plain(encounterID) or ""), Plain(name)
@@ -122,6 +181,7 @@ function RK.OnEncounter(event, encounterID, name, success)
   while #s.encounters > KEEP do table.remove(s.encounters, 1) end
   if not (success and kind and (encounterID or name)) then return end
   local raid = kind == "raid"
+  if raid and encounterID then s.lastRaid = { e = encounterID, inst = here, t = now } end
   local dungeon, boss, home = RK.Resolve(encounterID, name, here, instanceID)
   local key
   if dungeon then
@@ -143,13 +203,32 @@ function RK.OnEncounter(event, encounterID, name, success)
   if name then s.bossNames[key] = name end
   entry.key = key
   s.eventAt[key] = now
-  if now - N(s.countedAt[key]) < PAIR then return end
+  diff, size = tonumber(Plain(diff) or ""), tonumber(Plain(size) or "")
+  if raid and encounterID then
+    local last = s.rk[#s.rk]
+    if now - N(s.countedAt[key]) < PAIR then
+      -- le second événement du même combat (ENCOUNTER_END porte la difficulté et la taille) complète l'enregistrement
+      if last and last.e == encounterID and now - N(last.t) < PAIR then last.d, last.n = diff or last.d, size or last.n end
+      return
+    end
+    if not diff and type(_G.GetInstanceInfo) == "function" then
+      local okI, _, _, d = pcall(_G.GetInstanceInfo)
+      diff = okI and tonumber(Plain(d) or "") or nil
+    end
+  elseif now - N(s.countedAt[key]) < PAIR then return end
   Count(s, key, dungeon, name or ns.Hunt.LocBoss(boss), raid, now)
+  if raid and encounterID then
+    if not size then
+      local ok, n = pcall(_G.GetNumGroupMembers or function() return 1 end)
+      size = ok and tonumber(Plain(n) or "") or 1
+    end
+    RK.Record(s, encounterID, diff or 0, math.max(1, size), now)
+  end
 end
 
 if ns.On then
-  ns.On("ENCOUNTER_END", function(event, id, name, _, _, success)
-    pcall(RK.OnEncounter, event, id, name, Plain(success) == 1 or Plain(success) == true)
+  ns.On("ENCOUNTER_END", function(event, id, name, diff, size, success)
+    pcall(RK.OnEncounter, event, id, name, Plain(success) == 1 or Plain(success) == true, diff, size)
   end)
   ns.On("BOSS_KILL", function(event, id, name) pcall(RK.OnEncounter, event, id, name, true) end)
 end

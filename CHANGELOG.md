@@ -13,6 +13,13 @@ Example:
 Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 -->
 
+## 3.16.1
+
+> Your raid kills and loot on dropamine.app
+
+### New
+- **Your raid kills and loot can now be sent to dropamine.app.** Each raid boss kill is saved with its date and time, the number of players and your guild, and so is the rare or better loot you receive in a raid. They go into your export line with the rest, so the site can show your guild's first kills. A new "Raids (kills and loot)" box in `/drop hiscores` lets you leave them out. Only kills from this version on are saved.
+
 ## 3.16.0
 
 > Ready for raids

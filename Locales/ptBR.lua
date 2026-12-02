@@ -2230,4 +2230,6 @@ T["défaite"] = "derrota"
 T["non compté"] = "não contado"
 T["%s : %d kill, toujours pas trouvé"] = "%s: %d morte, ainda não encontrado"
 T["%s : %d kills, toujours pas trouvé"] = "%s: %d mortes, ainda não encontrado"
+T["Raids (kills et butin)"] = "Raides (mortes e saque)"
+T["%d kills de raid, %d objets reçus"] = "%d mortes em raides, %d itens recebidos"
 end)
