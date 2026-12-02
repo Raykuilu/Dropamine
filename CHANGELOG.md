@@ -13,6 +13,13 @@ Example:
 Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 -->
 
+## 3.16.2
+
+> Every rare raid drop in your collection log
+
+### New
+- **Rare or better loot received in a raid now goes into your collection log by itself, even when it is not in our lists yet.** It appears under "Other" in that raid, and counts in the totals sent to dropamine.app. Useful from day one of the new raids, before their loot tables are filled in.
+
 ## 3.16.1
 
 > Your raid kills and loot on dropamine.app

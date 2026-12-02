@@ -120,3 +120,49 @@ assert(f[1]:find("^rk=1084~9~%d+~40~Les Veilleurs,"), "guilde du moment quand el
 assert(f[1]:find("~1084~9~%d+~10~$") or f[1]:find("1084~9~%d+~10~$"), "guilde actuelle : champ vide")
 assert(f[2]:find("^rl=10031~1085~%d+,"))
 print("OK : lignes rk et rl, " .. #f[1] + #f[2] .. " caractères")
+
+-- 3.16.2 : objet rare reçu en raid hors liste : « Divers » du raid, x et y montent ensemble, une seule fois
+local function totals()
+  local x, y
+  for _, sec in ipairs(H.LogSections()) do
+    for _, e in ipairs(sec.entries) do if e.key == "dj:Onyxia's Lair" then x, y = e.x, e.y end end
+  end
+  return x, y
+end
+store.hunt.extra = nil
+where = { "Repaire d'Onyxia", "raid", 249 }          -- client français : reconnu par le numéro d'instance
+local x0, y0 = totals()
+local function mineNamed(id, name, col) fire("CHAT_MSG_LOOT", "You receive loot: |c" .. col .. "|Hitem:" .. id .. "::::::::|h[" .. name .. "]|h|r.", "Ray") end
+mineNamed(55555, "Lame Inconnue", "ffa335ee") mineNamed(55555, "Lame Inconnue", "ffa335ee")
+mineNamed(2589, "Lin", "ff9d9d9d") mineNamed(7909, "Gemme bleue", "ff0070dd")
+local x1, y1 = totals()
+assert(x1 == x0 + 2 and y1 == y0 + 2, "deux objets hors liste, une fois chacun : " .. x1 .. "/" .. y1 .. " (avant " .. x0 .. "/" .. y0 .. ")")
+mineNamed(17068, "Deathbringer", "ffa335ee")        -- déjà dans la liste : pas de doublon
+assert(select(2, totals()) == y1)
+local misc
+for _, sec in ipairs(H.LogSections()) do for _, e in ipairs(sec.entries) do
+  if e.key == "dj:Onyxia's Lair" then for _, b in ipairs(e.bosses) do if b.name == "Divers" then misc = b end end end end end
+assert(misc and #misc.items == 2 and misc.items[1].got and misc.items[1].name == "Gemme bleue" and misc.items[2].name == "Lame Inconnue", "fiche Divers")
+-- la ligne du site : cl compte les mêmes x et y, ci contient les objets hors liste
+local HS = dofile and loadfile("Hiscores.lua")
+ns.SkillsForCharSheet = function() return {}, { { id = 136, name = "x", rank = 10 } }, { rank = 5 } end
+ns.VERSION = "3.16.2"
+_G.UnitLevel = function() return 60 end _G.GetCurrentRegion = function() return 3 end _G.UnitName = function() return "Ray" end
+assert(HS)("Dropamine", ns)
+local line = ns.Hiscores.Build()
+local b36 = ns.Hiscores.B36(55555)
+local x2, y2 = totals()
+assert(line and line:find("Onyxia's Lair~" .. x2 .. "~" .. y2, 1, true), "cl : même compte que le log")
+local ci = line:match(";ci=([^;]*)")
+assert(ci and (("." .. ci .. "."):find("." .. b36 .. ".", 1, true)), "ci : l'objet hors liste")
+-- raid pas du tout décrit : une fiche à lui, avec ses objets
+where = { "Raid Inconnu", "raid", 7777 }
+mineNamed(66666, "Anneau Neuf", "ffa335ee")
+local found
+for _, sec in ipairs(H.LogSections()) do for _, e in ipairs(sec.entries) do if e.key == "dj:Raid Inconnu" then found = e end end end
+assert(found and found.x == 1 and found.y == 1, "raid inconnu : fiche Divers")
+-- hors raid : rien
+where = { "Deadmines", "party", 36 }
+mineNamed(77777, "Cape de donjon", "ffa335ee")
+assert(not (store.hunt.extra["Deadmines"]), "pas de Divers hors raid")
+print("OK : Divers des raids dans le collection log")

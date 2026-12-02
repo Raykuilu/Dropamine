@@ -2232,4 +2232,5 @@ T["%s : %d kill, toujours pas trouvé"] = "%s: %d Kill, noch nicht gefunden"
 T["%s : %d kills, toujours pas trouvé"] = "%s: %d Kills, noch nicht gefunden"
 T["Raids (kills et butin)"] = "Schlachtzüge (Kills und Beute)"
 T["%d kills de raid, %d objets reçus"] = "%d Schlachtzug-Kills, %d Gegenstände erhalten"
+T["Divers"] = "Sonstiges"
 end)

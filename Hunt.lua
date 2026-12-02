@@ -665,8 +665,29 @@ function H.OwnedIds()
   for id, got in pairs(s.log) do
     if got and type(id) == "number" and ix.byId[id] then out[#out + 1] = id end
   end
+  local seen = {}
+  for _, id in ipairs(out) do seen[id] = true end
+  for _, list in pairs(type(s.extra) == "table" and s.extra or {}) do   -- 3.16.2 : « Divers » des raids
+    for id in pairs(list) do if type(id) == "number" and not seen[id] then seen[id] = true out[#out + 1] = id end end
+  end
   table.sort(out)
   return out
+end
+-- 3.16.2 : objet rare ou mieux reçu en raid et absent de nos listes (raids pas encore décrits, objets inconnus) :
+-- entre seul dans le collection log, dans « Divers » du raid. Le total du raid grandit avec l'objet, donc x et y
+-- restent cohérents pour la ligne du site.
+function H.AddRaidExtra(raid, id, name)
+  local s = Store()
+  if not (s and Plain(raid) and type(raid) == "string" and raid ~= "" and type(id) == "number") then return false end
+  local ix = BuildIndex()
+  local e = ix and ix.byId[id]
+  if e and (e.group or e.log) then return false end   -- déjà dans une liste : compté là
+  s.extra = type(s.extra) == "table" and s.extra or {}
+  s.extra[raid] = type(s.extra[raid]) == "table" and s.extra[raid] or {}
+  if s.extra[raid][id] then return false end
+  s.extra[raid][id] = (Plain(name) and type(name) == "string" and name ~= "") and name or true
+  Refresh()
+  return true
 end
 function H.SetOwned(id, on)
   local s = Store()
@@ -813,7 +834,7 @@ local function OnChatLoot(msg, author)
     local q = Quality(link)
     local iq = tonumber(link:match("|cnIQ(%d):"))
     local col = RARE_COLOR[(link:match("|cff(%x%x%x%x%x%x)") or ""):lower()]
-    pcall(ns.RaidKills.OnMyLoot, id, math.max(q, iq or 0, col and col[1] or 0))
+    pcall(ns.RaidKills.OnMyLoot, id, math.max(q, iq or 0, col and col[1] or 0), nm)
   end
   if e then s.log[id] = true end
   H.lastLoot[#H.lastLoot + 1] = { id = id, link = link, q = Quality(link) }
@@ -1029,6 +1050,23 @@ end
 
 local BRACKETS = { { "Donjons niv. 10-29", 0, 29 }, { "Donjons niv. 30-49", 30, 49 }, { "Donjons niv. 50-60", 50, 999 } }
 
+-- 3.16.2 : « Divers » d'un raid : les objets reçus hors liste, tous obtenus ; seen = objets déjà comptés dans ce raid
+local function ExtraBoss(s, dname, seen)
+  local list = s and type(s.extra) == "table" and s.extra[dname]
+  if type(list) ~= "table" then return nil end
+  local ids = {}
+  for id in pairs(list) do if type(id) == "number" and not seen[id] then ids[#ids + 1] = id end end
+  if #ids == 0 then return nil end
+  table.sort(ids)
+  local items = {}
+  for _, id in ipairs(ids) do
+    seen[id] = true
+    local nm = type(list[id]) == "string" and list[id] or H.DisplayName(id, "#" .. id)
+    items[#items + 1] = { id = id, name = nm, got = true }
+  end
+  return { name = Tr["Divers"], items = items, kills = 0 }
+end
+
 -- { { header = "…", entries = { { key, label, x, y, bosses | stat } } } }
 function H.LogSections()
   local s = Store()
@@ -1059,6 +1097,8 @@ function H.LogSections()
             bosses[#bosses + 1] = { name = H.LocBoss(b.name), items = items, kills = N(st and st.kills and st.kills[dname .. "|" .. tostring(b.name)]) }
           end
         end
+        local misc = ExtraBoss(s, dname, seen)
+        if misc then bosses[#bosses + 1] = misc x, y = x + #misc.items, y + #misc.items end
         if y > 0 then
           local entry = { key = "dj:" .. dname, label = H.LocDungeon(dname), x = x, y = y, bosses = bosses, level = lvl,
             provisional = d.provisional }
@@ -1068,6 +1108,16 @@ function H.LogSections()
               if lvl >= br[2] and lvl <= br[3] then buckets[i][#buckets[i] + 1] = entry break end
             end
           end
+        end
+      end
+    end
+    -- 3.16.2 : raids que nos listes ne connaissent pas encore : une fiche avec le seul « Divers »
+    for rname in pairs(s and type(s.extra) == "table" and s.extra or {}) do
+      if not (type(db[rname]) == "table" and type(db[rname].bosses) == "table") then
+        local misc = ExtraBoss(s, rname, {})
+        if misc then
+          raids[#raids + 1] = { key = "dj:" .. rname, label = H.LocDungeon(rname), x = #misc.items, y = #misc.items,
+            bosses = { misc }, level = 60 }
         end
       end
     end

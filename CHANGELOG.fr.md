@@ -15,6 +15,13 @@ Exemple :
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
+## 3.16.2
+
+> Tous les butins rares de raid dans ton collection log
+
+### Nouveau
+- **Le butin rare ou mieux reçu en raid entre maintenant tout seul dans ton collection log, même quand il n’est pas encore dans nos listes.** Il apparaît sous « Divers » dans ce raid, et compte dans les totaux envoyés à dropamine.app. Utile dès le premier jour des nouveaux raids, avant que leur butin soit renseigné.
+
 ## 3.16.1
 
 > Tes kills et ton butin de raid sur dropamine.app

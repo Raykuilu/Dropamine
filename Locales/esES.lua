@@ -2232,4 +2232,5 @@ T["%s : %d kill, toujours pas trouvé"] = "%s: %d muerte, aún sin conseguir"
 T["%s : %d kills, toujours pas trouvé"] = "%s: %d muertes, aún sin conseguir"
 T["Raids (kills et butin)"] = "Bandas (muertes y botín)"
 T["%d kills de raid, %d objets reçus"] = "%d muertes de banda, %d objetos recibidos"
+T["Divers"] = "Otros"
 end)

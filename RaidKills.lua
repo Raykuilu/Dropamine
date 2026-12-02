@@ -92,14 +92,20 @@ function RK.Record(s, encounterID, diff, size, now)
 end
 
 -- butin reçu par le joueur en raid (rare ou mieux) : objet, boss tué en dernier dans ce raid, heure
-function RK.OnMyLoot(id, quality)
+function RK.OnMyLoot(id, quality, itemName)
   local s = Store()
-  local here, kind = nil, nil
+  local here, kind, mapId = nil, nil, nil
   if type(_G.GetInstanceInfo) == "function" then
-    local ok, name, k = pcall(_G.GetInstanceInfo)
-    if ok then here, kind = Plain(name), Plain(k) end
+    local ok, name, k, _, _, _, _, _, iid = pcall(_G.GetInstanceInfo)
+    if ok then here, kind, mapId = Plain(name), Plain(k), Plain(iid) end
   end
   if not (s and kind == "raid" and id and (tonumber(quality) or 0) >= 3) then return end
+  -- 3.16.2 : objet hors liste : il entre dans « Divers » du raid (nom anglais de la table, sinon celui du jeu)
+  local H = ns.Hunt
+  if H and H.AddRaidExtra then
+    local d, _, home = RK.Resolve(nil, nil, here, mapId)
+    pcall(H.AddRaidExtra, d or home or here, id, itemName)
+  end
   local now = Now()
   local last = s.lastRaid
   local enc = (last and last.inst == here and now - N(last.t) < LOOT_WINDOW) and last.e or 0
