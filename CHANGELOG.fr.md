@@ -19,6 +19,9 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 
 > Tous les butins rares de raid dans ton collection log
 
+### Corrigé
+- **Le nom du raid suit maintenant la langue du jeu, et les icônes des objets de raid se remplissent toutes seules.** Onyxia's Lair s’affichait en anglais sur un client français, et certains objets restaient en point d’interrogation tant que tu ne les avais pas vus en jeu. Le nom est traduit, et les icônes manquantes sont demandées puis apparaissent un instant plus tard.
+
 ### Nouveau
 - **Le butin rare ou mieux reçu en raid entre maintenant tout seul dans ton collection log, même quand il n’est pas encore dans nos listes.** Il apparaît sous « Divers » dans ce raid, et compte dans les totaux envoyés à dropamine.app. Utile dès le premier jour des nouveaux raids, avant que leur butin soit renseigné.
 

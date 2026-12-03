@@ -17,6 +17,9 @@ Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 
 > Every rare raid drop in your collection log
 
+### Fixed
+- **The raid name now follows your game language, and raid item icons fill in on their own.** Onyxia's Lair showed in English on a French client, and some items showed a question mark until you had seen them in the game. The name is now translated, and the missing icons are asked for and appear a moment later.
+
 ### New
 - **Rare or better loot received in a raid now goes into your collection log by itself, even when it is not in our lists yet.** It appears under "Other" in that raid, and counts in the totals sent to dropamine.app. Useful from day one of the new raids, before their loot tables are filled in.
 

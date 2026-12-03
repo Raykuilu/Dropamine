@@ -31,3 +31,12 @@ ns.RaidData = {
   ["Barrow Deeps"] = { level = "60", raid = true, provisional = true, bosses = {} },
   ["Hyjal Summit"] = { level = "60", raid = true, provisional = true, bosses = {} },
 }
+
+-- 3.16.2 : noms des raids dans les langues du client (le Journal des donjons ne les connaît pas). Barrow Deeps : nom propre
+-- à Forever, sans traduction connue : il reste en anglais.
+ns.RaidNames = {
+  ["Onyxia's Lair"] = { frFR = "Repaire d'Onyxia", deDE = "Onyxias Hort", esES = "Guarida de Onyxia", esMX = "Guarida de Onyxia",
+    itIT = "Tana di Onyxia", ptBR = "Covil da Onyxia", ruRU = "Логово Ониксии" },
+  ["Hyjal Summit"] = { frFR = "Sommet d'Hyjal", deDE = "Hyjalgipfel", esES = "La cima Hyjal", esMX = "La cima Hyjal",
+    itIT = "Cima di Hyjal", ptBR = "Pico Hyjal", ruRU = "Вершина Хиджала" },
+}

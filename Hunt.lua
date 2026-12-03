@@ -169,7 +169,13 @@ function H.LocDungeon(n)
   local f = FDJ()
   if f and f.LocalizeDungeonName and type(n) == "string" then
     local ok, r = pcall(f.LocalizeDungeonName, n)
-    if ok and type(r) == "string" and r ~= "" then return r end
+    if ok and type(r) == "string" and r ~= "" and r ~= n then return r end
+  end
+  -- 3.16.2 : raids embarqués (Data/Raids.lua), dans la langue du client
+  local names = type(n) == "string" and ns.RaidNames and ns.RaidNames[n]
+  if names and type(_G.GetLocale) == "function" then
+    local ok, loc = pcall(_G.GetLocale)
+    if ok and type(names[loc]) == "string" then return names[loc] end
   end
   return n
 end
@@ -259,6 +265,14 @@ function H.Icon(id)
     if type(f) == "function" then
       local ok, tex = pcall(f, id)
       if ok and tex then return tex end
+    end
+    -- 3.16.2 : objet pas encore en cache (raids : jamais vus par ce client) : on le demande une fois ; l'icône arrive avec
+    -- GET_ITEM_INFO_RECEIVED, qui rafraîchit la fenêtre
+    if not asked["i" .. id] then
+      asked["i" .. id] = true
+      local req = _G.C_Item and _G.C_Item.RequestLoadItemDataByID
+      if req then pcall(req, id)
+      elseif type(_G.GetItemInfo) == "function" then pcall(_G.GetItemInfo, id) end
     end
   end
   return "Interface\\Icons\\INV_Misc_QuestionMark"
