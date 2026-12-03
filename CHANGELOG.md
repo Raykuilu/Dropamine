@@ -13,6 +13,14 @@ Example:
 Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 -->
 
+## 3.16.5
+
+> Fishing pole: the last melee weapon still counts
+
+### Fixed
+
+- **Fishing with a pole no longer swaps your melee tile for your best weapon.** With a fishing pole in hand, the Melee tile and your total now count the last melee weapon you wore before the pole, kept for each character even after you log out. Before, the best melee skill was counted, so the total jumped around when you took out the pole. With no weapon remembered yet, nothing changes. Your export line carries the same weapon, so dropamine.app shows the same value.
+
 ## 3.16.4
 
 > No more "z" over the hourglass

@@ -31,6 +31,7 @@ run "$LUA" tests/group_hunt.lua
 run "$LUA" tests/raids.lua
 run "$LUA" tests/needle.lua
 run "$LUA" tests/hiscores.lua
+run "$LUA" tests/melee_pole.lua
 run "$LUA" tests/collection_not_mine.lua
 run "$LUA" tests/hunt_attempts_here.lua
 run "$LUA" tests/hunt_import.lua

@@ -197,6 +197,15 @@ function HS.Build()
     "w=" .. table.concat(wlist, ","), "p=" .. table.concat(plist, ","),
     "v=" .. tostring(ns.VERSION or ""), "t=" .. tostring(N(Call(_G.time)) or 0), "lc=" .. tostring(Call(_G.GetLocale) or ""),
   }
+  -- 3.16.4 : compétence de mêlée comptée par l'addon (canne à pêche en main : la dernière arme portée avant la canne ;
+  -- rien d'équipé : unarmed). Absent si l'addon n'en choisit pas (meilleure mêlée) : le site garde alors son calcul.
+  if ns.CountedMelee and ns.GetEquippedItemInfo and ns.GetInventorySlot then
+    local okE, eqi = pcall(ns.GetEquippedItemInfo, ns.GetInventorySlot("mainhand"))
+    if okE then
+      local okC, mid = pcall(ns.CountedMelee, eqi)
+      if okC and type(mid) == "string" and mid:match("^%w+$") then fields[#fields + 1] = "eq=" .. mid end
+    end
+  end
   -- 3.11.1 : groupes cochés seulement
   local extra = {}
   for _, gp in ipairs(HS.GROUPS) do

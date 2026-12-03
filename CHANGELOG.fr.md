@@ -15,6 +15,14 @@ Exemple :
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
+## 3.16.5
+
+> Canne à pêche : la dernière arme de mêlée compte toujours
+
+### Corrigé
+
+- **Pêcher avec une canne ne remplace plus ta tuile Mêlée par ta meilleure arme.** Avec une canne à pêche en main, la tuile Mêlée et ton total comptent maintenant la dernière arme de mêlée portée avant la canne, gardée pour chaque personnage même après la déconnexion. Avant, c’était la meilleure compétence de mêlée qui comptait, et le total sautait quand tu sortais la canne. Tant qu’aucune arme n’est mémorisée, rien ne change. Ta ligne d’export porte la même arme, donc dropamine.app affiche la même valeur.
+
 ## 3.16.4
 
 > Plus de « z » sur le sablier

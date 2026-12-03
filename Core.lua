@@ -655,7 +655,7 @@ function ns.SkillRankSnapshotCached()
 end
 function ns.InvalidateRankSnapshot() ns._rankSnapAt = nil end
 
-ns.TOTAL_FORMULA_FR = "Niveau total = niveau du personnage + rangs des 2 métiers principaux + Cuisine + Pêche + Secourisme + les tuiles de combat affichées (Mêlée, 2e tuile de combat, Défense). Mêlée = compétence de l'arme en main principale (emplacement 16) ; si rien n'est équipé, Mains nues ; si le type d'arme est inconnu, meilleure mêlée. 2e tuile selon la classe : Baguettes (Démoniste, Mage, Prêtre), Combat farouche (Druide), arme à distance équipée sinon meilleure compétence à distance connue (Chasseur, Guerrier, Voleur) ; Paladin et Chaman : aucune. Si la compétence n'est pas trouvée, la tuile n'est pas affichée ni comptée. Les caractéristiques sont affichées mais non comptées. La Monte, si elle est apprise, est affichée mais exclue du total (aucun plafond n'est documenté pour Forever). Plafond de comparaison au niveau 60 avec 3 tuiles de combat : 60 + 2×300 + 3×300 + 3×300 = 2460."
+ns.TOTAL_FORMULA_FR = "Niveau total = niveau du personnage + rangs des 2 métiers principaux + Cuisine + Pêche + Secourisme + les tuiles de combat affichées (Mêlée, 2e tuile de combat, Défense). Mêlée = compétence de l'arme en main principale (emplacement 16) ; si rien n'est équipé, Mains nues ; si le type d'arme est inconnu, meilleure mêlée. Avec une canne à pêche en main, c'est la dernière arme de mêlée portée avant la canne (sans arme mémorisée : meilleure mêlée). 2e tuile selon la classe : Baguettes (Démoniste, Mage, Prêtre), Combat farouche (Druide), arme à distance équipée sinon meilleure compétence à distance connue (Chasseur, Guerrier, Voleur) ; Paladin et Chaman : aucune. Si la compétence n'est pas trouvée, la tuile n'est pas affichée ni comptée. Les caractéristiques sont affichées mais non comptées. La Monte, si elle est apprise, est affichée mais exclue du total (aucun plafond n'est documenté pour Forever). Plafond de comparaison au niveau 60 avec 3 tuiles de combat : 60 + 2×300 + 3×300 + 3×300 = 2460."
 
 ns.WEAPON_TOTAL_RULE_FR = "Tuiles de combat : Mêlée (arme en main, sinon mains nues), une 2e tuile selon la classe (Baguettes, Combat farouche ou arme à distance — absente pour Paladin et Chaman ou si la compétence est introuvable), et Défense."
 
@@ -1150,6 +1150,34 @@ function ns.ResolveSecondCombat(byName)
   return t
 end
 
+-- 3.16.4 : canne à pêche en main (classe 2, sous-classe 20) : la mêlée comptée est la dernière arme de mêlée portée
+-- avant la canne (gardée par personnage), pas la meilleure mêlée. Sans arme mémorisée : comportement d'avant.
+function ns.IsFishingPole(eq)
+  return type(eq) == "table" and eq.classID == 2 and eq.subclassID == 20
+end
+-- Mémorise la dernière arme de mêlée équipée (hors canne). Appelée à chaque changement de l'emplacement 16.
+function ns.NoteMeleeWeapon()
+  local eq = ns.GetEquippedItemInfo(ns.GetInventorySlot("mainhand"))
+  if not eq or ns.IsFishingPole(eq) then return nil end
+  local id = ns.MapWeaponSubtype(eq.subType, eq.classID, eq.subclassID)
+  if not id or RANGED_IDS[id] or id == "feral" then return nil end
+  local ch = ns.CharDB and ns.CharDB()
+  if ch and ch.lastMelee ~= id then ch.lastMelee = id end
+  return id
+end
+-- Compétence de mêlée comptée pour l'équipement donné : id du catalogue, et true si elle vient de la mémoire (canne).
+-- nil = type inconnu (meilleure mêlée).
+function ns.CountedMelee(eq)
+  if not eq then return "unarmed" end
+  if ns.IsFishingPole(eq) then
+    local ch = ns.CharDB and ns.CharDB()
+    local id = ch and ch.lastMelee
+    if id and ns.CatalogById(id) and not RANGED_IDS[id] then return id, true end
+    return nil
+  end
+  return ns.MapWeaponSubtype(eq.subType, eq.classID, eq.subclassID)
+end
+
 -- Résout les 3 tuiles de combat à partir de l'équipement et des compétences live.
 function ns.ResolveCombatTiles(byName)
   byName = byName or {}
@@ -1168,11 +1196,12 @@ function ns.ResolveCombatTiles(byName)
   local eq = ns.GetEquippedItemInfo(slotMH)
   local meleeE, meleeLive, meleeIcon
   if eq then
-    local id = ns.MapWeaponSubtype(eq.subType, eq.classID, eq.subclassID)
+    local id, viaPole = ns.CountedMelee(eq)
     if id and not RANGED_IDS[id] then
       meleeE = ns.CatalogById(id)
       meleeLive = ns.LiveForEntry(byName, meleeE)
-      meleeIcon = eq.texture or (meleeE and meleeE.icon)
+      -- canne en main : l'icône de la tuile reste celle de l'arme comptée, pas celle de la canne
+      meleeIcon = (viaPole and meleeE and meleeE.icon) or eq.texture or (meleeE and meleeE.icon)
     end
     if not meleeE then
       meleeE, meleeLive = ns.BestLearnedMeleeEntry(byName)
@@ -3511,6 +3540,9 @@ ns.On("PLAYER_XP_UPDATE", function()
   if ns.UI and ns.UI.OnXPUpdate then ns.UI:OnXPUpdate() end
   requestRefresh()
 end)
+-- 3.16.4 : dernière arme de mêlée portée (règle de la canne à pêche)
+ns.On("PLAYER_EQUIPMENT_CHANGED", function(_, slot) if slot == nil or slot == 16 then pcall(ns.NoteMeleeWeapon) end end)
+ns.On("PLAYER_ENTERING_WORLD", function() pcall(ns.NoteMeleeWeapon) end)
 ns.On("PLAYER_EQUIPMENT_CHANGED", function() requestRefresh() end)
 -- v2.8.2 : statistiques de combat mémorisées hors combat (affichées en combat).
 local function readStats() if not ns.InCombat() then pcall(ns.ReadCombatStats) end end
