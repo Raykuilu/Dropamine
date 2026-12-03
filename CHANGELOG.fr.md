@@ -15,6 +15,14 @@ Exemple :
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
+## 3.16.4
+
+> Plus de « z » sur le sablier
+
+### Corrigé
+
+- **Le sablier n’affiche plus un « z » par-dessus quand on décolle d’une auberge ou d’une capitale.** L’icône de repos restait visible sur le sablier du vol. Elle disparaît maintenant dès que la pause de vol commence.
+
 ## 3.16.3
 
 > Le nom des raids suit la langue de l’addon

@@ -13,6 +13,14 @@ Example:
 Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 -->
 
+## 3.16.4
+
+> No more "z" over the hourglass
+
+### Fixed
+
+- **The hourglass no longer shows a "z" on top when you take off from an inn or a capital.** The rest icon stayed visible over the flight hourglass. It is now hidden as soon as the flight pause starts.
+
 ## 3.16.3
 
 > Raid names follow your addon language

@@ -1660,6 +1660,10 @@ function S.ApplyTotal(t)
   local F = ns.Flight
   if act == "flight" or (act == "drop" and F and (F._vis or 0) > 0) then
     S.ApplySlotZ(t, false)
+    -- 3.16.4 : décollage depuis une auberge / capitale : le « z » de repos (ou toute icône d'état) restait
+    -- affiché par-dessus le sablier. On l'éteint avant de poser le sablier.
+    if S.HideRestIcon then S.HideRestIcon(t) end
+    if t._stIcon and t._stIcon._kind and S.HideStateIcon then S.HideStateIcon(t) end
     if Wd and Wd.ApplyHourglassTo then Wd.ApplyHourglassTo(t, F._vis or 0) end
     if Wd and Wd.SyncFlaskHit then Wd.SyncFlaskHit(t, F and F._vis or 0) end
     return
