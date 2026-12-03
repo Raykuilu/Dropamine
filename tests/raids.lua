@@ -167,12 +167,21 @@ mineNamed(77777, "Cape de donjon", "ffa335ee")
 assert(not (store.hunt.extra["Deadmines"]), "pas de Divers hors raid")
 print("OK : Divers des raids dans le collection log")
 
--- 3.16.2 : nom du raid dans la langue du client, icône demandée au jeu quand l'objet n'est pas en cache
+-- 3.16.3 : nom du raid dans la langue de l'addon (/drop lang), pas celle du client
+ns.LOCALE_OF = { en = "enUS", fr = "frFR", de = "deDE" }
+local lang = "fr"
+ns.LangCode = function() return lang end
 _G.GetLocale = function() return "frFR" end
 assert(H.LocDungeon("Onyxia's Lair") == "Repaire d'Onyxia" and H.LocDungeon("Barrow Deeps") == "Barrow Deeps" and H.LocDungeon("Deadmines") == "Deadmines")
-_G.GetLocale = function() return "enUS" end
-assert(H.LocDungeon("Onyxia's Lair") == "Onyxia's Lair")
+lang = "en"
+assert(H.LocDungeon("Onyxia's Lair") == "Onyxia's Lair", "client français, addon en anglais : anglais")
+lang = "de"
+assert(H.LocDungeon("Onyxia's Lair") == "Onyxias Hort")
+-- client français, addon en anglais : l'instance est quand même reconnue par son nom
+lang = "en"
+where = { "Repaire d'Onyxia", "raid", 0 }
+assert(select(1, ns.RaidKills.Resolve(nil, "Onyxia", "Repaire d'Onyxia", nil)) == "Onyxia's Lair")
 local asked = {}
 _G.C_Item = { RequestLoadItemDataByID = function(id) asked[#asked + 1] = id end, GetItemIconByID = function() return nil end }
 assert(H.Icon(18705):find("QuestionMark") and H.Icon(18705) and #asked == 1 and asked[1] == 18705, "icône inconnue : demandée une fois")
-print("OK : nom de raid localisé, icônes demandées")
+print("OK : nom de raid dans la langue de l'addon, icônes demandées")

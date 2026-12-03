@@ -13,6 +13,13 @@ Example:
 Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 -->
 
+## 3.16.3
+
+> Raid names follow your addon language
+
+### Fixed
+- **The raid name now follows the language you chose with `/drop lang`.** On a French game client with Dropamine set to English, Onyxia's Lair still showed in French in the kill notification and in the collection log. It now uses the addon language everywhere.
+
 ## 3.16.2
 
 > Every rare raid drop in your collection log

@@ -15,6 +15,13 @@ Exemple :
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
+## 3.16.3
+
+> Le nom des raids suit la langue de l’addon
+
+### Corrigé
+- **Le nom du raid suit maintenant la langue choisie avec `/drop lang`.** Sur un client français avec Dropamine en anglais, Onyxia's Lair restait en français dans la notification de kill et dans le collection log. Il suit maintenant la langue de l’addon partout.
+
 ## 3.16.2
 
 > Tous les butins rares de raid dans ton collection log

@@ -166,16 +166,17 @@ function H.CountsHere(it, here)
   return false
 end
 function H.LocDungeon(n)
+  -- 3.16.3 : raids embarqués (Data/Raids.lua) : dans la langue de l'addon (/drop lang), pas celle du client
+  local names = type(n) == "string" and ns.RaidNames and ns.RaidNames[n]
+  if names then
+    local code = ns.LangCode and ns.LangCode() or "en"
+    local loc = ns.LOCALE_OF and ns.LOCALE_OF[code]
+    return (loc and names[loc]) or n
+  end
   local f = FDJ()
   if f and f.LocalizeDungeonName and type(n) == "string" then
     local ok, r = pcall(f.LocalizeDungeonName, n)
     if ok and type(r) == "string" and r ~= "" and r ~= n then return r end
-  end
-  -- 3.16.2 : raids embarqués (Data/Raids.lua), dans la langue du client
-  local names = type(n) == "string" and ns.RaidNames and ns.RaidNames[n]
-  if names and type(_G.GetLocale) == "function" then
-    local ok, loc = pcall(_G.GetLocale)
-    if ok and type(names[loc]) == "string" then return names[loc] end
   end
   return n
 end

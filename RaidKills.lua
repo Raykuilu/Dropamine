@@ -141,7 +141,9 @@ end
 local function SameDungeon(dname, here)
   local h = Fold(here)
   if h == "" then return false end
-  for _, n in ipairs({ dname, ns.Hunt.LocDungeon(dname) }) do
+  local all = { dname, ns.Hunt.LocDungeon(dname) }
+  for _, n in pairs(ns.RaidNames and ns.RaidNames[dname] or {}) do all[#all + 1] = n end   -- 3.16.3 : le nom du client, quelle que soit la langue de l'addon
+  for _, n in ipairs(all) do
     local f = Fold(n)
     if f ~= "" and (f == h or f:find(h, 1, true) or h:find(f, 1, true)) then return true end
   end
