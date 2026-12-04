@@ -179,16 +179,36 @@ do
   facing = nil tick()                                         -- orientation cachée : on ne touche à rien
   check(near(math.abs(tl.layers[3].rot), math.pi), "orientation absente : rien ne bouge")
   facing = 0
+  -- le cap et la distance sont relus par la flèche elle-même (10 fois par seconde), sans passer par la goutte
+  st = Ez(0) st.cap = math.rad(100) st.text = "42 m"
+  Nd._test = st
+  tick(nil, 0.05)
+  check(tl.text.txt == "11 m", "avant 0,1 s : pas de relecture")
+  tick(nil, 0.06)
+  check(tl.text.txt == "42 m", "après 0,1 s : distance relue sans repeindre la goutte")
+  facing = 0 tick(nil, 0)
+  check(near(tl.layers[3].rot, math.rad(100)), "après 0,1 s : nouveau cap pris en compte")
+  -- le guidage disparaît : la flèche s'éteint d'elle-même
+  Nd._test = nil
+  local kicks = 0
+  local oldKick = Nd.EzKick
+  Nd.EzKick = function() kicks = kicks + 1 end
+  tick(nil, 0.2)
+  check(not tl.f.shown and kicks == 1, "guidage disparu : flèche éteinte et goutte repeinte par la flèche elle-même")
+  Nd.EzKick = oldKick
+  tl = Nd.Apply(t)
+  Nd._test = st
+  tl = Nd.Apply(t)
   -- thème à deux couches tournantes : toutes tournent
   ui.arrowTheme = "chevrons"
   Nd._test = st
   tl = Nd.Apply(t)
   facing = math.rad(10) tl.f.scripts.OnUpdate()
-  check(near(tl.layers[1].rot, math.rad(20)) and near(tl.layers[2].rot, math.rad(20)), "chevrons : les deux couches tournent à chaque image")
+  check(near(tl.layers[1].rot, math.rad(90)) and near(tl.layers[2].rot, math.rad(90)), "chevrons : les deux couches tournent à chaque image")
   -- état vidé : plus de suivi
   Nd.Hide(t)
   facing = math.rad(90) tl.f.scripts.OnUpdate()
-  check(near(tl.layers[1].rot, math.rad(20)), "après Hide : la flèche ne bouge plus")
+  check(near(tl.layers[1].rot, math.rad(90)), "après Hide : la flèche ne bouge plus")
   facing = 0
   ui.arrowTheme = "tuile"
 end

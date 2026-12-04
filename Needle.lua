@@ -370,7 +370,8 @@ local function BuildTile(t)
   if f.EnableMouse then pcall(f.EnableMouse, f, false) end
   if f.SetFrameLevel then pcall(f.SetFrameLevel, f, (Call(parent.GetFrameLevel, parent) or 1) + 6) end
   local tile = { f = f, layers = {} }
-  if f.SetScript then f:SetScript("OnUpdate", function() Nd.TileTick(tile) end) end
+  tile.t = t
+  if f.SetScript then f:SetScript("OnUpdate", function(_, dt) Nd.TileTick(tile, dt) end) end
   tile.text = f:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
   if tile.text.SetTextColor then tile.text:SetTextColor(1, 1, 1) end
   if tile.text.SetShadowColor then tile.text:SetShadowColor(0, 0, 0, 1) end
@@ -379,7 +380,24 @@ local function BuildTile(t)
 end
 -- À chaque image : la flèche suit le regard du joueur sans relire EZpex. Le cap absolu ne change qu'avec le
 -- déplacement (relu 10 fois par seconde) ; ici on ne fait que cap - orientation, un SetRotation par couche qui tourne.
-function Nd.TileTick(tile)
+-- Le cap et la distance sont relus ici même, 10 fois par seconde : la flèche ne dépend pas du rafraîchissement
+-- lent de la goutte (le pilote de Slot tourne vers 2 fois par seconde).
+function Nd.TileTick(tile, dt)
+  tile.acc = (tile.acc or 0) + (type(dt) == "number" and dt or 0)
+  if tile.acc >= Nd.EZ_POLL then
+    tile.acc = 0
+    local okS, st = pcall(Nd.State)
+    if okS and st and st.cap and not st.other then
+      tile.cap = st.cap
+      if tile.text and tile.text.SetText then tile.text:SetText(Nd.DistText(st)) end
+    elseif okS and tile.cap then
+      -- plus de guidage (ou orientation cachée) : on éteint la flèche et on repeint la goutte
+      tile.cap = nil
+      if tile.f and tile.f.Hide then tile.f:Hide() end
+      Nd.EzKick()
+      return
+    end
+  end
   local cap, def = tile.cap, tile.def
   if not (cap and def) then return end
   local facing = Num(Call(_G.GetPlayerFacing))
