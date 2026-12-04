@@ -286,11 +286,26 @@ end
 -- du panneau, avec la distance écrite dessus comme les compteurs. frame = cadre de tuile avec bordure de la couleur
 -- de l'état ; tint = la texture est neutre (blanche) et prend la couleur de l'état.
 Nd.THEME_DEFAULT = "goutte"
+local MEDIA = "Interface\\AddOns\\Dropamine\\Media\\Arrow-"
+-- layers, de bas en haut : tex = texture (128 px, posée à la taille d'une tuile), rot = tourne avec le cap,
+-- tint = texture blanche qui prend la couleur de l'état (SetVertexColor).
 Nd.THEMES = {
   goutte = { label = "Goutte" },
-  tuile  = { label = "Tuile (cadre doré)", tile = true, frame = true, tint = false, tex = Nd.TEXTURE },
+  tuile = { label = "Tuile (cadre doré)", tile = true, layers = {
+    { tex = MEDIA .. "tuile-cadre.tga" },
+    { tex = MEDIA .. "tuile-bord.tga", tint = true },
+    { tex = MEDIA .. "tuile-fleche.tga", rot = true } } },
+  biseau = { label = "Flèche à biseau", tile = true, layers = {
+    { tex = MEDIA .. "biseau-base.tga", rot = true },
+    { tex = MEDIA .. "biseau-teinte.tga", rot = true, tint = true } } },
+  fleche = { label = "Flèche goutte (tige)", tile = true, layers = {
+    { tex = MEDIA .. "goutte-base.tga", rot = true },
+    { tex = MEDIA .. "goutte-teinte.tga", rot = true, tint = true } } },
+  chevrons = { label = "Chevrons", tile = true, layers = {
+    { tex = MEDIA .. "chevrons-base.tga", rot = true },
+    { tex = MEDIA .. "chevrons-teinte.tga", rot = true, tint = true } } },
 }
-Nd.THEME_ORDER = { "goutte", "tuile" }
+Nd.THEME_ORDER = { "goutte", "tuile", "biseau", "fleche", "chevrons" }
 function Nd.Theme()
   local v = ns.db and ns.db.ui and ns.db.ui.arrowTheme
   if type(v) == "string" and Nd.THEMES[v] then return v end
@@ -345,31 +360,14 @@ local function BuildTile(t)
   if not (okF and f) then return nil end
   if f.EnableMouse then pcall(f.EnableMouse, f, false) end
   if f.SetFrameLevel then pcall(f.SetFrameLevel, f, (Call(parent.GetFrameLevel, parent) or 1) + 6) end
-  local tile = { f = f, edges = {} }
-  tile.bg = f:CreateTexture(nil, "BACKGROUND")
-  if tile.bg.SetColorTexture then tile.bg:SetColorTexture(0.05, 0.04, 0.03, 0.92) end
-  if tile.bg.SetAllPoints then tile.bg:SetAllPoints(f) end
-  for i = 1, 4 do
-    local e = f:CreateTexture(nil, "BORDER")
-    if e.SetColorTexture then e:SetColorTexture(1, 1, 1, 1) end
-    tile.edges[i] = e
-  end
-  tile.arrow = f:CreateTexture(nil, "ARTWORK")
+  local tile = { f = f, layers = {} }
   tile.text = f:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
   if tile.text.SetTextColor then tile.text:SetTextColor(1, 1, 1) end
   if tile.text.SetShadowColor then tile.text:SetShadowColor(0, 0, 0, 1) end
   if tile.text.SetShadowOffset then tile.text:SetShadowOffset(1, -1) end
   return tile
 end
-local function PlaceEdges(tile, size, thick)
-  local e = tile.edges
-  local function pt(tx, ...) tx:ClearAllPoints() tx:SetPoint(...) end
-  pt(e[1], "TOPLEFT", tile.f, "TOPLEFT", 0, 0) e[1]:SetPoint("TOPRIGHT", tile.f, "TOPRIGHT", 0, 0) e[1]:SetHeight(thick)
-  pt(e[2], "BOTTOMLEFT", tile.f, "BOTTOMLEFT", 0, 0) e[2]:SetPoint("BOTTOMRIGHT", tile.f, "BOTTOMRIGHT", 0, 0) e[2]:SetHeight(thick)
-  pt(e[3], "TOPLEFT", tile.f, "TOPLEFT", 0, 0) e[3]:SetPoint("BOTTOMLEFT", tile.f, "BOTTOMLEFT", 0, 0) e[3]:SetWidth(thick)
-  pt(e[4], "TOPRIGHT", tile.f, "TOPRIGHT", 0, 0) e[4]:SetPoint("BOTTOMRIGHT", tile.f, "BOTTOMRIGHT", 0, 0) e[4]:SetWidth(thick)
-end
--- Flèche de la taille d'une tuile (thèmes à cadre ou à texture seule)
+-- Flèche de la taille d'une tuile (thèmes à textures)
 function Nd.ApplyTile(t, st, def)
   local tile = t._needleTile
   if not tile then
@@ -384,21 +382,20 @@ function Nd.ApplyTile(t, st, def)
   tile.f:SetSize(size, size)
   tile.f:SetPoint("CENTER", t.icon or parent, "CENTER", 0, 0)
   local c = st.color or Nd.COLORS.ahead
-  -- cadre : fond sombre et bordure de la couleur de l'état ; sans cadre : rien d'autre que la flèche
-  tile.bg:SetShown(def.frame and true or false)
-  PlaceEdges(tile, size, 2)
-  for i = 1, 4 do
-    local e = tile.edges[i]
-    e:SetShown(def.frame and true or false)
-    if e.SetColorTexture then e:SetColorTexture(c[1], c[2], c[3], 1) end
+  for i, L in ipairs(def.layers) do
+    local tx = tile.layers[i]
+    if not tx then
+      tx = tile.f:CreateTexture(nil, "ARTWORK", nil, i)
+      tile.layers[i] = tx
+    end
+    tx:ClearAllPoints()
+    tx:SetAllPoints(tile.f)
+    tx:SetTexture(L.tex)
+    if tx.SetRotation then pcall(tx.SetRotation, tx, L.rot and st.rel or 0) end
+    if L.tint then tx:SetVertexColor(c[1], c[2], c[3], 1) else tx:SetVertexColor(1, 1, 1, 1) end
+    tx:Show()
   end
-  local side = math.floor(size * (def.frame and 0.62 or 0.9) + 0.5)
-  tile.arrow:ClearAllPoints()
-  tile.arrow:SetSize(side, side)
-  tile.arrow:SetPoint("CENTER", tile.f, "CENTER", 0, def.frame and 2 or 0)
-  tile.arrow:SetTexture(def.tex)
-  if tile.arrow.SetRotation then pcall(tile.arrow.SetRotation, tile.arrow, st.rel) end
-  if def.tint then tile.arrow:SetVertexColor(c[1], c[2], c[3], 1) else tile.arrow:SetVertexColor(1, 1, 1, 1) end
+  for i = #def.layers + 1, #tile.layers do tile.layers[i]:Hide() end   -- reste d'un thème à plus de couches
   tile.text:ClearAllPoints()
   tile.text:SetPoint("BOTTOMRIGHT", tile.f, "BOTTOMRIGHT", -3, 3)
   tile.text:SetText(Nd.DistText(st))

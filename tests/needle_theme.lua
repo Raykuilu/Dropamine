@@ -64,23 +64,47 @@ local t = Tile()
 Nd._test = Ez(0)
 check(Nd.Apply(t) ~= nil and t._needle and t._needle.shown and t._needleTile == nil, "goutte : aiguille dans l'icône")
 
--- tuile : cadre de la taille d'une tuile, bordure de la couleur de l'état, distance dessus
+-- tuile : trois couches (cadre, bordure teintée, flèche qui tourne) à la taille d'une tuile, distance dessus
 ui.arrowTheme = "tuile"
 Nd._test = Ez(0, "11 m")
-local tile = Nd.ApplyTile and Nd.Apply(t)
+local tile = Nd.Apply(t)
+local Ly = tile and tile.layers
 check(tile and tile.f.shown and tile.f.w == 40 and tile.f.h == 40, "tuile : 40 × 40, comme une case")
-check(tile and tile.bg.shown and tile.edges[1].shown, "tuile : fond et bordure affichés")
-check(tile and tile.edges[1].col[2] == 1 and tile.edges[1].col[1] < 0.5, "devant : bordure verte")
+check(Ly and #Ly == 3 and Ly[1].shown and Ly[2].shown and Ly[3].shown, "tuile : cadre, bordure, flèche affichés")
+check(Ly and Ly[1].vcol[1] == 1 and Ly[1].vcol[3] == 1 and Ly[3].vcol[1] == 1, "cadre et flèche : couleur d'origine")
+check(Ly and Ly[2].vcol[2] == 1 and Ly[2].vcol[1] < 0.5, "devant : bordure verte")
+check(Ly and Ly[1].rot == 0 and Ly[2].rot == 0, "cadre et bordure ne tournent pas")
 check(tile and tile.text.txt == "11 m", "distance écrite sur la tuile")
-check(tile and tile.arrow.vcol[1] == 1 and tile.arrow.vcol[2] == 1 and tile.arrow.vcol[3] == 1, "tuile : flèche non teintée (dorée d'origine)")
 check(t._needle and not t._needle.shown and not t.icon.shown, "tuile : l'aiguille de la goutte et l'icône sont cachées")
 Nd._test = Ez(math.rad(70))
 tile = Nd.Apply(t)
-check(tile and tile.edges[1].col[1] == 1 and tile.edges[1].col[2] > 0.8 and tile.edges[1].col[3] < 0.3, "sur le côté : bordure jaune")
-check(math.abs(tile.arrow.rot - math.rad(70)) < 1e-6, "la flèche tourne")
+check(tile.layers[2].vcol[1] == 1 and tile.layers[2].vcol[2] > 0.8 and tile.layers[2].vcol[3] < 0.3, "sur le côté : bordure jaune")
+check(math.abs(tile.layers[3].rot - math.rad(70)) < 1e-6, "la flèche tourne")
 Nd._test = Ez(math.pi)
 tile = Nd.Apply(t)
-check(tile.edges[1].col[1] == 1 and tile.edges[1].col[2] < 0.5, "derrière : bordure rouge")
+check(tile.layers[2].vcol[1] == 1 and tile.layers[2].vcol[2] < 0.5, "derrière : bordure rouge")
+
+-- thèmes sans cadre : base dorée + couche teinte par l'état, toutes deux tournées ; une couche de moins que la tuile : masquée
+for _, id in ipairs({ "biseau", "fleche", "chevrons" }) do
+  ui.arrowTheme = id
+  Nd._test = Ez(math.rad(70))
+  tile = Nd.Apply(t)
+  check(tile and #Nd.THEMES[id].layers == 2 and tile.layers[1].shown and tile.layers[2].shown and not tile.layers[3].shown, id .. " : deux couches, la troisième masquée")
+  check(tile.layers[1].vcol[1] == 1 and tile.layers[1].vcol[3] == 1 and tile.layers[2].vcol[1] == 1 and tile.layers[2].vcol[3] < 0.3, id .. " : base d'origine, teinte jaune")
+  check(math.abs(tile.layers[1].rot - math.rad(70)) < 1e-6 and math.abs(tile.layers[2].rot - math.rad(70)) < 1e-6, id .. " : tout tourne")
+  check(tile.text.txt == "11 m" and tile.f.w == 40, id .. " : distance dessus, taille d'une tuile")
+end
+-- les textures livrées existent (TGA 128 × 128 en 32 bits)
+for id, def in pairs(Nd.THEMES) do
+  for _, L in ipairs(def.layers or {}) do
+    local name = L.tex:match("([^\\]+)$")
+    local fh = io.open("Media/" .. name, "rb")
+    local head = fh and fh:read(18)
+    if fh then fh:close() end
+    check(head and head:byte(3) == 2 and head:byte(13) == 128 and head:byte(15) == 128 and head:byte(17) == 32, id .. " : " .. name .. " (TGA 128 × 128, 32 bits)")
+  end
+end
+ui.arrowTheme = "tuile"
 
 -- distance d'un point natif : formatée par nous
 Nd._test = { rel = 0, dist = 11.4, color = Nd.COLORS.ahead, side = "ahead", label = "X" }

@@ -2242,4 +2242,7 @@ T["Apparence de la flèche de guidage (EZpex ou point SkillUp). Goutte : l'aigui
 T["Goutte"] = "Капля"
 T["Tuile (cadre doré)"] = "Плитка (золотая рамка)"
 T["%d m"] = "%d м"
+T["Flèche à biseau"] = "Граненая стрелка"
+T["Flèche goutte (tige)"] = "Стрелка-капля (стебель)"
+T["Chevrons"] = "Шевроны"
 end)

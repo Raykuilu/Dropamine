@@ -2243,4 +2243,7 @@ T["Apparence de la flèche de guidage (EZpex ou point SkillUp). Goutte : l'aigui
 T["Goutte"] = "Tropfen"
 T["Tuile (cadre doré)"] = "Kachel (Goldrahmen)"
 T["%d m"] = "%d m"
+T["Flèche à biseau"] = "Facettenpfeil"
+T["Flèche goutte (tige)"] = "Tropfenpfeil (Stiel)"
+T["Chevrons"] = "Winkel"
 end)

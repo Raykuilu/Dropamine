@@ -2279,3 +2279,6 @@ E["Apparence de la flèche de guidage (EZpex ou point SkillUp). Goutte : l'aigui
 E["Goutte"] = "Drop"
 E["Tuile (cadre doré)"] = "Tile (gold frame)"
 E["%d m"] = "%d yd"
+E["Flèche à biseau"] = "Bevelled arrow"
+E["Flèche goutte (tige)"] = "Drop arrow (stem)"
+E["Chevrons"] = "Chevrons"

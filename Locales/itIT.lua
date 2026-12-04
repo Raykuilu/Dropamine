@@ -2243,4 +2243,7 @@ T["Apparence de la flèche de guidage (EZpex ou point SkillUp). Goutte : l'aigui
 T["Goutte"] = "Goccia"
 T["Tuile (cadre doré)"] = "Casella (cornice dorata)"
 T["%d m"] = "%d m"
+T["Flèche à biseau"] = "Freccia a bisello"
+T["Flèche goutte (tige)"] = "Freccia goccia (stelo)"
+T["Chevrons"] = "Chevron"
 end)
