@@ -15,6 +15,14 @@ Exemple :
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
+## 3.17.0
+
+> Version de test : la goutte affiche la flèche de guidage d'EZpex
+
+### Nouveau
+
+- **La goutte peut devenir la flèche de guidage d'EZpex.** Avec EZpex chargé, sa flèche devient transparente et la goutte indique la direction à sa place, avec la distance et le titre de l'étape dans l'infobulle. Se coupe avec « Flèche EZpex dans la goutte » dans les Options. Sans EZpex, ou avec TomTom ou Shortest Path, rien ne change. EZpex passe avant le point posé depuis SkillUp.
+
 ## 3.16.5
 
 > Canne à pêche : la dernière arme de mêlée compte toujours

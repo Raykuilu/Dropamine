@@ -21,6 +21,7 @@ run "$LUA" tests/profile_search.lua
 run "$LUA" tests/bug_report.lua
 run "$LUA" tests/hardcore.lua
 run "$LUA" tests/skillup_bridge.lua
+run "$LUA" tests/needle_ez.lua
 run "$LUA" tests/recipe_toast.lua
 run "$LUA" tests/hunt_link_format.lua
 run "$LUA" tests/locales.lua

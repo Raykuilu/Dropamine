@@ -13,6 +13,14 @@ Example:
 Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 -->
 
+## 3.17.0
+
+> Test version: the drop shows EZpex's guidance arrow
+
+### New
+
+- **The drop can now be EZpex's guidance arrow.** With EZpex loaded, its arrow becomes transparent and the drop points the way instead, with the distance and the step title in its tooltip. Turn it off with "EZpex arrow in the drop" in Options. Without EZpex, or with TomTom or Shortest Path, nothing changes. EZpex goes before the waypoint set from SkillUp.
+
 ## 3.16.5
 
 > Fishing pole: the last melee weapon still counts

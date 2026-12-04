@@ -2233,4 +2233,8 @@ T["%s : %d kills, toujours pas trouvé"] = "%s: %d mortes, ainda não encontrado
 T["Raids (kills et butin)"] = "Raides (mortes e saque)"
 T["%d kills de raid, %d objets reçus"] = "%d mortes em raides, %d itens recebidos"
 T["Divers"] = "Outros"
+-- 3.17.0 : flèche EZpex dans la goutte
+T["Flèche EZpex dans la goutte"] = "Seta do EZpex na gota"
+T["Si EZpex est chargé : la goutte devient la flèche de guidage d'EZpex (sa propre flèche est rendue transparente). Sans EZpex, ou avec TomTom / Shortest Path, rien ne change."] = "Se o EZpex estiver carregado, a gota vira a seta de guia do EZpex (a seta dele fica transparente). Sem o EZpex, ou com TomTom / Shortest Path, nada muda."
+T["Guidage : EZpex"] = "Guia: EZpex"
 end)

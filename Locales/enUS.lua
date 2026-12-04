@@ -2269,3 +2269,7 @@ E["%s : %d kills, toujours pas trouvé"] = "%s: %d kills, still not found"
 E["Raids (kills et butin)"] = "Raids (kills and loot)"
 E["%d kills de raid, %d objets reçus"] = "%d raid kills, %d items received"
 E["Divers"] = "Other"
+-- 3.17.0 : flèche EZpex dans la goutte
+E["Flèche EZpex dans la goutte"] = "EZpex arrow in the drop"
+E["Si EZpex est chargé : la goutte devient la flèche de guidage d'EZpex (sa propre flèche est rendue transparente). Sans EZpex, ou avec TomTom / Shortest Path, rien ne change."] = "If EZpex is loaded, the drop becomes EZpex's guidance arrow (its own arrow is made transparent). Without EZpex, or with TomTom / Shortest Path, nothing changes."
+E["Guidage : EZpex"] = "Guidance: EZpex"

@@ -35,6 +35,18 @@ if O then
   end
 end
 
+-- 3.17.0 : flèche d'EZpex dans la goutte (pont provisoire, puis EZpexAPI quand elle existera)
+Nd.OPTION_EZ = { type = "check", key = "ezarrow", label = "Flèche EZpex dans la goutte", default = true, cmd = "Réglage de ce panneau",
+  help = "Si EZpex est chargé : la goutte devient la flèche de guidage d'EZpex (sa propre flèche est rendue transparente). Sans EZpex, ou avec TomTom / Shortest Path, rien ne change." }
+if O then
+  O.EXTRA[#O.EXTRA + 1] = Nd.OPTION_EZ
+  O.EXTRA_HOME.ezarrow = "prof"
+  if O.GROUPS and O.GROUPS.grpSkillUp then
+    local items = O.GROUPS.grpSkillUp.items
+    items[#items + 1] = { "ezarrow", "Flèche EZpex dans la goutte" }
+  end
+end
+
 -- Une autre flèche est déjà là : on s'efface
 function Nd.OtherArrow()
   if type(rawget(_G, "TomTom")) == "table" then return true end
@@ -58,6 +70,136 @@ function Nd.ColorFor(rel)
   if a <= math.rad(30) then return Nd.COLORS.ahead, "ahead" end
   if a <= math.rad(100) then return Nd.COLORS.side, "side" end
   return Nd.COLORS.behind, "behind"
+end
+
+-- Pont EZpex -------------------------------------------------------------------------
+-- Lecture seule : on ne touche ni au plan, ni aux routes, ni aux réglages d'EZpex. Seul son cadre de flèche
+-- est rendu transparent (SetAlpha(0), jamais Hide) et sans souris, puis remis comme avant à l'arrêt.
+Nd.EZ_POLL = 0.1               -- au plus 10 lectures par seconde
+local function EzLoaded()
+  local fn = (type(_G.C_AddOns) == "table" and _G.C_AddOns.IsAddOnLoaded) or _G.IsAddOnLoaded
+  return Call(fn, "EZpex") and true or false
+end
+function Nd.EzUsable()
+  return ns.Opt("ezarrow") and not Nd.OtherArrow() and (EzLoaded() or type(rawget(_G, "EZpexAPI")) == "table")
+end
+local function EzApi()
+  local api = rawget(_G, "EZpexAPI")
+  if type(api) == "table" and type(api.version) == "number" and api.version >= 1 and type(api.Guide) == "function" then return api end
+end
+-- Les trois régions du cadre d'EZpex, dans l'ordre où arrow.lua les crée : flèche, distance, légende.
+local function EzRegions(f)
+  local c = Nd._ezRegions
+  if c and c.f == f then return c end
+  if type(f.GetRegions) ~= "function" then return nil end
+  local tex, fs = nil, {}
+  local okR, list = pcall(function() return { f:GetRegions() } end)
+  if not okR then return nil end
+  for _, r in ipairs(list) do
+    local kind = Call(r.GetObjectType, r)
+    if kind == "Texture" and not tex then tex = r
+    elseif kind == "FontString" then fs[#fs + 1] = r end
+  end
+  if not (tex and fs[1]) then return nil end
+  c = { f = f, tex = tex, dist = fs[1], cap = fs[2] }
+  Nd._ezRegions = c
+  return c
+end
+local function Norm(rel) return (rel + math.pi) % (2 * math.pi) - math.pi end
+local function EzFromFrame()
+  local f = rawget(_G, "EZpexArrowFrame")
+  if type(f) ~= "table" or not Call(f.IsShown, f) then return nil, f end
+  local r = EzRegions(f)
+  if not r then return nil, f end
+  local st = { ez = true, via = "frame", text = Call(r.dist.GetText, r.dist), label = r.cap and Call(r.cap.GetText, r.cap) }
+  -- la rotation de la flèche n'est valable que si elle est affichée (sinon : arrivé, ou orientation cachée)
+  if Call(r.tex.IsShown, r.tex) then
+    local rot = Num(Call(r.tex.GetRotation, r.tex))
+    if not rot then return nil, f end        -- rotation illisible (client sans GetRotation) : on laisse EZpex afficher sa flèche
+    st.rel = Norm(rot)
+  end
+  return st, f
+end
+local function EzFromApi(api)
+  local g = Call(api.Guide)
+  if type(g) ~= "table" then return nil end
+  local st = { ez = true, via = "api", label = g.label, detail = g.detail, next = g.nextTitle, arrived = g.arrived and true or nil }
+  st.dist = Num(g.remaining)
+  local facing = Num(Call(_G.GetPlayerFacing))
+  local hx, hy, ax, ay = Num(g.headX), Num(g.headY), Num(g.aimX), Num(g.aimY)
+  if facing and hx and hy and ax and ay and not g.arrived and not (hx == ax and hy == ay) then
+    st.rel = Nd.Bearing(hx, hy, ax, ay, facing)
+  end
+  if st.dist then st.text = string.format(Tr["Distance : %d m"], math.floor(st.dist + 0.5)) end
+  return st
+end
+-- Rend le cadre d'EZpex transparent tant que la goutte affiche son guidage ; le remet sinon.
+local function EzBridgeHide(f, on)
+  if on and f and f.SetAlpha then
+    local saved = Nd._ezSaved
+    if not saved or saved.f ~= f then
+      saved = { f = f, alpha = Call(f.GetAlpha, f) or 1, mouse = Call(f.IsMouseEnabled, f) }
+      Nd._ezSaved = saved
+    end
+    pcall(f.SetAlpha, f, 0)
+    if f.EnableMouse then pcall(f.EnableMouse, f, false) end
+  else
+    local saved = Nd._ezSaved
+    if saved then
+      Nd._ezSaved = nil
+      if saved.f.SetAlpha then pcall(saved.f.SetAlpha, saved.f, saved.alpha or 1) end
+      if saved.f.EnableMouse and saved.mouse ~= nil then pcall(saved.f.EnableMouse, saved.f, saved.mouse) end
+    end
+  end
+end
+local function EzHost(on)
+  local api = rawget(_G, "EZpexAPI")
+  if type(api) == "table" and type(api.SetArrowHost) == "function" and (Nd._ezHost or false) ~= on then
+    Nd._ezHost = on
+    pcall(api.SetArrowHost, on and "Dropamine" or nil)
+  end
+end
+-- Lecture (au plus 10 fois par seconde) ; renvoie l'état EZpex, ou nil. À appeler souvent, sans risque.
+function Nd.EzPoll(force)
+  local t = Now()
+  if not force and Nd._ezAt and t - Nd._ezAt >= 0 and t - Nd._ezAt < Nd.EZ_POLL then return Nd._ez end
+  Nd._ezAt = t
+  local st, f
+  if Nd.EzUsable() then
+    local api = EzApi()
+    if api then st = EzFromApi(api) else st, f = EzFromFrame() end
+    if st and st.rel then st.color, st.side = Nd.ColorFor(st.rel) end
+  else
+    f = rawget(_G, "EZpexArrowFrame")
+  end
+  if st and st.via == "frame" then EzBridgeHide(f, true) else EzBridgeHide(f, false) end
+  EzHost(st ~= nil and st.via == "api")
+  Nd._ez = st
+  return st
+end
+-- Restaure tout (désactivation, déconnexion)
+function Nd.EzRelease()
+  Nd._ez = nil
+  EzBridgeHide(nil, false)
+  EzHost(false)
+end
+-- Surveille l'apparition et la fin du guidage pour réveiller la goutte (le pilote visuel peut dormir)
+function Nd.EzStart()
+  if Nd._ezTicker or not (_G.C_Timer and C_Timer.NewTicker) then return end
+  Nd._ezTicker = C_Timer.NewTicker(0.2, function()
+    local before = Nd._ez ~= nil
+    local ok, st = pcall(Nd.EzPoll, true)
+    if not ok then return end
+    if (st ~= nil) ~= before then
+      local S = ns.Slot
+      if S and S.NeedsDriver and S.StartDriver and S.NeedsDriver() then pcall(S.StartDriver) end
+      if S and S.ApplyTotal then pcall(S.ApplyTotal) end
+    end
+  end)
+end
+if ns.On then
+  ns.On("PLAYER_ENTERING_WORLD", function() pcall(Nd.EzStart) end)
+  ns.On("PLAYER_LOGOUT", function() pcall(Nd.EzRelease) end)
 end
 
 -- Point suivi ----------------------------------------------------------------------
@@ -97,6 +239,9 @@ end
 
 -- État courant : nil (pas d'aiguille) ou { rel, dist, color, label }
 function Nd.State()
+  -- 3.17.0 : EZpex passe avant le point natif de SkillUp
+  local okE, ez = pcall(Nd.EzPoll)
+  if okE and ez then return ez end
   local tg = Nd.target
   if not tg or not ns.Opt("needle") or Nd.OtherArrow() then return nil end
   -- le point a été retiré ou remplacé par le joueur : on arrête de le suivre
@@ -126,7 +271,7 @@ end
 
 -- Arrivée : toast puis point retiré
 function Nd.CheckArrival(st)
-  if not (st and st.dist and st.dist <= Nd.ARRIVE) then return false end
+  if not (st and st.dist and not st.ez and st.dist <= Nd.ARRIVE) then return false end
   local label = st.label
   Nd.Clear(true)
   local ui = ns.UI
@@ -146,6 +291,7 @@ function Nd.Apply(t)
   if not (t and S and S.PlaceIconClip) then return nil end
   local st = Nd.State()
   if not st or st.other then Nd.Hide(t) return nil end
+  if st.ez and not st.rel then Nd.Hide(t) return nil end      -- EZpex : arrivé ou orientation cachée
   if Nd.CheckArrival(st) then Nd.Hide(t) return nil end
   local clip, content, w, h = S.PlaceIconClip(t)
   local parent = content or clip
@@ -176,6 +322,14 @@ end
 function Nd.FillTip(tt)
   local st = Nd.State()
   if not (tt and st) then return false end
+  if st.ez then
+    pcall(tt.SetText, tt, Tr["Guidage : EZpex"], 1, 0.82, 0)
+    if st.label and st.label ~= "" then pcall(tt.AddLine, tt, tostring(st.label), 1, 1, 1, true) end
+    if st.text and st.text ~= "" then pcall(tt.AddLine, tt, tostring(st.text), 0.9, 0.9, 0.9, true) end
+    if st.detail and st.detail ~= "" then pcall(tt.AddLine, tt, tostring(st.detail), 0.8, 0.8, 0.8, true) end
+    if st.next and st.next ~= "" then pcall(tt.AddLine, tt, Tr["Ensuite : "] .. tostring(st.next), 0.6, 0.6, 0.6, true) end
+    return true
+  end
   pcall(tt.SetText, tt, Tr["Point en cours"], 1, 0.82, 0)
   if st.label then pcall(tt.AddLine, tt, tostring(st.label), 1, 1, 1, true) end
   if st.other then
