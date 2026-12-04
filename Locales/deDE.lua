@@ -2246,4 +2246,5 @@ T["%d m"] = "%d m"
 T["Flèche à biseau"] = "Facettenpfeil"
 T["Flèche goutte (tige)"] = "Tropfenpfeil (Stiel)"
 T["Chevrons"] = "Winkel"
+T["Flèche de guidage"] = "Leitpfeil"
 end)

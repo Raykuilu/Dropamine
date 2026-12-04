@@ -35,7 +35,8 @@ local ns = { db = { ui = ui }, Opt = function(k) return ui[k] ~= false end, Prin
 ns.L = setmetatable({}, { __index = function(_, k) return k end })
 ns.Icons = { TILE = 40 }
 ns.Slot = { PlaceIconClip = function(t) return t.clip, t.content, 28, 28 end }
-local O = { EXTRA = {}, EXTRA_HOME = {}, GROUPS = { grpSkillUp = { items = {} } } }
+local O = { EXTRA = {}, EXTRA_HOME = {}, GROUPS = { grpSkillUp = { items = { { "skillupLink", "Lien" }, { "skillupToasts", "Toast" } } } },
+  MAP = { display = { { "Apparence", { "theme" } }, { "Comportement", { "locked", "grpSlots" } }, { "Autre", { "x" } } } } }
 ns.Options = O
 assert(loadfile("Needle.lua"))("Dropamine", ns)
 local Nd = ns.Needle
@@ -59,6 +60,13 @@ check(opt and opt.type == "radio" and opt.default == "goutte" and #opt.choices >
 check(Nd.Theme() == "goutte", "thème par défaut : goutte")
 ui.arrowTheme = "inconnu"
 check(Nd.Theme() == "goutte", "thème inconnu : goutte")
+
+-- rangement : réglages d'affichage, petit groupe « Flèche de guidage » juste après « Comportement » ; rien chez SkillUp
+local grp = O.MAP.display[3]
+check(grp and grp[1] == "Flèche de guidage" and #grp[2] == 3 and grp[2][1] == "needle" and grp[2][2] == "ezarrow" and grp[2][3] == "arrowTheme", "groupe Flèche de guidage après Comportement")
+check(O.MAP.display[2][1] == "Comportement" and O.MAP.display[4][1] == "Autre", "autres groupes d'Affichage intacts")
+check(O.EXTRA_HOME.needle == "display" and O.EXTRA_HOME.ezarrow == "display" and O.EXTRA_HOME.arrowTheme == "display", "les trois réglages sont dans Affichage")
+check(#O.GROUPS.grpSkillUp.items == 2, "groupe SkillUp : seulement lien et toasts")
 
 -- goutte : comme avant, l'icône est cachée, aucune tuile créée
 local t = Tile()

@@ -21,18 +21,15 @@ end
 local function Num(v) if type(v) == "number" and v == v and not (ns.IsSecret and ns.IsSecret(v)) then return v end end
 local function Now() return Call(_G.GetTime) or 0 end
 
--- Réglage (dans la liste des états de la goutte)
+-- Réglages (Affichage > Flèche de guidage ; 3.17.0 : plus dans le groupe SkillUp, c'est un réglage d'affichage)
 Nd.OPTION = { type = "check", key = "needle", label = "Aiguille GPS dans la goutte", default = true, cmd = "Réglage de ce panneau",
   help = "Quand un point posé par Dropamine (Alt+clic SkillUp) est actif : la goutte pointe vers lui. Pas d'aiguille avec TomTom ou Shortest Path." }
+Nd.GROUP_TITLE = "Flèche de guidage"
 local O = ns.Options
 if O then
   O.EXTRA_HOME = O.EXTRA_HOME or {}
   O.EXTRA[#O.EXTRA + 1] = Nd.OPTION
-  O.EXTRA_HOME.needle = "prof"
-  if O.GROUPS and O.GROUPS.grpSkillUp then
-    local items = O.GROUPS.grpSkillUp.items
-    items[#items + 1] = { "needle", "Aiguille GPS dans la goutte" }
-  end
+  O.EXTRA_HOME.needle = "display"
 end
 
 -- 3.17.0 : flèche d'EZpex dans la goutte (pont provisoire, puis EZpexAPI quand elle existera)
@@ -40,11 +37,7 @@ Nd.OPTION_EZ = { type = "check", key = "ezarrow", label = "Flèche EZpex dans la
   help = "Si EZpex est chargé : la goutte devient la flèche de guidage d'EZpex (sa propre flèche est rendue transparente). Sans EZpex, ou avec TomTom / Shortest Path, rien ne change." }
 if O then
   O.EXTRA[#O.EXTRA + 1] = Nd.OPTION_EZ
-  O.EXTRA_HOME.ezarrow = "prof"
-  if O.GROUPS and O.GROUPS.grpSkillUp then
-    local items = O.GROUPS.grpSkillUp.items
-    items[#items + 1] = { "ezarrow", "Flèche EZpex dans la goutte" }
-  end
+  O.EXTRA_HOME.ezarrow = "display"
 end
 
 -- Une autre flèche est déjà là : on s'efface
@@ -337,10 +330,13 @@ do
     end }
   if O then
     O.EXTRA[#O.EXTRA + 1] = Nd.OPTION_THEME
-    O.EXTRA_HOME.arrowTheme = "prof"
-    if O.GROUPS and O.GROUPS.grpSkillUp then
-      local items = O.GROUPS.grpSkillUp.items
-      items[#items + 1] = { "arrowTheme", "Thème de la flèche" }
+    O.EXTRA_HOME.arrowTheme = "display"
+    -- petit groupe « Flèche de guidage » dans Affichage, juste après « Comportement » (où sont les icônes d'état de la goutte)
+    local map = O.MAP and O.MAP.display
+    if map then
+      local at = #map + 1
+      for i, grp in ipairs(map) do if grp[1] == "Comportement" then at = i + 1 end end
+      table.insert(map, at, { Nd.GROUP_TITLE, { "needle", "ezarrow", "arrowTheme" } })
     end
   end
 end

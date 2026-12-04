@@ -2246,4 +2246,5 @@ T["%d m"] = "%d m"
 T["Flèche à biseau"] = "Freccia a bisello"
 T["Flèche goutte (tige)"] = "Freccia goccia (stelo)"
 T["Chevrons"] = "Chevron"
+T["Flèche de guidage"] = "Freccia di guida"
 end)

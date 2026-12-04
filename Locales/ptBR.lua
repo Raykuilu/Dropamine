@@ -2246,4 +2246,5 @@ T["%d m"] = "%d m"
 T["Flèche à biseau"] = "Seta chanfrada"
 T["Flèche goutte (tige)"] = "Seta gota (haste)"
 T["Chevrons"] = "Divisas"
+T["Flèche de guidage"] = "Seta de guia"
 end)

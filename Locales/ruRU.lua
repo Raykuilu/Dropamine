@@ -2245,4 +2245,5 @@ T["%d m"] = "%d м"
 T["Flèche à biseau"] = "Граненая стрелка"
 T["Flèche goutte (tige)"] = "Стрелка-капля (стебель)"
 T["Chevrons"] = "Шевроны"
+T["Flèche de guidage"] = "Стрелка навигации"
 end)
