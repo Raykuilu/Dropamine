@@ -22,8 +22,8 @@ local function Num(v) if type(v) == "number" and v == v and not (ns.IsSecret and
 local function Now() return Call(_G.GetTime) or 0 end
 
 -- Réglages (Affichage > Flèche de guidage ; 3.17.0 : plus dans le groupe SkillUp, c'est un réglage d'affichage)
-Nd.OPTION = { type = "check", key = "needle", label = "Aiguille GPS dans la goutte", default = true, cmd = "Réglage de ce panneau",
-  help = "Quand un point posé par Dropamine (Alt+clic SkillUp) est actif : la goutte pointe vers lui. Pas d'aiguille avec TomTom ou Shortest Path." }
+Nd.OPTION = { type = "check", key = "needle", label = "Flèche de guidage dans la goutte", default = true, cmd = "Réglage de ce panneau",
+  help = "La goutte devient une flèche vers ton objectif : le guidage d'EZpex s'il est chargé (sa propre flèche est alors rendue transparente), sinon le point posé depuis SkillUp (Alt+clic). Rien ne change avec TomTom ou Shortest Path." }
 Nd.GROUP_TITLE = "Flèche de guidage"
 local O = ns.Options
 if O then
@@ -32,14 +32,7 @@ if O then
   O.EXTRA_HOME.needle = "display"
 end
 
--- 3.17.0 : flèche d'EZpex dans la goutte (pont provisoire, puis EZpexAPI quand elle existera)
-Nd.OPTION_EZ = { type = "check", key = "ezarrow", label = "Flèche EZpex dans la goutte", default = true, cmd = "Réglage de ce panneau",
-  help = "Si EZpex est chargé : la goutte devient la flèche de guidage d'EZpex (sa propre flèche est rendue transparente). Sans EZpex, ou avec TomTom / Shortest Path, rien ne change." }
-if O then
-  O.EXTRA[#O.EXTRA + 1] = Nd.OPTION_EZ
-  O.EXTRA_HOME.ezarrow = "display"
-end
-
+-- 3.17.0 : flèche d'EZpex dans la goutte (pont provisoire, puis EZpexAPI quand elle existera) ; même case que le point SkillUp
 -- Une autre flèche est déjà là : on s'efface
 function Nd.OtherArrow()
   if type(rawget(_G, "TomTom")) == "table" then return true end
@@ -74,7 +67,7 @@ local function EzLoaded()
   return Call(fn, "EZpex") and true or false
 end
 function Nd.EzUsable()
-  return ns.Opt("ezarrow") and not Nd.OtherArrow() and (EzLoaded() or type(rawget(_G, "EZpexAPI")) == "table")
+  return ns.Opt("needle") and not Nd.OtherArrow() and (EzLoaded() or type(rawget(_G, "EZpexAPI")) == "table")
 end
 local function EzApi()
   local api = rawget(_G, "EZpexAPI")
@@ -294,7 +287,7 @@ local MEDIA = "Interface\\AddOns\\Dropamine\\Media\\Arrow-"
 -- layers, de bas en haut : tex = texture (128 px, posée à la taille d'une tuile), rot = tourne avec le cap,
 -- tint = texture blanche qui prend la couleur de l'état (SetVertexColor).
 Nd.THEMES = {
-  goutte = { label = "Goutte" },
+  goutte = { label = "Goutte", tile = true, layers = { { tex = Nd.TEXTURE, rot = true, tint = true } } },
   tuile = { label = "Tuile (cadre doré)", tile = true, layers = {
     { tex = MEDIA .. "tuile-cadre.tga" },
     { tex = MEDIA .. "tuile-bord.tga", tint = true },
@@ -322,7 +315,7 @@ do
   for _, id in ipairs(Nd.THEME_ORDER) do choices[#choices + 1] = { id, Nd.THEMES[id].label } end
   Nd.OPTION_THEME = { type = "radio", key = "arrowTheme", label = "Thème de la flèche", default = Nd.THEME_DEFAULT, cmd = "Réglage de ce panneau",
     choices = choices,
-    help = "Apparence de la flèche de guidage (EZpex ou point SkillUp). Goutte : l'aiguille dans l'icône. Les autres : une flèche de la taille d'une case, avec la distance dessus.",
+    help = "Apparence de la flèche de guidage : une flèche de la taille d'une case, avec la distance dessus. Goutte : la flèche du jeu, teintée selon l'état.",
     set = function(v)
       if ns.SetOpt then ns.SetOpt("arrowTheme", v) end
       local S = ns.Slot
@@ -331,12 +324,13 @@ do
   if O then
     O.EXTRA[#O.EXTRA + 1] = Nd.OPTION_THEME
     O.EXTRA_HOME.arrowTheme = "display"
+    O.EXTRA_HOME.needle = "display"
     -- petit groupe « Flèche de guidage » dans Affichage, juste après « Comportement » (où sont les icônes d'état de la goutte)
     local map = O.MAP and O.MAP.display
     if map then
       local at = #map + 1
       for i, grp in ipairs(map) do if grp[1] == "Comportement" then at = i + 1 end end
-      table.insert(map, at, { Nd.GROUP_TITLE, { "needle", "ezarrow", "arrowTheme" } })
+      table.insert(map, at, { Nd.GROUP_TITLE, { "needle", "arrowTheme" } })
     end
   end
 end
@@ -423,31 +417,7 @@ function Nd.Apply(t)
   if Nd.CheckArrival(st) then Nd.Hide(t) return nil end
   local def = Nd.THEMES[Nd.Theme()]
   if def and def.tile then return Nd.ApplyTile(t, st, def) end
-  local tile = t._needleTile
-  if tile and tile.f and tile.f.Hide then tile.f:Hide() end
-  local clip, content, w, h = S.PlaceIconClip(t)
-  local parent = content or clip
-  if not parent or type(parent.CreateTexture) ~= "function" then return nil end
-  local tex = t._needle
-  if not tex then
-    tex = parent:CreateTexture(nil, "OVERLAY", nil, 6)
-    if not tex then return nil end
-    pcall(tex.SetTexture, tex, Nd.TEXTURE)
-    t._needle = tex
-  elseif tex.GetParent and tex:GetParent() ~= parent and tex.SetParent then
-    pcall(tex.SetParent, tex, parent)
-  end
-  w, h = w or 16, h or 16
-  local side = math.max(8, math.min(w, h) - 2)
-  if tex.ClearAllPoints then tex:ClearAllPoints() end
-  if tex.SetSize then tex:SetSize(side, side) end
-  if tex.SetPoint then tex:SetPoint("CENTER", parent, "CENTER", 0, 0) end
-  if tex.SetRotation then pcall(tex.SetRotation, tex, st.rel) end
-  local c = st.color
-  if tex.SetVertexColor then pcall(tex.SetVertexColor, tex, c[1], c[2], c[3], 1) end
-  if tex.Show then tex:Show() end
-  if t.icon and t.icon.Hide then t.icon:Hide() end
-  return tex
+  return nil
 end
 
 -- Infobulle de la goutte en mode aiguille

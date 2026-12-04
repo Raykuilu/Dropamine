@@ -71,9 +71,9 @@ check(Nd.Apply(t) == nil, "arrivé : aucune aiguille dessinée")
 tex.shown = true
 
 -- option décochée : tout est restauré
-ui.ezarrow = false later()
+ui.needle = false later()
 check(Nd.State() == nil and frame.alpha == 1 and frame.mouse == true, "option décochée : opacité et souris restaurées")
-ui.ezarrow = nil later()
+ui.needle = nil later()
 check(Nd.State() and frame.alpha == 0, "option recochée : de nouveau transparent")
 
 -- TomTom : on se tait, EZpex est restauré
@@ -138,10 +138,10 @@ check(frame.alpha == 1 and frame.mouse == true, "cadre EZpex restauré")
 frame.shown = true later()
 Nd.State()
 p0 = paints
-ui.ezarrow = false later()
+ui.needle = false later()
 check(Nd.State() == nil, "option Dropamine décochée : plus de guidage")
 check(paints > p0, "option Dropamine décochée : la goutte est repeinte tout de suite")
-ui.ezarrow = nil later()
+ui.needle = nil later()
 Nd.State()
 -- l'état lu avant n'est jamais resservi : cadre caché, rotation et texte anciens
 tex.rot = math.rad(90) dist.text = "99 m" frame.shown = false later()

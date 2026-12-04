@@ -19,8 +19,8 @@ Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 
 ### New
 
-- **The drop can now be EZpex's guidance arrow.** With EZpex loaded, its arrow becomes transparent and the drop points the way instead, with the distance and the step title in its tooltip. Turn it off with "EZpex arrow in the drop" in Options. Without EZpex, or with TomTom or Shortest Path, nothing changes. EZpex goes before the waypoint set from SkillUp.
-- **You can choose how the guidance arrow looks.** The new "Arrow theme" option keeps the drop as it is, or shows an arrow the size of a tile with the distance written on it, in one of four looks (gold tile, bevelled arrow, drop arrow, chevrons), coloured by the state: green ahead, yellow beside, red behind.
+- **The drop can now be EZpex's guidance arrow.** With EZpex loaded, its arrow becomes transparent and the drop points the way instead, with the distance and the step title in its tooltip. Turn it off with "Guidance arrow in the drop" in Options > Display > Guidance arrow. Without EZpex, or with TomTom or Shortest Path, nothing changes. EZpex goes before the waypoint set from SkillUp.
+- **You can choose how the guidance arrow looks.** The new "Arrow theme" list (Options > Display > Guidance arrow) picks one of five looks (drop, gold tile, bevelled arrow, drop arrow, chevrons). The arrow is as big as a tile, with the distance written on it, and coloured by the state: green ahead, yellow beside, red behind.
 
 ## 3.16.5
 

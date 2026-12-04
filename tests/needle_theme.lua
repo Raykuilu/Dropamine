@@ -58,20 +58,36 @@ local opt
 for _, it in ipairs(O.EXTRA) do if it.key == "arrowTheme" then opt = it end end
 check(opt and opt.type == "radio" and opt.default == "goutte" and #opt.choices >= 2 and opt.choices[1][1] == "goutte" and opt.choices[2][1] == "tuile", "option Thème de la flèche : liste, goutte par défaut")
 check(Nd.Theme() == "goutte", "thème par défaut : goutte")
+do
+  local ids = {}
+  for _, c in ipairs(opt.choices) do ids[#ids + 1] = c[1] end
+  check(table.concat(ids, ",") == "goutte,tuile,biseau,fleche,chevrons" and not opt.multi and not opt.checklist, "liste à choix unique : goutte, tuile, biseau, goutte (tige), chevrons")
+end
 ui.arrowTheme = "inconnu"
 check(Nd.Theme() == "goutte", "thème inconnu : goutte")
 
 -- rangement : réglages d'affichage, petit groupe « Flèche de guidage » juste après « Comportement » ; rien chez SkillUp
 local grp = O.MAP.display[3]
-check(grp and grp[1] == "Flèche de guidage" and #grp[2] == 3 and grp[2][1] == "needle" and grp[2][2] == "ezarrow" and grp[2][3] == "arrowTheme", "groupe Flèche de guidage après Comportement")
+check(grp and grp[1] == "Flèche de guidage" and #grp[2] == 2 and grp[2][1] == "needle" and grp[2][2] == "arrowTheme", "groupe Flèche de guidage : une case (EZpex et SkillUp) et le thème")
 check(O.MAP.display[2][1] == "Comportement" and O.MAP.display[4][1] == "Autre", "autres groupes d'Affichage intacts")
-check(O.EXTRA_HOME.needle == "display" and O.EXTRA_HOME.ezarrow == "display" and O.EXTRA_HOME.arrowTheme == "display", "les trois réglages sont dans Affichage")
+check(O.EXTRA_HOME.needle == "display" and O.EXTRA_HOME.arrowTheme == "display", "les deux réglages sont dans Affichage")
+local needleOpt
+for _, it in ipairs(O.EXTRA) do if it.key == "needle" then needleOpt = it end end
+check(needleOpt and needleOpt.type == "check" and needleOpt.label == "Flèche de guidage dans la goutte", "une seule case pour tous les guidages")
+check(not (function() for _, it in ipairs(O.EXTRA) do if it.key == "ezarrow" then return true end end end)(), "plus de case EZpex à part")
 check(#O.GROUPS.grpSkillUp.items == 2, "groupe SkillUp : seulement lien et toasts")
 
--- goutte : comme avant, l'icône est cachée, aucune tuile créée
+-- goutte : une flèche teintée, elle aussi de la taille d'une tuile avec la distance (plus la petite aiguille dans l'icône)
 local t = Tile()
-Nd._test = Ez(0)
-check(Nd.Apply(t) ~= nil and t._needle and t._needle.shown and t._needleTile == nil, "goutte : aiguille dans l'icône")
+Nd._test = Ez(0, "11 m")
+local gt = Nd.Apply(t)
+check(gt and gt.f.shown and gt.f.w == 40 and gt.f.h == 40 and gt.text.txt == "11 m" and #gt.layers == 1, "goutte : 40 × 40 avec la distance")
+check(gt and near(gt.layers[1].vcol[1], 0.37) and near(gt.layers[1].vcol[2], 0.83), "goutte : teinte de l'état")
+check(gt and gt.layers[1].tex == Nd.TEXTURE and not t.icon.shown, "goutte : flèche du jeu, icône cachée")
+-- la taille suit celle des tuiles du panneau (pas celle de l'ancienne petite goutte)
+ns.Icons.TILE = 52
+check(Nd.Apply(t).f.w == 52, "la taille suit la taille des tuiles (52)")
+ns.Icons.TILE = 40
 
 -- tuile : trois couches (cadre, bordure teintée, flèche qui tourne) à la taille d'une tuile, distance dessus
 ui.arrowTheme = "tuile"
@@ -84,7 +100,7 @@ check(Ly and Ly[1].vcol[1] == 1 and Ly[1].vcol[3] == 1 and Ly[3].vcol[1] == 1, "
 check(Ly and near(Ly[2].vcol[1], 0.37) and near(Ly[2].vcol[2], 0.83) and near(Ly[2].vcol[3], 0.37), "devant : bordure vert 0.37 / 0.83 / 0.37")
 check(Ly and Ly[1].rot == 0 and Ly[2].rot == 0, "cadre et bordure ne tournent pas")
 check(tile and tile.text.txt == "11 m", "distance écrite sur la tuile")
-check(t._needle and not t._needle.shown and not t.icon.shown, "tuile : l'aiguille de la goutte et l'icône sont cachées")
+check(not t.icon.shown, "tuile : l'icône est cachée")
 Nd._test = Ez(math.rad(70))
 tile = Nd.Apply(t)
 check(near(tile.layers[2].vcol[1], 0.95) and near(tile.layers[2].vcol[2], 0.79) and near(tile.layers[2].vcol[3], 0.30), "sur le côté : bordure jaune 0.95 / 0.79 / 0.30")
@@ -113,11 +129,13 @@ end
 -- les textures livrées existent (TGA 128 × 128 en 32 bits)
 for id, def in pairs(Nd.THEMES) do
   for _, L in ipairs(def.layers or {}) do
+    if L.tex:find("AddOns", 1, true) then
     local name = L.tex:match("([^\\]+)$")
     local fh = io.open("Media/" .. name, "rb")
     local head = fh and fh:read(18)
     if fh then fh:close() end
     check(head and head:byte(3) == 2 and head:byte(13) == 128 and head:byte(15) == 128 and head:byte(17) == 32, id .. " : " .. name .. " (TGA 128 × 128, 32 bits)")
+    end
   end
 end
 ui.arrowTheme = "tuile"
@@ -131,10 +149,10 @@ check(tile.text.txt == "11 m", "point natif : « 11 m »")
 ui.arrowTheme = "goutte"
 Nd._test = Ez(0)
 Nd.Apply(t)
-check(not t._needleTile.f.shown and t._needle.shown, "retour à la goutte : tuile cachée")
+check(t._needleTile.f.shown and #t._needleTile.layers[1].tex > 0 and not t._needleTile.layers[2].shown, "retour à la goutte : une seule couche")
 -- fin du guidage : Hide éteint tout
 ui.arrowTheme = "tuile" Nd.Apply(t) Nd.Hide(t)
-check(not t._needleTile.f.shown and not t._needle.shown, "Hide : tuile et aiguille cachées")
+check(not t._needleTile.f.shown, "Hide : tuile cachée")
 -- arrivé (pas de cap) : rien
 Nd._test = { ez = true, via = "frame", text = "Arrivé" }
 check(Nd.Apply(t) == nil and not t._needleTile.f.shown, "arrivé : pas de flèche")
