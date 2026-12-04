@@ -108,7 +108,10 @@ end
 local function Norm(rel) return (rel + math.pi) % (2 * math.pi) - math.pi end
 local function EzFromFrame()
   local f = rawget(_G, "EZpexArrowFrame")
-  if type(f) ~= "table" or not Call(f.IsShown, f) then return nil, f end
+  if type(f) ~= "table" then return nil, f end
+  -- EZpex cache son cadre (flèche décochée, plus de guidage) : on ne garde aucune valeur lue avant
+  local seen = f.IsVisible or f.IsShown
+  if not Call(seen, f) then Nd._ezRegions = nil return nil, f end
   local r = EzRegions(f)
   if not r then return nil, f end
   local st = { ez = true, via = "frame", text = Call(r.dist.GetText, r.dist), label = r.cap and Call(r.cap.GetText, r.cap) }
@@ -175,11 +178,26 @@ function Nd.EzPoll(force)
   if st and st.via == "frame" then EzBridgeHide(f, true) else EzBridgeHide(f, false) end
   EzHost(st ~= nil and st.via == "api")
   Nd._ez = st
+  -- Le guidage apparaît ou disparaît : on repeint la goutte tout de suite (le pilote visuel peut déjà dormir,
+  -- et une autre lecture a pu changer l'état avant le tic de surveillance)
+  if (st ~= nil) ~= (Nd._ezSeen or false) then
+    Nd._ezSeen = st ~= nil
+    Nd.EzKick()
+  end
   return st
+end
+function Nd.EzKick()
+  local function go()
+    local S = ns.Slot
+    if S and S.NeedsDriver and S.StartDriver and S.NeedsDriver() then pcall(S.StartDriver) end
+    if S and S.ApplyTotal then pcall(S.ApplyTotal) end
+  end
+  if _G.C_Timer and C_Timer.After then C_Timer.After(0, function() pcall(go) end) else pcall(go) end
 end
 -- Restaure tout (désactivation, déconnexion)
 function Nd.EzRelease()
   Nd._ez = nil
+  Nd._ezSeen = false
   EzBridgeHide(nil, false)
   EzHost(false)
 end
@@ -187,14 +205,7 @@ end
 function Nd.EzStart()
   if Nd._ezTicker or not (_G.C_Timer and C_Timer.NewTicker) then return end
   Nd._ezTicker = C_Timer.NewTicker(0.2, function()
-    local before = Nd._ez ~= nil
-    local ok, st = pcall(Nd.EzPoll, true)
-    if not ok then return end
-    if (st ~= nil) ~= before then
-      local S = ns.Slot
-      if S and S.NeedsDriver and S.StartDriver and S.NeedsDriver() then pcall(S.StartDriver) end
-      if S and S.ApplyTotal then pcall(S.ApplyTotal) end
-    end
+    pcall(Nd.EzPoll, true)
   end)
 end
 if ns.On then

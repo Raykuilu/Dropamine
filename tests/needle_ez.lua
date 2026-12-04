@@ -30,6 +30,10 @@ function frame:Hide() self.hides = self.hides + 1 end
 _G.EZpexArrowFrame = frame
 tex.rot = math.rad(40) dist.text = "120 m" cap.text = "Tuer 8 sangliers"
 
+-- la goutte est repeinte à chaque apparition ou disparition du guidage
+local paints = 0
+ns.Slot = { ApplyTotal = function() paints = paints + 1 end }
+_G.C_Timer = { After = function(_, fn) fn() end }
 assert(loadfile("Needle.lua"))("Dropamine", ns)
 local Nd = ns.Needle
 local fail = 0
@@ -120,6 +124,33 @@ local keep = tex.GetRotation
 tex.GetRotation = nil later()
 check(Nd.State() == nil and frame.alpha == 1, "GetRotation absent : EZpex garde sa flèche")
 tex.GetRotation = keep later()
+
+-- bug en jeu : la flèche restait affichée quand on décochait EZpex. Le guidage disparaît : repeinture tout de suite,
+-- même si c'est un autre appel (infobulle, pilote) qui lit l'état le premier.
+Nd.EzRelease() later()
+Nd.State()
+local p0 = paints
+check(Nd.Active(), "guidage actif avant décochage")
+frame.shown = false later()
+check(Nd.State() == nil and Nd._ez == nil, "case EZpex décochée (cadre caché) : état vidé à la lecture suivante")
+check(paints > p0 and not Nd.Active(), "case EZpex décochée : la goutte est repeinte, plus d'aiguille")
+check(frame.alpha == 1 and frame.mouse == true, "cadre EZpex restauré")
+frame.shown = true later()
+Nd.State()
+p0 = paints
+ui.ezarrow = false later()
+check(Nd.State() == nil, "option Dropamine décochée : plus de guidage")
+check(paints > p0, "option Dropamine décochée : la goutte est repeinte tout de suite")
+ui.ezarrow = nil later()
+Nd.State()
+-- l'état lu avant n'est jamais resservi : cadre caché, rotation et texte anciens
+tex.rot = math.rad(90) dist.text = "99 m" frame.shown = false later()
+check(Nd.State() == nil, "cadre caché : aucune rotation ni distance anciennes")
+frame.shown = true later()
+-- IsVisible (cadre dont le parent est caché) prime sur IsShown
+function frame:IsVisible() return false end later()
+check(Nd.State() == nil, "IsVisible faux : pas de guidage")
+frame.IsVisible = nil later()
 
 -- erreur dans EZpex : jamais d'exception chez nous
 frame.GetRegions = function() error("boom") end
