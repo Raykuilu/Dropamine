@@ -2241,6 +2241,7 @@ T["Flèche à biseau"] = "Seta chanfrada"
 T["Chevrons"] = "Divisas"
 T["Flèche de guidage"] = "Seta de guia"
 T["Flèche de guidage dans la goutte"] = "Seta de guia na gota"
-T["La goutte devient une flèche vers ton objectif : le guidage d'EZpex s'il est chargé (sa propre flèche est alors rendue transparente), sinon le point posé depuis SkillUp (Alt+clic). Rien ne change avec TomTom ou Shortest Path."] = "A gota vira uma seta até o seu objetivo: o guia do EZpex se estiver carregado (a seta dele fica transparente), senão o ponto marcado pelo SkillUp (Alt+clique). Com TomTom ou Shortest Path nada muda."
 T["Apparence de la flèche de guidage : une flèche de la taille d'une case, avec la distance dessus. Chevrons, Tuile (cadre doré) ou Flèche à biseau."] = "Aparência da seta de guia: uma seta do tamanho de uma casa, com a distância em cima. Divisas, Casa (moldura dourada) ou Seta chanfrada."
+T["La goutte devient une flèche vers ton objectif : le guidage d'EZpex ou de Zygor s'ils sont chargés (leur propre flèche est alors rendue transparente), sinon le point posé depuis SkillUp (Alt+clic). Rien ne change avec TomTom ou Shortest Path."] = "A gota vira uma seta até o seu objetivo: o guia do EZpex ou do Zygor se carregados (a seta deles fica transparente), senão o ponto marcado pelo SkillUp (Alt+clique). Com TomTom ou Shortest Path nada muda."
+T["Guidage : Zygor"] = "Guia: Zygor"
 end)

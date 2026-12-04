@@ -2241,6 +2241,7 @@ T["Flèche à biseau"] = "Facettenpfeil"
 T["Chevrons"] = "Winkel"
 T["Flèche de guidage"] = "Leitpfeil"
 T["Flèche de guidage dans la goutte"] = "Leitpfeil im Tropfen"
-T["La goutte devient une flèche vers ton objectif : le guidage d'EZpex s'il est chargé (sa propre flèche est alors rendue transparente), sinon le point posé depuis SkillUp (Alt+clic). Rien ne change avec TomTom ou Shortest Path."] = "Der Tropfen wird zum Pfeil zu deinem Ziel: die Führung von EZpex, falls geladen (dessen eigener Pfeil wird dann durchsichtig), sonst der von SkillUp gesetzte Punkt (Alt+Klick). Mit TomTom oder Shortest Path ändert sich nichts."
 T["Apparence de la flèche de guidage : une flèche de la taille d'une case, avec la distance dessus. Chevrons, Tuile (cadre doré) ou Flèche à biseau."] = "Aussehen des Leitpfeils: ein Pfeil in Kachelgröße, mit der Entfernung darauf. Winkel, Kachel (Goldrahmen) oder Facettenpfeil."
+T["La goutte devient une flèche vers ton objectif : le guidage d'EZpex ou de Zygor s'ils sont chargés (leur propre flèche est alors rendue transparente), sinon le point posé depuis SkillUp (Alt+clic). Rien ne change avec TomTom ou Shortest Path."] = "Der Tropfen wird zum Pfeil zu deinem Ziel: die Führung von EZpex oder Zygor, falls geladen (deren eigener Pfeil wird dann durchsichtig), sonst der von SkillUp gesetzte Punkt (Alt+Klick). Mit TomTom oder Shortest Path ändert sich nichts."
+T["Guidage : Zygor"] = "Führung: Zygor"
 end)

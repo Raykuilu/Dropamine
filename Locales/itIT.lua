@@ -2241,6 +2241,7 @@ T["Flèche à biseau"] = "Freccia a bisello"
 T["Chevrons"] = "Chevron"
 T["Flèche de guidage"] = "Freccia di guida"
 T["Flèche de guidage dans la goutte"] = "Freccia di guida nella goccia"
-T["La goutte devient une flèche vers ton objectif : le guidage d'EZpex s'il est chargé (sa propre flèche est alors rendue transparente), sinon le point posé depuis SkillUp (Alt+clic). Rien ne change avec TomTom ou Shortest Path."] = "La goccia diventa una freccia verso il tuo obiettivo: la guida di EZpex se è caricato (la sua freccia diventa trasparente), altrimenti il punto messo da SkillUp (Alt+clic). Con TomTom o Shortest Path non cambia nulla."
 T["Apparence de la flèche de guidage : une flèche de la taille d'une case, avec la distance dessus. Chevrons, Tuile (cadre doré) ou Flèche à biseau."] = "Aspetto della freccia di guida: una freccia grande come una casella, con la distanza sopra. Chevron, Casella (cornice dorata) o Freccia a bisello."
+T["La goutte devient une flèche vers ton objectif : le guidage d'EZpex ou de Zygor s'ils sont chargés (leur propre flèche est alors rendue transparente), sinon le point posé depuis SkillUp (Alt+clic). Rien ne change avec TomTom ou Shortest Path."] = "La goccia diventa una freccia verso il tuo obiettivo: la guida di EZpex o Zygor se caricati (la loro freccia diventa trasparente), altrimenti il punto messo da SkillUp (Alt+clic). Con TomTom o Shortest Path non cambia nulla."
+T["Guidage : Zygor"] = "Guida: Zygor"
 end)

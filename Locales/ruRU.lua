@@ -2240,6 +2240,7 @@ T["Flèche à biseau"] = "Граненая стрелка"
 T["Chevrons"] = "Шевроны"
 T["Flèche de guidage"] = "Стрелка навигации"
 T["Flèche de guidage dans la goutte"] = "Стрелка навигации в капле"
-T["La goutte devient une flèche vers ton objectif : le guidage d'EZpex s'il est chargé (sa propre flèche est alors rendue transparente), sinon le point posé depuis SkillUp (Alt+clic). Rien ne change avec TomTom ou Shortest Path."] = "Капля становится стрелкой к вашей цели: навигация EZpex, если он загружен (его стрелка становится прозрачной), иначе точка из SkillUp (Alt+клик). С TomTom или Shortest Path ничего не меняется."
 T["Apparence de la flèche de guidage : une flèche de la taille d'une case, avec la distance dessus. Chevrons, Tuile (cadre doré) ou Flèche à biseau."] = "Вид стрелки навигации: стрелка размером с плитку, с расстоянием на ней. Шевроны, Плитка (золотая рамка) или Граненая стрелка."
+T["La goutte devient une flèche vers ton objectif : le guidage d'EZpex ou de Zygor s'ils sont chargés (leur propre flèche est alors rendue transparente), sinon le point posé depuis SkillUp (Alt+clic). Rien ne change avec TomTom ou Shortest Path."] = "Капля становится стрелкой к вашей цели: навигация EZpex или Zygor, если они загружены (их стрелка становится прозрачной), иначе точка из SkillUp (Alt+клик). С TomTom или Shortest Path ничего не меняется."
+T["Guidage : Zygor"] = "Навигация: Zygor"
 end)

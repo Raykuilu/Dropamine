@@ -22,7 +22,7 @@ local function Now() return Call(_G.GetTime) or 0 end
 
 -- Réglages (Affichage > Flèche de guidage ; 3.17.0 : plus dans le groupe SkillUp, c'est un réglage d'affichage)
 Nd.OPTION = { type = "check", key = "needle", label = "Flèche de guidage dans la goutte", default = true, cmd = "Réglage de ce panneau",
-  help = "La goutte devient une flèche vers ton objectif : le guidage d'EZpex s'il est chargé (sa propre flèche est alors rendue transparente), sinon le point posé depuis SkillUp (Alt+clic). Rien ne change avec TomTom ou Shortest Path." }
+  help = "La goutte devient une flèche vers ton objectif : le guidage d'EZpex ou de Zygor s'ils sont chargés (leur propre flèche est alors rendue transparente), sinon le point posé depuis SkillUp (Alt+clic). Rien ne change avec TomTom ou Shortest Path." }
 Nd.GROUP_TITLE = "Flèche de guidage"
 local O = ns.Options
 if O then
@@ -66,7 +66,7 @@ local function EzLoaded()
   return Call(fn, "EZpex") and true or false
 end
 function Nd.EzUsable()
-  return ns.Opt("needle") and not Nd.OtherArrow() and (EzLoaded() or type(rawget(_G, "EZpexAPI")) == "table")
+  return ns.Opt("needle") and not Nd.OtherArrow()
 end
 local function EzApi()
   local api = rawget(_G, "EZpexAPI")
@@ -126,23 +126,66 @@ local function EzFromApi(api)
   if st.dist then st.text = string.format(Tr["Distance : %d m"], math.floor(st.dist + 0.5)) end
   return st
 end
--- Rend le cadre d'EZpex transparent tant que la goutte affiche son guidage ; le remet sinon.
-local function EzBridgeHide(f, on)
-  if on and f and f.SetAlpha then
-    local saved = Nd._ezSaved
-    if not saved or saved.f ~= f then
-      saved = { f = f, alpha = Call(f.GetAlpha, f) or 1, mouse = Call(f.IsMouseEnabled, f) }
-      Nd._ezSaved = saved
-    end
-    pcall(f.SetAlpha, f, 0)
-    if f.EnableMouse then pcall(f.EnableMouse, f, false) end
-  else
-    local saved = Nd._ezSaved
-    if saved then
-      Nd._ezSaved = nil
-      if saved.f.SetAlpha then pcall(saved.f.SetAlpha, saved.f, saved.alpha or 1) end
-      if saved.f.EnableMouse and saved.mouse ~= nil then pcall(saved.f.EnableMouse, saved.f, saved.mouse) end
-    end
+-- Zygor Guides Viewer (3.17.0) : lecture seule de ses données publiques, pas de son dessin. Sa flèche est faite
+-- de sprites, pas de rotation à lire : on prend la cible en cours (ZGV.Pointer.ArrowFrame.waypoint : carte, x, y),
+-- la position du joueur (LibRover) et le calcul de cap de Zygor (ZGV.MapCoords.Mangle, cap anti-horaire depuis
+-- le nord, comme l'orientation du joueur). Zygor garde son affichage dès qu'il montre autre chose qu'une direction
+-- (arrivé, escaliers, bateau, icône de sort, autre continent).
+local function ZgFromGame()
+  local ZGV = rawget(_G, "ZGV")
+  if type(ZGV) ~= "table" then return nil end
+  local P = ZGV.Pointer
+  local f = type(P) == "table" and P.ArrowFrame
+  if type(f) ~= "table" then return nil end
+  if not Call(f.IsVisible or f.IsShown, f) then return nil, f end
+  local arrow = f.arrow
+  if type(arrow) ~= "table" or not Call(arrow.IsShown, arrow) or f.specialmode then return nil, f end
+  local wp = f.waypoint
+  local LR = ZGV.LibRover
+  local MC = ZGV.MapCoords
+  if type(wp) ~= "table" or type(LR) ~= "table" or type(MC) ~= "table" or type(MC.Mangle) ~= "function" then return nil, f end
+  local px, py, pm = Call(LR.GetPlayerPosition, LR)
+  local wm, wx, wy = Num(wp.m), Num(wp.x), Num(wp.y)
+  px, py, pm = Num(px), Num(py), Num(pm)
+  if not (px and py and pm and wm and wx and wy) or pm == 0 then return nil, f end
+  local angle, dist = Call(MC.Mangle, pm, px, py, wm, wx, wy)
+  angle, dist = Num(angle), Num(dist)
+  local facing = Num(Call(_G.GetPlayerFacing))
+  if not (angle and dist and facing) then return nil, f end     -- autre continent, position inconnue, orientation cachée
+  local title = type(f.title) == "table" and Call(f.title.GetText, f.title) or nil
+  local st = { ez = true, via = "zygor", source = "Zygor", dist = dist, label = title or wp.title, cap = angle,
+    rel = Norm(angle - facing) }
+  st.text = string.format(Tr["%d m"], math.floor(dist + 0.5))
+  return st, f
+end
+
+-- Rend un cadre de flèche transparent tant que la goutte affiche son guidage ; le remet sinon. Un enregistrement par
+-- cadre (EZpex, Zygor). Le cadre de Zygor est protégé : en combat on ne touche pas à la souris, on la remet après.
+local function InCombat() return Call(_G.InCombatLockdown) and true or false end
+local function BridgeHide(f)
+  if not (f and f.SetAlpha) then return end
+  Nd._saved = Nd._saved or {}
+  local rec = Nd._saved[f]
+  if not rec then
+    rec = { alpha = Call(f.GetAlpha, f) or 1, mouse = Call(f.IsMouseEnabled, f) }
+    Nd._saved[f] = rec
+  end
+  rec.alphaBack = nil
+  pcall(f.SetAlpha, f, 0)
+  if f.EnableMouse and not InCombat() then pcall(f.EnableMouse, f, false) end
+end
+local function BridgeRestore(f)
+  local rec = Nd._saved and Nd._saved[f]
+  if not rec then return end
+  if f.SetAlpha and not rec.alphaBack then pcall(f.SetAlpha, f, rec.alpha or 1) rec.alphaBack = true end
+  if InCombat() then return end                  -- la souris sera remise au prochain passage hors combat
+  if f.EnableMouse and rec.mouse ~= nil then pcall(f.EnableMouse, f, rec.mouse) end
+  Nd._saved[f] = nil
+end
+local function BridgeRestoreOthers(keep)
+  if not Nd._saved then return end
+  for f in pairs(Nd._saved) do
+    if f ~= keep then BridgeRestore(f) end
   end
 end
 local function EzHost(on)
@@ -152,20 +195,38 @@ local function EzHost(on)
     pcall(api.SetArrowHost, on and "Dropamine" or nil)
   end
 end
--- Lecture (au plus 10 fois par seconde) ; renvoie l'état EZpex, ou nil. À appeler souvent, sans risque.
+local function EzRead()
+  local api = EzApi()
+  if api then return EzFromApi(api) end
+  if not (EzLoaded() or type(rawget(_G, "EZpexAPI")) == "table") then return nil end
+  return EzFromFrame()
+end
+-- Lecture (au plus 10 fois par seconde) ; renvoie l'état du guidage affiché dans la goutte, ou nil. À appeler souvent.
+-- Priorité : la source qui guide déjà dans la goutte reste (pas de bascule en route) ; sinon EZpex, puis Zygor.
 function Nd.EzPoll(force)
   local t = Now()
   if not force and Nd._ezAt and t - Nd._ezAt >= 0 and t - Nd._ezAt < Nd.EZ_POLL then return Nd._ez end
   Nd._ezAt = t
   local st, f
   if Nd.EzUsable() then
-    local api = EzApi()
-    if api then st = EzFromApi(api) else st, f = EzFromFrame() end
-    if st and st.rel then st.color, st.side = Nd.ColorFor(st.rel) end
+    local ez, ezf = EzRead()
+    local zg, zgf = ZgFromGame()
+    if ez and ez.rel then ez.color, ez.side = Nd.ColorFor(ez.rel) end
+    if zg and zg.rel then zg.color, zg.side = Nd.ColorFor(zg.rel) end
+    if Nd._src == "zygor" and zg then st, f = zg, zgf
+    elseif Nd._src == "ezpex" and ez then st, f = ez, ezf
+    elseif ez then st, f = ez, ezf
+    elseif zg then st, f = zg, zgf end
+    Nd._src = st and (st.via == "zygor" and "zygor" or "ezpex") or nil
   else
-    f = rawget(_G, "EZpexArrowFrame")
+    Nd._src = nil
   end
-  if st and st.via == "frame" then EzBridgeHide(f, true) else EzBridgeHide(f, false) end
+  if st and (st.via == "frame" or st.via == "zygor") then
+    BridgeHide(f)
+    BridgeRestoreOthers(f)
+  else
+    BridgeRestoreOthers(nil)
+  end
   EzHost(st ~= nil and st.via == "api")
   Nd._ez = st
   -- Le guidage apparaît ou disparaît : on repeint la goutte tout de suite (le pilote visuel peut déjà dormir,
@@ -188,7 +249,8 @@ end
 function Nd.EzRelease()
   Nd._ez = nil
   Nd._ezSeen = false
-  EzBridgeHide(nil, false)
+  Nd._src = nil
+  BridgeRestoreOthers(nil)
   EzHost(false)
 end
 -- Surveille l'apparition et la fin du guidage pour réveiller la goutte (le pilote visuel peut dormir)
@@ -463,7 +525,7 @@ function Nd.FillTip(tt)
   local st = Nd.State()
   if not (tt and st) then return false end
   if st.ez then
-    pcall(tt.SetText, tt, Tr["Guidage : EZpex"], 1, 0.82, 0)
+    pcall(tt.SetText, tt, st.source == "Zygor" and Tr["Guidage : Zygor"] or Tr["Guidage : EZpex"], 1, 0.82, 0)
     if st.label and st.label ~= "" then pcall(tt.AddLine, tt, tostring(st.label), 1, 1, 1, true) end
     if st.text and st.text ~= "" then pcall(tt.AddLine, tt, tostring(st.text), 0.9, 0.9, 0.9, true) end
     if st.detail and st.detail ~= "" then pcall(tt.AddLine, tt, tostring(st.detail), 0.8, 0.8, 0.8, true) end
