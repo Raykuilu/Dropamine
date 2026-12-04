@@ -54,7 +54,7 @@ local function OpenProgress(tab) if ns.ProgressUI and ns.ProgressUI.Open then pc
 -- 3.13.0 : 8 pages (Gains, Montée de niveau et Paliers réunis dans « Récompenses »), une icône du jeu par page
 local ICONS = "Interface\\Icons\\"
 local ARROW_STEP = { title = "Flèche de guidage", icon = ICONS .. "INV_Misc_Map_01", arrows = true,
-  text = "La goutte devient une flèche vers ton objectif, avec la distance dessus. Elle suit le guidage d'EZpex, de Zygor, de Polestar ou de RestedXP s'ils sont chargés (leur flèche s'efface alors), sinon le point posé depuis SkillUp (Alt+clic). Choisis son look :",
+  text = "La goutte devient une flèche vers ton objectif, avec la distance dessus. Elle suit le guidage d'EZpex, de Zygor, de Polestar, de RestedXP ou de Lodestar s'ils sont chargés (leur flèche s'efface alors), sinon le point posé depuis SkillUp (Alt+clic). Choisis son look :",
   checks = { { "needle", true, "Flèche de guidage dans la goutte" } } }
 S.STEPS = {
   { title = "Bienvenue dans Dropamine", icon = "logo",

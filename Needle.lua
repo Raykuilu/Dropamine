@@ -22,7 +22,7 @@ local function Now() return Call(_G.GetTime) or 0 end
 
 -- Réglages (Affichage > Flèche de guidage ; 3.17.0 : plus dans le groupe SkillUp, c'est un réglage d'affichage)
 Nd.OPTION = { type = "check", key = "needle", label = "Flèche de guidage dans la goutte", default = true, cmd = "Réglage de ce panneau",
-  help = "La goutte devient une flèche vers ton objectif : le guidage d'EZpex, de Zygor, de Polestar ou de RestedXP s'ils sont chargés (leur propre flèche est alors rendue transparente), sinon le point posé depuis SkillUp (Alt+clic). Rien ne change avec TomTom ou Shortest Path." }
+  help = "La goutte devient une flèche vers ton objectif : le guidage d'EZpex, de Zygor, de Polestar, de RestedXP ou de Lodestar s'ils sont chargés (leur propre flèche est alors rendue transparente), sinon le point posé depuis SkillUp (Alt+clic). Rien ne change avec TomTom ou Shortest Path." }
 Nd.GROUP_TITLE = "Flèche de guidage"
 local O = ns.Options
 if O then
@@ -192,6 +192,25 @@ local function RxFromGame()
   st.text = string.format(Tr["%d m"], math.floor(dist + 0.5))
   return st, f
 end
+-- Lodestar (3.17.0) : son cadre LodestarArrow garde la rotation affichée de la flèche (cap moins orientation, relue à
+-- son rythme de 0,1 s), la distance et la légende. Il garde son affichage tant qu'il montre autre chose qu'une
+-- direction (icône de pierre ou de bateau, attente, voyage vers une autre zone, vol).
+local function LsFromGame()
+  local f = rawget(_G, "LodestarArrow")
+  if type(f) ~= "table" or not Call(f.IsVisible or f.IsShown, f) then return nil, f end
+  local tex = f.tex
+  if type(tex) ~= "table" or not Call(tex.IsShown, tex) then return nil, f end
+  if type(f.icon) == "table" and Call(f.icon.IsShown, f.icon) then return nil, f end
+  if type(f.wait) == "table" and Call(f.wait.IsShown, f.wait) then return nil, f end
+  local rot = Num(Call(tex.GetRotation, tex))
+  local facing = Num(Call(_G.GetPlayerFacing))
+  if not (rot and facing) then return nil, f end
+  local st = { ez = true, via = "lodestar", source = "Lodestar", cap = rot + facing, rel = Norm(rot) }
+  local d, l = type(f.dist) == "table" and f.dist, type(f.name) == "table" and f.name
+  st.text = d and Call(d.GetText, d) or nil
+  st.label = l and Call(l.GetText, l) or nil
+  return st, f
+end
 
 -- Rend un cadre de flèche transparent tant que la goutte affiche son guidage ; le remet sinon. Un enregistrement par
 -- cadre (EZpex, Zygor). Le cadre de Zygor est protégé : en combat on ne touche pas à la souris, on la remet après.
@@ -235,8 +254,8 @@ local function EzRead()
   if not (EzLoaded() or type(rawget(_G, "EZpexAPI")) == "table") then return nil end
   return EzFromFrame()
 end
-Nd.SOURCES = { "ezpex", "zygor", "polestar", "rxp" }     -- ordre de priorité
-Nd.READERS = { ezpex = EzRead, zygor = ZgFromGame, polestar = PsFromGame, rxp = RxFromGame }
+Nd.SOURCES = { "ezpex", "zygor", "polestar", "rxp", "lodestar" }     -- ordre de priorité
+Nd.READERS = { ezpex = EzRead, zygor = ZgFromGame, polestar = PsFromGame, rxp = RxFromGame, lodestar = LsFromGame }
 -- Lecture (au plus 10 fois par seconde) ; renvoie l'état du guidage affiché dans la goutte, ou nil. À appeler souvent.
 -- Priorité : la source qui guide déjà dans la goutte reste (pas de bascule en route) ; sinon EZpex, puis Zygor.
 function Nd.EzPoll(force)
@@ -443,7 +462,7 @@ end
 -- Texte de distance posé sur la flèche (« 11 m »)
 function Nd.DistText(st)
   if not st then return "" end
-  if (st.via == "frame" or st.via == "polestar") and st.text and st.text ~= "" then return tostring(st.text) end
+  if (st.via == "frame" or st.via == "polestar" or st.via == "lodestar") and st.text and st.text ~= "" then return tostring(st.text) end
   if st.dist then return string.format(Tr["%d m"], math.floor(st.dist + 0.5)) end
   return st.text and tostring(st.text) or ""
 end
@@ -572,7 +591,8 @@ function Nd.FillTip(tt)
     local title = Tr["Guidage : EZpex"]
     if st.source == "Zygor" then title = Tr["Guidage : Zygor"]
     elseif st.source == "Polestar" then title = Tr["Guidage : Polestar"]
-    elseif st.source == "RestedXP" then title = Tr["Guidage : RestedXP"] end
+    elseif st.source == "RestedXP" then title = Tr["Guidage : RestedXP"]
+    elseif st.source == "Lodestar" then title = Tr["Guidage : Lodestar"] end
     pcall(tt.SetText, tt, title, 1, 0.82, 0)
     if st.label and st.label ~= "" then pcall(tt.AddLine, tt, tostring(st.label), 1, 1, 1, true) end
     if st.text and st.text ~= "" then pcall(tt.AddLine, tt, tostring(st.text), 0.9, 0.9, 0.9, true) end

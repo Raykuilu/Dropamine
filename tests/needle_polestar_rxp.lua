@@ -97,7 +97,7 @@ check(Nd.State() ~= nil and Nd._src == "rxp", "RXP seul guide")
 -- Priorité : EZpex avant Zygor avant Polestar avant RXP
 local order = {}
 for i, id in ipairs(Nd.SOURCES) do order[i] = id end
-check(table.concat(order, ",") == "ezpex,zygor,polestar,rxp", "ordre des sources")
+check(table.concat(order, ",") == "ezpex,zygor,polestar,rxp,lodestar", "ordre des sources")
 
 -- option décochée, TomTom
 ui.needle = false later()

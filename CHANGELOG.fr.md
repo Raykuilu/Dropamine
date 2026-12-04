@@ -21,10 +21,10 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 
 ### Nouveau
 
-- **La goutte indique maintenant le chemin.** Avec EZpex, Zygor, Polestar ou RestedXP chargé, elle suit leur guidage (prochaine étape de quête, ou point posé sur la carte) ; sans eux, elle pointe vers le point posé depuis SkillUp (Alt+clic). La flèche fait la taille d'une case, avec la distance écrite dessus, et passe au vert devant, au jaune sur le côté et au rouge derrière. Elle suit vos virages sans à-coups.
+- **La goutte indique maintenant le chemin.** Avec EZpex, Zygor, Polestar, RestedXP ou Lodestar chargé, elle suit leur guidage (prochaine étape de quête, ou point posé sur la carte) ; sans eux, elle pointe vers le point posé depuis SkillUp (Alt+clic). La flèche fait la taille d'une case, avec la distance écrite dessus, et passe au vert devant, au jaune sur le côté et au rouge derrière. Elle suit vos virages sans à-coups.
 - **Trois looks au choix.** Chevrons (par défaut), tuile dorée ou flèche à biseau, dans Options > Affichage > Flèche de guidage.
 - **La visite de démarrage présente la flèche.** Les nouveaux joueurs ont une étape « Flèche de guidage » avec les trois looks ; ceux qui ont déjà fait la visite ne voient que cette étape, une seule fois (Passer ou Valider). `/drop setup news` la remontre.
-- **La flèche d'EZpex s'efface, puis revient.** Tant que la goutte vous guide, la flèche de cet addon est rendue transparente pour n'en voir qu'une. Décochez l'option, ou la flèche dans cet addon, et tout redevient normal aussitôt. Si les deux guident en même temps, celui déjà affiché dans la goutte reste, sinon l'ordre est EZpex, Zygor, Polestar, RestedXP. Sans eux, ou avec TomTom ou Shortest Path, rien ne change.
+- **La flèche d'EZpex s'efface, puis revient.** Tant que la goutte vous guide, la flèche de cet addon est rendue transparente pour n'en voir qu'une. Décochez l'option, ou la flèche dans cet addon, et tout redevient normal aussitôt. Si les deux guident en même temps, celui déjà affiché dans la goutte reste, sinon l'ordre est EZpex, Zygor, Polestar, RestedXP, Lodestar. Sans eux, ou avec TomTom ou Shortest Path, rien ne change.
 
 ### Changé
 
