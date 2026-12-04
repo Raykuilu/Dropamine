@@ -1669,7 +1669,7 @@ function S.ApplyTotal(t)
     return
   end
   -- 3.10.0 : aiguille GPS (Needle.lua) ; cachée dès qu'on quitte cet état
-  if act ~= "waypoint" and t._needle and ns.Needle then ns.Needle.Hide(t) end
+  if act ~= "waypoint" and (t._needle or t._needleTile) and ns.Needle then ns.Needle.Hide(t) end
   if act == "waypoint" then
     S.ApplySlotZ(t, false)
     HideSymbol(t)

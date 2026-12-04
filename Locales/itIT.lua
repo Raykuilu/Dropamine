@@ -2237,4 +2237,10 @@ T["Divers"] = "Altro"
 T["Flèche EZpex dans la goutte"] = "Freccia di EZpex nella goccia"
 T["Si EZpex est chargé : la goutte devient la flèche de guidage d'EZpex (sa propre flèche est rendue transparente). Sans EZpex, ou avec TomTom / Shortest Path, rien ne change."] = "Se EZpex è caricato, la goccia diventa la freccia di guida di EZpex (la sua freccia diventa trasparente). Senza EZpex, o con TomTom / Shortest Path, non cambia nulla."
 T["Guidage : EZpex"] = "Guida: EZpex"
+-- 3.17.0 : thème de la flèche
+T["Thème de la flèche"] = "Tema della freccia"
+T["Apparence de la flèche de guidage (EZpex ou point SkillUp). Goutte : l'aiguille dans l'icône. Les autres : une flèche de la taille d'une case, avec la distance dessus."] = "Aspetto della freccia di guida (EZpex o punto SkillUp). Goccia: l'ago nell'icona. Gli altri: una freccia grande come una casella, con la distanza sopra."
+T["Goutte"] = "Goccia"
+T["Tuile (cadre doré)"] = "Casella (cornice dorata)"
+T["%d m"] = "%d m"
 end)

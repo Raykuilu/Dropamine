@@ -281,11 +281,133 @@ function Nd.CheckArrival(st)
   return true
 end
 
--- Dessin dans la goutte -------------------------------------------------------------
+-- Thèmes de la flèche (3.17.0) ---------------------------------------------------------
+-- « goutte » : la goutte actuelle (aiguille dans l'icône). Les autres dessinent une flèche de la taille d'une tuile
+-- du panneau, avec la distance écrite dessus comme les compteurs. frame = cadre de tuile avec bordure de la couleur
+-- de l'état ; tint = la texture est neutre (blanche) et prend la couleur de l'état.
+Nd.THEME_DEFAULT = "goutte"
+Nd.THEMES = {
+  goutte = { label = "Goutte" },
+  tuile  = { label = "Tuile (cadre doré)", tile = true, frame = true, tint = false, tex = Nd.TEXTURE },
+}
+Nd.THEME_ORDER = { "goutte", "tuile" }
+function Nd.Theme()
+  local v = ns.db and ns.db.ui and ns.db.ui.arrowTheme
+  if type(v) == "string" and Nd.THEMES[v] then return v end
+  return Nd.THEME_DEFAULT
+end
+do
+  local choices = {}
+  for _, id in ipairs(Nd.THEME_ORDER) do choices[#choices + 1] = { id, Nd.THEMES[id].label } end
+  Nd.OPTION_THEME = { type = "radio", key = "arrowTheme", label = "Thème de la flèche", default = Nd.THEME_DEFAULT, cmd = "Réglage de ce panneau",
+    choices = choices,
+    help = "Apparence de la flèche de guidage (EZpex ou point SkillUp). Goutte : l'aiguille dans l'icône. Les autres : une flèche de la taille d'une case, avec la distance dessus.",
+    set = function(v)
+      if ns.SetOpt then ns.SetOpt("arrowTheme", v) end
+      local S = ns.Slot
+      if S and S.ApplyTotal then pcall(S.ApplyTotal) end
+    end }
+  if O then
+    O.EXTRA[#O.EXTRA + 1] = Nd.OPTION_THEME
+    O.EXTRA_HOME.arrowTheme = "prof"
+    if O.GROUPS and O.GROUPS.grpSkillUp then
+      local items = O.GROUPS.grpSkillUp.items
+      items[#items + 1] = { "arrowTheme", "Thème de la flèche" }
+    end
+  end
+end
+
+-- Texte de distance posé sur la flèche (« 11 m »)
+function Nd.DistText(st)
+  if not st then return "" end
+  if st.via == "frame" and st.text and st.text ~= "" then return tostring(st.text) end
+  if st.dist then return string.format(Tr["%d m"], math.floor(st.dist + 0.5)) end
+  return st.text and tostring(st.text) or ""
+end
+
 function Nd.Hide(t)
   local tex = t and t._needle
   if tex and tex.Hide then tex:Hide() end
+  local tile = t and t._needleTile
+  if tile and tile.f and tile.f.Hide then tile.f:Hide() end
 end
+
+local function TileSize()
+  local I = ns.Icons
+  local v = I and I.TILE
+  v = (ns.N and ns.N(v)) or tonumber(v) or 40
+  return math.max(24, v)
+end
+local function BuildTile(t)
+  local parent = t.iconSlot or t
+  if type(parent.GetFrameLevel) ~= "function" or not _G.CreateFrame then return nil end
+  local okF, f = pcall(_G.CreateFrame, "Frame", nil, parent)
+  if not (okF and f) then return nil end
+  if f.EnableMouse then pcall(f.EnableMouse, f, false) end
+  if f.SetFrameLevel then pcall(f.SetFrameLevel, f, (Call(parent.GetFrameLevel, parent) or 1) + 6) end
+  local tile = { f = f, edges = {} }
+  tile.bg = f:CreateTexture(nil, "BACKGROUND")
+  if tile.bg.SetColorTexture then tile.bg:SetColorTexture(0.05, 0.04, 0.03, 0.92) end
+  if tile.bg.SetAllPoints then tile.bg:SetAllPoints(f) end
+  for i = 1, 4 do
+    local e = f:CreateTexture(nil, "BORDER")
+    if e.SetColorTexture then e:SetColorTexture(1, 1, 1, 1) end
+    tile.edges[i] = e
+  end
+  tile.arrow = f:CreateTexture(nil, "ARTWORK")
+  tile.text = f:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+  if tile.text.SetTextColor then tile.text:SetTextColor(1, 1, 1) end
+  if tile.text.SetShadowColor then tile.text:SetShadowColor(0, 0, 0, 1) end
+  if tile.text.SetShadowOffset then tile.text:SetShadowOffset(1, -1) end
+  return tile
+end
+local function PlaceEdges(tile, size, thick)
+  local e = tile.edges
+  local function pt(tx, ...) tx:ClearAllPoints() tx:SetPoint(...) end
+  pt(e[1], "TOPLEFT", tile.f, "TOPLEFT", 0, 0) e[1]:SetPoint("TOPRIGHT", tile.f, "TOPRIGHT", 0, 0) e[1]:SetHeight(thick)
+  pt(e[2], "BOTTOMLEFT", tile.f, "BOTTOMLEFT", 0, 0) e[2]:SetPoint("BOTTOMRIGHT", tile.f, "BOTTOMRIGHT", 0, 0) e[2]:SetHeight(thick)
+  pt(e[3], "TOPLEFT", tile.f, "TOPLEFT", 0, 0) e[3]:SetPoint("BOTTOMLEFT", tile.f, "BOTTOMLEFT", 0, 0) e[3]:SetWidth(thick)
+  pt(e[4], "TOPRIGHT", tile.f, "TOPRIGHT", 0, 0) e[4]:SetPoint("BOTTOMRIGHT", tile.f, "BOTTOMRIGHT", 0, 0) e[4]:SetWidth(thick)
+end
+-- Flèche de la taille d'une tuile (thèmes à cadre ou à texture seule)
+function Nd.ApplyTile(t, st, def)
+  local tile = t._needleTile
+  if not tile then
+    tile = BuildTile(t)
+    if not tile then return nil end
+    t._needleTile = tile
+  end
+  local parent = t.iconSlot or t
+  if tile.f.GetParent and tile.f:GetParent() ~= parent and tile.f.SetParent then pcall(tile.f.SetParent, tile.f, parent) end
+  local size = TileSize()
+  tile.f:ClearAllPoints()
+  tile.f:SetSize(size, size)
+  tile.f:SetPoint("CENTER", t.icon or parent, "CENTER", 0, 0)
+  local c = st.color or Nd.COLORS.ahead
+  -- cadre : fond sombre et bordure de la couleur de l'état ; sans cadre : rien d'autre que la flèche
+  tile.bg:SetShown(def.frame and true or false)
+  PlaceEdges(tile, size, 2)
+  for i = 1, 4 do
+    local e = tile.edges[i]
+    e:SetShown(def.frame and true or false)
+    if e.SetColorTexture then e:SetColorTexture(c[1], c[2], c[3], 1) end
+  end
+  local side = math.floor(size * (def.frame and 0.62 or 0.9) + 0.5)
+  tile.arrow:ClearAllPoints()
+  tile.arrow:SetSize(side, side)
+  tile.arrow:SetPoint("CENTER", tile.f, "CENTER", 0, def.frame and 2 or 0)
+  tile.arrow:SetTexture(def.tex)
+  if tile.arrow.SetRotation then pcall(tile.arrow.SetRotation, tile.arrow, st.rel) end
+  if def.tint then tile.arrow:SetVertexColor(c[1], c[2], c[3], 1) else tile.arrow:SetVertexColor(1, 1, 1, 1) end
+  tile.text:ClearAllPoints()
+  tile.text:SetPoint("BOTTOMRIGHT", tile.f, "BOTTOMRIGHT", -3, 3)
+  tile.text:SetText(Nd.DistText(st))
+  tile.f:Show()
+  if t._needle and t._needle.Hide then t._needle:Hide() end
+  if t.icon and t.icon.Hide then t.icon:Hide() end
+  return tile
+end
+
 function Nd.Apply(t)
   local S = ns.Slot
   if not (t and S and S.PlaceIconClip) then return nil end
@@ -293,6 +415,10 @@ function Nd.Apply(t)
   if not st or st.other then Nd.Hide(t) return nil end
   if st.ez and not st.rel then Nd.Hide(t) return nil end      -- EZpex : arrivé ou orientation cachée
   if Nd.CheckArrival(st) then Nd.Hide(t) return nil end
+  local def = Nd.THEMES[Nd.Theme()]
+  if def and def.tile then return Nd.ApplyTile(t, st, def) end
+  local tile = t._needleTile
+  if tile and tile.f and tile.f.Hide then tile.f:Hide() end
   local clip, content, w, h = S.PlaceIconClip(t)
   local parent = content or clip
   if not parent or type(parent.CreateTexture) ~= "function" then return nil end

@@ -2236,4 +2236,10 @@ T["Divers"] = "Прочее"
 T["Flèche EZpex dans la goutte"] = "Стрелка EZpex в капле"
 T["Si EZpex est chargé : la goutte devient la flèche de guidage d'EZpex (sa propre flèche est rendue transparente). Sans EZpex, ou avec TomTom / Shortest Path, rien ne change."] = "Если EZpex загружен, капля становится стрелкой навигации EZpex (его собственная стрелка становится прозрачной). Без EZpex или с TomTom / Shortest Path ничего не меняется."
 T["Guidage : EZpex"] = "Навигация: EZpex"
+-- 3.17.0 : thème de la flèche
+T["Thème de la flèche"] = "Тема стрелки"
+T["Apparence de la flèche de guidage (EZpex ou point SkillUp). Goutte : l'aiguille dans l'icône. Les autres : une flèche de la taille d'une case, avec la distance dessus."] = "Вид стрелки навигации (EZpex или точка SkillUp). Капля: стрелка внутри значка. Остальные: стрелка размером с плитку, с расстоянием на ней."
+T["Goutte"] = "Капля"
+T["Tuile (cadre doré)"] = "Плитка (золотая рамка)"
+T["%d m"] = "%d м"
 end)
