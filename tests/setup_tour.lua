@@ -42,7 +42,7 @@ _G.GetTime = function() return 100 end
 _G.time = os.time
 _G.date = os.date
 
--- 3.13.0 : visite (Setup) : cadre du jeu, 8 pages, aperçus de thème, Récompenses (5 cases, 3 essais), récap final
+-- 3.13.0 : visite (Setup) : cadre du jeu, 9 pages, aperçus de thème, Récompenses (5 cases, 3 essais), récap final
 local theme = "dropamine"
 local ui = { dropsEnabled = false, levelUpSound = true, sounds = true }
 _G.BackdropTemplateMixin = {}
@@ -63,12 +63,12 @@ assert(loadfile("DebugWindow.lua"))("Dropamine", ns)
 assert(loadfile("ProgressUI.lua"))("Dropamine", ns)
 assert(loadfile("Setup.lua"))("Dropamine", ns)
 local S = ns.Setup
-assert(#S.STEPS == 8, "8 pages : " .. #S.STEPS)
+assert(#S.STEPS == 9, "9 pages : " .. #S.STEPS)
 local ok, err = pcall(S.Open)
 assert(ok, "ouverture : " .. tostring(err))
 local f = _G.DropamineSetupFrame
 assert(f and f._tpl == "PortraitFrameTemplate", "cadre du jeu à portrait")
-assert(#f.dots == 8 and #f.themeCards == 3, "points et aperçus")
+assert(#f.dots == 9 and #f.themeCards == 3, "points et aperçus")
 for i = 1, #S.STEPS do
   local okS, e = pcall(S.Show, i) assert(okS, "page " .. i .. " : " .. tostring(e))
 end
@@ -107,4 +107,4 @@ assert(theme == "neutre", "clic sur l’aperçu Neutre : " .. theme)
 -- récap : thème, activé / coupé
 local recap = S.RecapText()
 assert(recap:find("Neutre", 1, true) and recap:find("Coupé :", 1, true) and recap:find("Notifications de gain", 1, true), "récap : " .. recap)
-print("OK : visite — cadre du jeu, 8 pages, Récompenses, aperçus de thème (vrai cadre + vraies cases), récap final")
+print("OK : visite — cadre du jeu, 9 pages, Récompenses, aperçus de thème (vrai cadre + vraies cases), récap final")

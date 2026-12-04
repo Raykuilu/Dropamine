@@ -2245,4 +2245,6 @@ T["La goutte devient une flèche vers ton objectif : le guidage d'EZpex, de Zygo
 T["Guidage : Zygor"] = "Навигация: Zygor"
 T["Guidage : Polestar"] = "Навигация: Polestar"
 T["Guidage : RestedXP"] = "Навигация: RestedXP"
+T["Nouveauté"] = "Новинка"
+T["La goutte devient une flèche vers ton objectif, avec la distance dessus. Elle suit le guidage d'EZpex, de Zygor, de Polestar ou de RestedXP s'ils sont chargés (leur flèche s'efface alors), sinon le point posé depuis SkillUp (Alt+clic). Choisis son look :"] = "Капля становится стрелкой к вашей цели, с расстоянием на ней. Она следует навигации EZpex, Zygor, Polestar или RestedXP, если они загружены (их стрелка исчезает), иначе точке из SkillUp (Alt+клик). Выберите вид:"
 end)

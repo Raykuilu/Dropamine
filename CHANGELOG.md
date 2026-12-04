@@ -21,6 +21,7 @@ Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 
 - **The drop now points the way.** With EZpex, Zygor, Polestar or RestedXP loaded, it follows their guidance (next quest step, or the point you set on the map); without them, it points at the waypoint set from SkillUp (Alt+click). The arrow is as big as a tile, with the distance written on it, and turns green ahead, yellow beside and red behind. It follows your turns smoothly.
 - **Three looks to choose from.** Chevrons (the default), gold tile or bevelled arrow, in Options > Display > Guidance arrow.
+- **The setup tour now covers the arrow.** New players get a "Guidance arrow" step with the three looks; players who already finished the tour see just that one step, once (Skip or Confirm). `/drop setup news` shows it again.
 - **EZpex's own arrow steps aside, then comes back.** While the drop guides you, the arrow of that addon is made transparent so you only see one. Untick the option, or untick the arrow in that addon, and everything goes back to normal at once. If both guide at the same time, the one already shown in the drop stays, otherwise the order is EZpex, Zygor, Polestar, RestedXP. Without them, or with TomTom or Shortest Path, nothing changes.
 
 ### Changed

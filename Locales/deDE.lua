@@ -2246,4 +2246,6 @@ T["La goutte devient une flèche vers ton objectif : le guidage d'EZpex, de Zygo
 T["Guidage : Zygor"] = "Führung: Zygor"
 T["Guidage : Polestar"] = "Führung: Polestar"
 T["Guidage : RestedXP"] = "Führung: RestedXP"
+T["Nouveauté"] = "Neu"
+T["La goutte devient une flèche vers ton objectif, avec la distance dessus. Elle suit le guidage d'EZpex, de Zygor, de Polestar ou de RestedXP s'ils sont chargés (leur flèche s'efface alors), sinon le point posé depuis SkillUp (Alt+clic). Choisis son look :"] = "Der Tropfen wird zum Pfeil zu deinem Ziel, mit der Entfernung darauf. Er folgt der Führung von EZpex, Zygor, Polestar oder RestedXP, falls geladen (deren Pfeil verschwindet dann), sonst dem von SkillUp gesetzten Punkt (Alt+Klick). Wähle sein Aussehen:"
 end)

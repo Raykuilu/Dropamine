@@ -2246,4 +2246,6 @@ T["La goutte devient une flèche vers ton objectif : le guidage d'EZpex, de Zygo
 T["Guidage : Zygor"] = "Guía: Zygor"
 T["Guidage : Polestar"] = "Guía: Polestar"
 T["Guidage : RestedXP"] = "Guía: RestedXP"
+T["Nouveauté"] = "Novedad"
+T["La goutte devient une flèche vers ton objectif, avec la distance dessus. Elle suit le guidage d'EZpex, de Zygor, de Polestar ou de RestedXP s'ils sont chargés (leur flèche s'efface alors), sinon le point posé depuis SkillUp (Alt+clic). Choisis son look :"] = "La gota se convierte en una flecha hacia tu objetivo, con la distancia encima. Sigue la guía de EZpex, Zygor, Polestar o RestedXP si están cargados (su flecha se desvanece), si no el punto puesto desde SkillUp (Alt+clic). Elige su aspecto:"
 end)

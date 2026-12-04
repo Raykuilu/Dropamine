@@ -2282,3 +2282,5 @@ E["La goutte devient une flèche vers ton objectif : le guidage d'EZpex, de Zygo
 E["Guidage : Zygor"] = "Guidance: Zygor"
 E["Guidage : Polestar"] = "Guidance: Polestar"
 E["Guidage : RestedXP"] = "Guidance: RestedXP"
+E["Nouveauté"] = "What's new"
+E["La goutte devient une flèche vers ton objectif, avec la distance dessus. Elle suit le guidage d'EZpex, de Zygor, de Polestar ou de RestedXP s'ils sont chargés (leur flèche s'efface alors), sinon le point posé depuis SkillUp (Alt+clic). Choisis son look :"] = "The drop becomes an arrow to your goal, with the distance on it. It follows the guidance of EZpex, Zygor, Polestar or RestedXP if loaded (their own arrow then fades away), otherwise the waypoint set from SkillUp (Alt+click). Pick its look:"

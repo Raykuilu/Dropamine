@@ -53,6 +53,9 @@ local function OpenProgress(tab) if ns.ProgressUI and ns.ProgressUI.Open then pc
 -- Les pages : titre, icône, texte, cases (option, défaut actif ?, libellé), boutons
 -- 3.13.0 : 8 pages (Gains, Montée de niveau et Paliers réunis dans « Récompenses »), une icône du jeu par page
 local ICONS = "Interface\\Icons\\"
+local ARROW_STEP = { title = "Flèche de guidage", icon = ICONS .. "INV_Misc_Map_01", arrows = true,
+  text = "La goutte devient une flèche vers ton objectif, avec la distance dessus. Elle suit le guidage d'EZpex, de Zygor, de Polestar ou de RestedXP s'ils sont chargés (leur flèche s'efface alors), sinon le point posé depuis SkillUp (Alt+clic). Choisis son look :",
+  checks = { { "needle", true, "Flèche de guidage dans la goutte" } } }
 S.STEPS = {
   { title = "Bienvenue dans Dropamine", icon = "logo",
     text = "Dropamine rend ta progression visible : chaque compétence, chaque métier et ton niveau total, avec de petites récompenses à chaque pas. Cette visite dure une minute, tu peux tout essayer et couper ce qui ne te plaît pas." },
@@ -87,6 +90,8 @@ S.STEPS = {
   { title = "Alertes de butin", icon = ICONS .. "INV_Misc_Gem_Sapphire_02",
     text = "Un toast dans la couleur de l'objet quand tu reçois un objet rare, épique ou légendaire. Choisis les qualités dans les réglages (onglet Chasse), ou « Aucun » pour couper. Clic sur le toast : fiche de l'objet.",
     actions = { { "Tester l'alerte de butin", TestLoot }, { "Choisir les qualités", OpenLootSettings } } },
+  -- 3.17.0 : la flèche de guidage (aussi proposée seule aux joueurs qui ont déjà validé la visite, voir S.NEWS_VERSION)
+  ARROW_STEP,
   { title = "C'est prêt !", icon = ICONS .. "INV_Misc_Note_01", recap = true,
     -- 3.10.0 : les deux addons qui complètent Dropamine (facultatifs)
     text = "Tout se règle dans les Options. Commandes utiles : /drop (panneau), /drop progression, /drop chasse, /drop setup (rouvrir cette visite).\n\nPour aller plus loin (facultatif) : Dungeon Journal complète la Chasse et le collection log, SkillUp Forever ajoute son trajet de métier dans les cases. Bon jeu !",
@@ -163,8 +168,45 @@ local function ThemePreview(card, mode, x, y, w)
   return host, tiles
 end
 
+-- 3.17.0 : aperçus des trois flèches (vert devant, jaune sur le côté, rouge derrière), cliquables
+S.ARROW_ROT = { 0, 1.3, 2.9 }
+S.ARROW_SIDES = { "ahead", "side", "behind" }
+local function ArrowDef(id) local Nd = ns.Needle return Nd and Nd.THEMES and Nd.THEMES[id] end
+local function ArrowCurrent() local Nd = ns.Needle return Nd and Nd.Theme and Nd.Theme() or "chevrons" end
+local function PaintArrowCards(f)
+  if not (f and f.arrowCards) then return end
+  local cur, PU = ArrowCurrent(), ns.ProgressUI
+  for _, c in ipairs(f.arrowCards) do
+    local on = c.id == cur
+    if PU and PU.PaintCard then PU.PaintCard(c, on) end
+    c.name:SetTextColor(on and 1 or 0.85, on and 0.82 or 0.77, on and 0 or 0.54)
+    c.check:SetShown(on)
+  end
+end
+local function ArrowPreview(card, id, w)
+  local def, Nd = ArrowDef(id), ns.Needle
+  if not (def and Nd and Nd.TINT) then return end
+  local T, G = 32, 10
+  local x0 = math.floor((w - (3 * T + 2 * G)) / 2)
+  for k = 1, 3 do
+    local box = CreateFrame("Frame", nil, card)
+    box:SetSize(T, T)
+    box:SetPoint("TOPLEFT", card, "TOPLEFT", 8 + x0 + (k - 1) * (T + G), -30)
+    local c = Nd.TINT[S.ARROW_SIDES[k]]
+    for i, L in ipairs(def.layers) do
+      local tx = box:CreateTexture(nil, "ARTWORK", nil, i)
+      tx:SetAllPoints(box)
+      tx:SetTexture(L.tex)
+      if L.rot and tx.SetRotation then pcall(tx.SetRotation, tx, S.ARROW_ROT[k]) end
+      if L.tint and tx.SetVertexColor then tx:SetVertexColor(c[1], c[2], c[3], 1) end
+    end
+  end
+end
+
 local frame
 local step = 1
+-- étapes affichées : la visite complète, ou la nouveauté seule (S.mode == "news")
+local function Cur() return S.mode == "news" and S.NEWS_STEPS or S.STEPS end
 S.MAX_CHECKS, S.MAX_ACTIONS = 5, 3
 
 -- récap de la dernière page : ce qui est activé ou coupé, et le thème
@@ -188,12 +230,15 @@ local function Pos(o, x, y) o:ClearAllPoints() o:SetPoint("TOPLEFT", frame, "TOP
 
 function S.Show(i)
   if not frame then return end
-  local n = #S.STEPS
+  local cur = Cur()
+  local news = S.mode == "news"
+  local n = #cur
   step = math.max(1, math.min(n, i))
-  local st = S.STEPS[step]
+  local st = cur[step]
   local PU = ns.ProgressUI
   frame.title:SetText(Tr[st.title])
-  frame.count:SetText(string.format("%d / %d", step, n))
+  frame.count:SetText(news and Tr["Nouveauté"] or string.format("%d / %d", step, n))
+  if frame.native and type(frame.SetTitle) == "function" then pcall(frame.SetTitle, frame, "Dropamine · " .. (news and Tr["Nouveauté"] or Tr["Visite"])) end
   -- pas d'icône à côté du titre (la goutte du portrait suffit) : le titre est seul en tête de page
   frame.iconFrame:Hide()
   frame.title:ClearAllPoints()
@@ -215,6 +260,16 @@ function S.Show(i)
     for k, c in ipairs(frame.themeCards) do Pos(c, 18 + (k - 1) * (frame.cardW + 8), y + 16) end
     PaintThemeCards(frame)
     y = y + 16 + frame.cardH + 10
+  end
+  -- aperçus de flèche
+  local ar = st.arrows and true or false
+  frame.arrowLabel:SetShown(ar)
+  for _, c in ipairs(frame.arrowCards) do c:SetShown(ar) end
+  if ar then
+    Pos(frame.arrowLabel, 22, y)
+    for k, c in ipairs(frame.arrowCards) do Pos(c, 18 + (k - 1) * (frame.cardW + 8), y + 16) end
+    PaintArrowCards(frame)
+    y = y + 16 + frame.arrowH + 10
   end
   -- cases à cocher : sur deux colonnes au-delà de deux
   local nc = st.checks and #st.checks or 0
@@ -253,13 +308,14 @@ function S.Show(i)
   end
   -- points de progression : fait, en cours, à venir
   for k, d in ipairs(frame.dots) do
+    d:SetShown(k <= n and not news)
     if k == step then d.tex:SetVertexColor(1, 0.82, 0, 1) d:SetSize(12, 12)
     elseif k < step then d.tex:SetVertexColor(0.65, 0.49, 0.27, 1) d:SetSize(9, 9)
     else d.tex:SetVertexColor(0.35, 0.35, 0.35, 1) d:SetSize(9, 9) end
   end
   frame.prev:SetShown(step > 1)
-  frame.skip:SetShown(step < n)
-  local nt = step < n and Tr["Suivant ›"] or Tr["C'est parti !"]
+  frame.skip:SetShown(news or step < n)
+  local nt = step < n and Tr["Suivant ›"] or (news and Tr["Valider"] or Tr["C'est parti !"])
   if frame.nextBtn.SetText then frame.nextBtn:SetText(nt) elseif frame.nextBtn.fs then frame.nextBtn.fs:SetText(nt) end
   if PU and PU.PaintButton then PU.PaintButton(frame.nextBtn) PU.PaintButton(frame.prev) PU.PaintButton(frame.skip) end
 end
@@ -268,11 +324,17 @@ end
 -- s'ouvre une fois au prochain chargement, y compris pour les joueurs existants ; validée (« C'est parti ! »
 -- ou « Passer »), elle ne revient plus jusqu'à la prochaine version.
 S.TOUR_VERSION = 2
+-- 3.17.0 : nouveautés. Les joueurs qui ont déjà validé la visite ne la repassent pas : une visite rapide d'une seule
+-- étape (S.NEWS_STEPS) s'ouvre une fois, tant que leur ui.newsVersion est plus ancien. À relever à chaque nouveauté
+-- (et y ajouter l'étape). Validée ou passée, ou la visite complète faite, elle ne revient plus.
+S.NEWS_VERSION = 1
+S.NEWS_STEPS = { ARROW_STEP }
 function S.Close(done)
   if done then
     local ui = UIDB()
     ui.setupDone = true
     ui.tourVersion = S.TOUR_VERSION
+    ui.newsVersion = S.NEWS_VERSION
   end
   if frame then frame:Hide() end
 end
@@ -297,9 +359,10 @@ local function Shell(W, H)
   return f
 end
 
-function S.Open()
+function S.Open(mode)
   local PU = ns.ProgressUI
   if not (PU and PU.Card and PU.Button and _G.UIParent) then return end
+  S.mode = mode == "news" and "news" or "tour"
   if frame then frame:Show() S.Show(1) return end
   -- les registres de widgets n'existent qu'après la première ouverture de la fenêtre Progression
   PU.cards, PU.buttons, PU.texts, PU.pillGroups = PU.cards or {}, PU.buttons or {}, PU.texts or {}, PU.pillGroups or {}
@@ -394,6 +457,37 @@ function S.Open()
     c:Hide()
     f.themeCards[k] = c
   end
+  -- choix de la flèche : trois aperçus cliquables (3.17.0)
+  f.arrowLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  f.arrowLabel:SetText(Tr["Thème de la flèche"])
+  f.arrowH = 30 + 32 + 8
+  f.arrowCards = {}
+  local Nd = ns.Needle
+  for k, id in ipairs((Nd and Nd.THEME_ORDER) or {}) do
+    local def = ArrowDef(id)
+    if def then
+      local c = PU.Card(f, 0, 0, f.cardW, f.arrowH)
+      c.id = id
+      c.name = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+      c.name:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -9)
+      c.name:SetText(Tr[def.label])
+      c.check = c:CreateTexture(nil, "OVERLAY")
+      c.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+      c.check:SetSize(20, 20)
+      c.check:SetPoint("TOPRIGHT", c, "TOPRIGHT", -4, -4)
+      ArrowPreview(c, id, f.cardW - 16)
+      c:EnableMouse(true)
+      c:SetScript("OnMouseUp", function()
+        if ns.SetOpt then pcall(ns.SetOpt, "arrowTheme", id) end
+        local SL = ns.Slot
+        if SL and SL.ApplyTotal then pcall(SL.ApplyTotal) end
+        if ns.Options and ns.Options.Sync then pcall(ns.Options.Sync) end
+        PaintArrowCards(f)
+      end)
+      c:Hide()
+      f.arrowCards[#f.arrowCards + 1] = c
+    end
+  end
   -- boutons d'essai (3 maximum)
   f.actions = {}
   for k = 1, S.MAX_ACTIONS do
@@ -402,7 +496,7 @@ function S.Open()
   end
   -- navigation : Passer à gauche, points au centre, Précédent / Suivant à droite
   f.nextBtn = PU.Button(f, 110, 22, "", "share", function()
-    if step >= #S.STEPS then S.Close(true) else S.Show(step + 1) end
+    if step >= #Cur() then S.Close(true) else S.Show(step + 1) end
   end)
   f.nextBtn:ClearAllPoints() f.nextBtn:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -14, 12)
   f.prev = PU.Button(f, 96, 22, Tr["‹ Précédent"], "small", function() S.Show(step - 1) end)
@@ -431,25 +525,32 @@ ns.On("ADDON_LOADED", function(_, name)
   if ui.setupDone == nil and next(ui) ~= nil then ui.setupDone = true end   -- compte existant : pas la 1re visite…
   -- …mais une visite d'une version plus récente s'affiche une fois à tout le monde
   S.pending = ui.setupDone == nil or (tonumber(ui.tourVersion) or 1) < S.TOUR_VERSION
+  -- joueur qui a déjà validé la visite : seulement la nouveauté, une fois (un nouveau joueur a l'étape dans la visite)
+  S.pendingNews = not S.pending and (tonumber(ui.newsVersion) or 0) < S.NEWS_VERSION
 end)
 ns.On("PLAYER_ENTERING_WORLD", function()
-  if not S.pending then return end
-  S.pending = false
+  if not (S.pending or S.pendingNews) then return end
+  local mode = S.pending and "tour" or "news"
+  S.pending, S.pendingNews = false, false
   if _G.C_Timer and _G.C_Timer.After then
-    _G.C_Timer.After(6, function()
-      if ns.InCombat and ns.InCombat() then return end
-      -- nouvelle installation : thème Léger par défaut (les comptes existants gardent le leur)
-      local ui = UIDB()
-      if ui.theme == nil and ns.Theme and ns.Theme.Set then pcall(ns.Theme.Set, "leger") end
-      pcall(S.Open)
-    end)
+    local function try()
+      -- jamais en combat : on réessaie un peu plus tard
+      if ns.InCombat and ns.InCombat() then _G.C_Timer.After(10, try) return end
+      if mode == "tour" then
+        -- nouvelle installation : thème Léger par défaut (les comptes existants gardent le leur)
+        local ui = UIDB()
+        if ui.theme == nil and ns.Theme and ns.Theme.Set then pcall(ns.Theme.Set, "leger") end
+      end
+      pcall(S.Open, mode)
+    end
+    _G.C_Timer.After(6, try)
   end
 end)
 
 ns.SlashExt = ns.SlashExt or {}
-ns.SlashExt.setup = function() S.Open() end
+ns.SlashExt.setup = function(rest) S.Open((rest or ""):lower():find("^news") and "news" or "tour") end
 ns.HelpExt = ns.HelpExt or {}
-ns.HelpExt[#ns.HelpExt + 1] = "/drop setup : assistant de configuration et de test"
+ns.HelpExt[#ns.HelpExt + 1] = "/drop setup : assistant de configuration et de test (/drop setup news : la dernière nouveauté seule)"
 
 -- Page « À propos » (bouton « ? » de la fenêtre Progression, /drop about) --------------------
 -- Les adresses s'affichent dans des zones copiables (le jeu n'ouvre pas de lien). Une entrée
