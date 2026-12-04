@@ -22,7 +22,7 @@ local function Now() return Call(_G.GetTime) or 0 end
 
 -- Réglages (Affichage > Flèche de guidage ; 3.17.0 : plus dans le groupe SkillUp, c'est un réglage d'affichage)
 Nd.OPTION = { type = "check", key = "needle", label = "Flèche de guidage dans la goutte", default = true, cmd = "Réglage de ce panneau",
-  help = "La goutte devient une flèche vers ton objectif : le guidage d'EZpex ou de Zygor s'ils sont chargés (leur propre flèche est alors rendue transparente), sinon le point posé depuis SkillUp (Alt+clic). Rien ne change avec TomTom ou Shortest Path." }
+  help = "La goutte devient une flèche vers ton objectif : le guidage d'EZpex, de Zygor, de Polestar ou de RestedXP s'ils sont chargés (leur propre flèche est alors rendue transparente), sinon le point posé depuis SkillUp (Alt+clic). Rien ne change avec TomTom ou Shortest Path." }
 Nd.GROUP_TITLE = "Flèche de guidage"
 local O = ns.Options
 if O then
@@ -158,6 +158,40 @@ local function ZgFromGame()
   st.text = string.format(Tr["%d m"], math.floor(dist + 0.5))
   return st, f
 end
+-- Polestar (3.17.0) : pas d'API de cible, mais sa flèche expose Polestar.Nav.arrow (mode, rotation affichée = cap
+-- moins orientation). On ne prend la main qu'en mode « travel » (flèche pointée), sinon Polestar garde son affichage.
+local function PsFromGame()
+  local P = rawget(_G, "Polestar")
+  local A = type(P) == "table" and type(P.Nav) == "table" and P.Nav.arrow
+  if type(A) ~= "table" or type(A.GetMode) ~= "function" or type(A.GetAngle) ~= "function" then return nil end
+  local f = A.frame
+  if Call(A.GetMode) ~= "travel" then return nil, f end
+  local rot = Num(Call(A.GetAngle))
+  local facing = Num(Call(_G.GetPlayerFacing))
+  if not (rot and facing) then return nil, f end
+  local st = { ez = true, via = "polestar", source = "Polestar", cap = rot + facing, rel = Norm(rot) }
+  local d, l = type(A.distText) == "table" and A.distText, type(A.labelText) == "table" and A.labelText
+  st.text = d and Call(d.GetText, d) or nil
+  st.label = l and Call(l.GetText, l) or nil
+  return st, f
+end
+-- RestedXP (RXPGuides, 3.17.0) : son cadre RXPG_ARROW garde la cible (element) et la rotation affichée (orientation,
+-- cap moins orientation) ; sa distance est en mètres/yards. « ~ » = autre continent : RXP garde son affichage.
+local function RxFromGame()
+  local f = rawget(_G, "RXPG_ARROW")
+  if type(f) ~= "table" or not Call(f.IsVisible or f.IsShown, f) then return nil, f end
+  if f.wrongContinent or type(f.element) ~= "table" or f.alpha == 0 then return nil, f end
+  local rot, dist = Num(f.orientation), Num(f.distance)
+  local facing = Num(Call(_G.GetPlayerFacing))
+  if not (rot and dist and facing) then return nil, f end
+  local label = type(f.text) == "table" and Call(f.text.GetText, f.text) or nil
+  if type(label) == "string" then
+    label = label:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):match("^([^\n]*)\n") or nil
+  end
+  local st = { ez = true, via = "rxp", source = "RestedXP", dist = dist, label = label, cap = rot + facing, rel = Norm(rot) }
+  st.text = string.format(Tr["%d m"], math.floor(dist + 0.5))
+  return st, f
+end
 
 -- Rend un cadre de flèche transparent tant que la goutte affiche son guidage ; le remet sinon. Un enregistrement par
 -- cadre (EZpex, Zygor). Le cadre de Zygor est protégé : en combat on ne touche pas à la souris, on la remet après.
@@ -201,6 +235,8 @@ local function EzRead()
   if not (EzLoaded() or type(rawget(_G, "EZpexAPI")) == "table") then return nil end
   return EzFromFrame()
 end
+Nd.SOURCES = { "ezpex", "zygor", "polestar", "rxp" }     -- ordre de priorité
+Nd.READERS = { ezpex = EzRead, zygor = ZgFromGame, polestar = PsFromGame, rxp = RxFromGame }
 -- Lecture (au plus 10 fois par seconde) ; renvoie l'état du guidage affiché dans la goutte, ou nil. À appeler souvent.
 -- Priorité : la source qui guide déjà dans la goutte reste (pas de bascule en route) ; sinon EZpex, puis Zygor.
 function Nd.EzPoll(force)
@@ -209,19 +245,27 @@ function Nd.EzPoll(force)
   Nd._ezAt = t
   local st, f
   if Nd.EzUsable() then
-    local ez, ezf = EzRead()
-    local zg, zgf = ZgFromGame()
-    if ez and ez.rel then ez.color, ez.side = Nd.ColorFor(ez.rel) end
-    if zg and zg.rel then zg.color, zg.side = Nd.ColorFor(zg.rel) end
-    if Nd._src == "zygor" and zg then st, f = zg, zgf
-    elseif Nd._src == "ezpex" and ez then st, f = ez, ezf
-    elseif ez then st, f = ez, ezf
-    elseif zg then st, f = zg, zgf end
-    Nd._src = st and (st.via == "zygor" and "zygor" or "ezpex") or nil
+    local found = {}
+    for _, id in ipairs(Nd.SOURCES) do
+      local s, sf = Nd.READERS[id]()
+      if s then
+        if s.rel then s.color, s.side = Nd.ColorFor(s.rel) end
+        s.id = id
+        found[id] = { s, sf }
+      end
+    end
+    local keep = Nd._src and found[Nd._src]
+    if keep then st, f = keep[1], keep[2]
+    else
+      for _, id in ipairs(Nd.SOURCES) do
+        if found[id] then st, f = found[id][1], found[id][2] break end
+      end
+    end
+    Nd._src = st and st.id or nil
   else
     Nd._src = nil
   end
-  if st and (st.via == "frame" or st.via == "zygor") then
+  if st and st.via ~= "api" then
     BridgeHide(f)
     BridgeRestoreOthers(f)
   else
@@ -399,7 +443,7 @@ end
 -- Texte de distance posé sur la flèche (« 11 m »)
 function Nd.DistText(st)
   if not st then return "" end
-  if st.via == "frame" and st.text and st.text ~= "" then return tostring(st.text) end
+  if (st.via == "frame" or st.via == "polestar") and st.text and st.text ~= "" then return tostring(st.text) end
   if st.dist then return string.format(Tr["%d m"], math.floor(st.dist + 0.5)) end
   return st.text and tostring(st.text) or ""
 end
@@ -525,7 +569,11 @@ function Nd.FillTip(tt)
   local st = Nd.State()
   if not (tt and st) then return false end
   if st.ez then
-    pcall(tt.SetText, tt, st.source == "Zygor" and Tr["Guidage : Zygor"] or Tr["Guidage : EZpex"], 1, 0.82, 0)
+    local title = Tr["Guidage : EZpex"]
+    if st.source == "Zygor" then title = Tr["Guidage : Zygor"]
+    elseif st.source == "Polestar" then title = Tr["Guidage : Polestar"]
+    elseif st.source == "RestedXP" then title = Tr["Guidage : RestedXP"] end
+    pcall(tt.SetText, tt, title, 1, 0.82, 0)
     if st.label and st.label ~= "" then pcall(tt.AddLine, tt, tostring(st.label), 1, 1, 1, true) end
     if st.text and st.text ~= "" then pcall(tt.AddLine, tt, tostring(st.text), 0.9, 0.9, 0.9, true) end
     if st.detail and st.detail ~= "" then pcall(tt.AddLine, tt, tostring(st.detail), 0.8, 0.8, 0.8, true) end

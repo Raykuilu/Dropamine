@@ -23,6 +23,7 @@ run "$LUA" tests/hardcore.lua
 run "$LUA" tests/skillup_bridge.lua
 run "$LUA" tests/needle_ez.lua
 run "$LUA" tests/needle_zygor.lua
+run "$LUA" tests/needle_polestar_rxp.lua
 run "$LUA" tests/needle_theme.lua
 run "$LUA" tests/recipe_toast.lua
 run "$LUA" tests/hunt_link_format.lua
