@@ -296,15 +296,17 @@ Nd.THEMES = {
     { tex = MEDIA .. "tuile-bord.tga", tint = true },
     { tex = MEDIA .. "tuile-fleche.tga", rot = true } } },
   biseau = { label = "Flèche à biseau", tile = true, layers = {
-    { tex = MEDIA .. "biseau-base.tga", rot = true },
-    { tex = MEDIA .. "biseau-teinte.tga", rot = true, tint = true } } },
+    { tex = MEDIA .. "biseau-teinte.tga", rot = true, tint = true },
+    { tex = MEDIA .. "biseau-base.tga", rot = true } } },
   fleche = { label = "Flèche goutte (tige)", tile = true, layers = {
-    { tex = MEDIA .. "goutte-base.tga", rot = true },
-    { tex = MEDIA .. "goutte-teinte.tga", rot = true, tint = true } } },
+    { tex = MEDIA .. "goutte-teinte.tga", rot = true, tint = true },
+    { tex = MEDIA .. "goutte-base.tga", rot = true } } },
   chevrons = { label = "Chevrons", tile = true, layers = {
     { tex = MEDIA .. "chevrons-base.tga", rot = true },
     { tex = MEDIA .. "chevrons-teinte.tga", rot = true, tint = true } } },
 }
+-- Couleurs d'état des couches teintées (fournies par le graphiste)
+Nd.TINT = { ahead = { 0.37, 0.83, 0.37 }, side = { 0.95, 0.79, 0.30 }, behind = { 0.90, 0.33, 0.29 } }
 Nd.THEME_ORDER = { "goutte", "tuile", "biseau", "fleche", "chevrons" }
 function Nd.Theme()
   local v = ns.db and ns.db.ui and ns.db.ui.arrowTheme
@@ -381,7 +383,7 @@ function Nd.ApplyTile(t, st, def)
   tile.f:ClearAllPoints()
   tile.f:SetSize(size, size)
   tile.f:SetPoint("CENTER", t.icon or parent, "CENTER", 0, 0)
-  local c = st.color or Nd.COLORS.ahead
+  local c = Nd.TINT[st.side or "ahead"] or Nd.TINT.ahead
   for i, L in ipairs(def.layers) do
     local tx = tile.layers[i]
     if not tx then

@@ -40,6 +40,7 @@ ns.Options = O
 assert(loadfile("Needle.lua"))("Dropamine", ns)
 local Nd = ns.Needle
 local fail = 0
+local function near(a, b) return math.abs(a - b) < 1e-6 end
 local function check(ok, what) if not ok then fail = fail + 1 print("ÉCHEC :", what) end end
 
 local function Tile()
@@ -72,17 +73,17 @@ local Ly = tile and tile.layers
 check(tile and tile.f.shown and tile.f.w == 40 and tile.f.h == 40, "tuile : 40 × 40, comme une case")
 check(Ly and #Ly == 3 and Ly[1].shown and Ly[2].shown and Ly[3].shown, "tuile : cadre, bordure, flèche affichés")
 check(Ly and Ly[1].vcol[1] == 1 and Ly[1].vcol[3] == 1 and Ly[3].vcol[1] == 1, "cadre et flèche : couleur d'origine")
-check(Ly and Ly[2].vcol[2] == 1 and Ly[2].vcol[1] < 0.5, "devant : bordure verte")
+check(Ly and near(Ly[2].vcol[1], 0.37) and near(Ly[2].vcol[2], 0.83) and near(Ly[2].vcol[3], 0.37), "devant : bordure vert 0.37 / 0.83 / 0.37")
 check(Ly and Ly[1].rot == 0 and Ly[2].rot == 0, "cadre et bordure ne tournent pas")
 check(tile and tile.text.txt == "11 m", "distance écrite sur la tuile")
 check(t._needle and not t._needle.shown and not t.icon.shown, "tuile : l'aiguille de la goutte et l'icône sont cachées")
 Nd._test = Ez(math.rad(70))
 tile = Nd.Apply(t)
-check(tile.layers[2].vcol[1] == 1 and tile.layers[2].vcol[2] > 0.8 and tile.layers[2].vcol[3] < 0.3, "sur le côté : bordure jaune")
+check(near(tile.layers[2].vcol[1], 0.95) and near(tile.layers[2].vcol[2], 0.79) and near(tile.layers[2].vcol[3], 0.30), "sur le côté : bordure jaune 0.95 / 0.79 / 0.30")
 check(math.abs(tile.layers[3].rot - math.rad(70)) < 1e-6, "la flèche tourne")
 Nd._test = Ez(math.pi)
 tile = Nd.Apply(t)
-check(tile.layers[2].vcol[1] == 1 and tile.layers[2].vcol[2] < 0.5, "derrière : bordure rouge")
+check(near(tile.layers[2].vcol[1], 0.90) and near(tile.layers[2].vcol[2], 0.33) and near(tile.layers[2].vcol[3], 0.29), "derrière : bordure rouge 0.90 / 0.33 / 0.29")
 
 -- thèmes sans cadre : base dorée + couche teinte par l'état, toutes deux tournées ; une couche de moins que la tuile : masquée
 for _, id in ipairs({ "biseau", "fleche", "chevrons" }) do
@@ -90,7 +91,14 @@ for _, id in ipairs({ "biseau", "fleche", "chevrons" }) do
   Nd._test = Ez(math.rad(70))
   tile = Nd.Apply(t)
   check(tile and #Nd.THEMES[id].layers == 2 and tile.layers[1].shown and tile.layers[2].shown and not tile.layers[3].shown, id .. " : deux couches, la troisième masquée")
-  check(tile.layers[1].vcol[1] == 1 and tile.layers[1].vcol[3] == 1 and tile.layers[2].vcol[1] == 1 and tile.layers[2].vcol[3] < 0.3, id .. " : base d'origine, teinte jaune")
+  local nt = 0
+  for i, L in ipairs(Nd.THEMES[id].layers) do
+    local v = tile.layers[i].vcol
+    if L.tint then nt = nt + 1 check(near(v[1], 0.95) and near(v[2], 0.79) and near(v[3], 0.30), id .. " : couche teinte jaune")
+    else check(v[1] == 1 and v[2] == 1 and v[3] == 1, id .. " : base sans teinte") end
+  end
+  check(nt == 1, id .. " : une couche teinte")
+  check(id == "chevrons" and not Nd.THEMES[id].layers[1].tint or id ~= "chevrons" and Nd.THEMES[id].layers[1].tint, id .. " : ordre des couches du graphiste")
   check(math.abs(tile.layers[1].rot - math.rad(70)) < 1e-6 and math.abs(tile.layers[2].rot - math.rad(70)) < 1e-6, id .. " : tout tourne")
   check(tile.text.txt == "11 m" and tile.f.w == 40, id .. " : distance dessus, taille d'une tuile")
 end
