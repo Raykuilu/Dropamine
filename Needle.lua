@@ -10,7 +10,6 @@ ns.Needle = Nd
 
 Nd.ARRIVE = 10                 -- mètres (yards)
 Nd.MAX_AGE = 30 * 60           -- garde-fou : 30 min
-Nd.TEXTURE = "Interface\\Minimap\\MinimapArrow"
 Nd.COLORS = { ahead = { 0.35, 1, 0.35 }, side = { 1, 0.85, 0.2 }, behind = { 1, 0.3, 0.25 } }
 
 local function Call(fn, ...)
@@ -284,15 +283,13 @@ function Nd.CheckArrival(st)
 end
 
 -- Thèmes de la flèche (3.17.0) ---------------------------------------------------------
--- « goutte » : la goutte actuelle (aiguille dans l'icône). Les autres dessinent une flèche de la taille d'une tuile
--- du panneau, avec la distance écrite dessus comme les compteurs. frame = cadre de tuile avec bordure de la couleur
--- de l'état ; tint = la texture est neutre (blanche) et prend la couleur de l'état.
-Nd.THEME_DEFAULT = "goutte"
+-- Trois thèmes, tous une flèche de la taille d'une tuile du panneau avec la distance écrite dessus comme les compteurs.
+-- Une ancienne valeur (goutte, fleche…) retirée des SavedVariables retombe sur le thème par défaut, sans erreur.
+Nd.THEME_DEFAULT = "chevrons"
 local MEDIA = "Interface\\AddOns\\Dropamine\\Media\\Arrow-"
 -- layers, de bas en haut : tex = texture (128 px, posée à la taille d'une tuile), rot = tourne avec le cap,
 -- tint = texture blanche qui prend la couleur de l'état (SetVertexColor).
 Nd.THEMES = {
-  goutte = { label = "Goutte", tile = true, layers = { { tex = Nd.TEXTURE, rot = true, tint = true } } },
   tuile = { label = "Tuile (cadre doré)", tile = true, layers = {
     { tex = MEDIA .. "tuile-cadre.tga" },
     { tex = MEDIA .. "tuile-bord.tga", tint = true },
@@ -300,19 +297,16 @@ Nd.THEMES = {
   biseau = { label = "Flèche à biseau", tile = true, layers = {
     { tex = MEDIA .. "biseau-teinte.tga", rot = true, tint = true },
     { tex = MEDIA .. "biseau-base.tga", rot = true } } },
-  fleche = { label = "Flèche goutte (tige)", tile = true, layers = {
-    { tex = MEDIA .. "goutte-teinte.tga", rot = true, tint = true },
-    { tex = MEDIA .. "goutte-base.tga", rot = true } } },
   chevrons = { label = "Chevrons", tile = true, layers = {
     { tex = MEDIA .. "chevrons-base.tga", rot = true },
     { tex = MEDIA .. "chevrons-teinte.tga", rot = true, tint = true } } },
 }
 -- Couleurs d'état des couches teintées (fournies par le graphiste)
 Nd.TINT = { ahead = { 0.37, 0.83, 0.37 }, side = { 0.95, 0.79, 0.30 }, behind = { 0.90, 0.33, 0.29 } }
-Nd.THEME_ORDER = { "goutte", "tuile", "biseau", "fleche", "chevrons" }
+Nd.THEME_ORDER = { "chevrons", "tuile", "biseau" }
 function Nd.Theme()
   local v = ns.db and ns.db.ui and ns.db.ui.arrowTheme
-  if type(v) == "string" and Nd.THEMES[v] then return v end
+  if type(v) == "string" and rawget(Nd.THEMES, v) then return v end
   return Nd.THEME_DEFAULT
 end
 do
@@ -320,7 +314,7 @@ do
   for _, id in ipairs(Nd.THEME_ORDER) do choices[#choices + 1] = { id, Nd.THEMES[id].label } end
   Nd.OPTION_THEME = { type = "radio", key = "arrowTheme", label = "Thème de la flèche", default = Nd.THEME_DEFAULT, cmd = "Réglage de ce panneau",
     choices = choices,
-    help = "Apparence de la flèche de guidage : une flèche de la taille d'une case, avec la distance dessus. Goutte : la flèche du jeu, teintée selon l'état.",
+    help = "Apparence de la flèche de guidage : une flèche de la taille d'une case, avec la distance dessus. Chevrons, Tuile (cadre doré) ou Flèche à biseau.",
     set = function(v)
       if ns.SetOpt then ns.SetOpt("arrowTheme", v) end
       local S = ns.Slot

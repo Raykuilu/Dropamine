@@ -22,7 +22,7 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 ### Nouveau
 
 - **La goutte peut devenir la flèche de guidage d'EZpex.** Avec EZpex chargé, sa flèche devient transparente et la goutte indique la direction à sa place, avec la distance et le titre de l'étape dans l'infobulle. Se coupe avec « Flèche de guidage dans la goutte » dans Options > Affichage > Flèche de guidage. Sans EZpex, ou avec TomTom ou Shortest Path, rien ne change. EZpex passe avant le point posé depuis SkillUp.
-- **Vous choisissez l'apparence de la flèche de guidage.** La nouvelle liste « Thème de la flèche » (Options > Affichage > Flèche de guidage) propose cinq looks (goutte, tuile dorée, flèche à biseau, flèche goutte, chevrons). La flèche fait la taille d'une case, avec la distance écrite dessus, et se colore selon l'état : vert devant, jaune sur le côté, rouge derrière.
+- **Vous choisissez l'apparence de la flèche de guidage.** La nouvelle liste « Thème de la flèche » (Options > Affichage > Flèche de guidage) propose trois looks (chevrons par défaut, tuile dorée, flèche à biseau). La flèche fait la taille d'une case, avec la distance écrite dessus, et se colore selon l'état : vert devant, jaune sur le côté, rouge derrière.
 
 ## 3.16.5
 

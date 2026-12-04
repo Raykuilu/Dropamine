@@ -1,4 +1,4 @@
--- 3.17.0 : thèmes de la flèche (goutte / tuile) : taille d'une tuile, bordure de la couleur de l'état, distance dessus.
+-- 3.17.0 : thèmes de la flèche (chevrons / tuile / biseau) : taille d'une tuile, bordure de la couleur de l'état, distance dessus.
 -- Usage, depuis la racine de l'addon : lua tests/needle_theme.lua   (code de retour 1 en cas d'échec)
 local now = 100
 _G.GetTime = function() return now end
@@ -54,18 +54,22 @@ end
 local function Ez(rel, text) return { ez = true, via = "frame", rel = rel, text = text or "11 m", label = "Étape", color = select(1, Nd.ColorFor(rel)), side = select(2, Nd.ColorFor(rel)) } end
 Nd.State = function() return Nd._test end
 
--- option : une liste, goutte par défaut
+-- option : une liste à trois choix, chevrons par défaut
 local opt
 for _, it in ipairs(O.EXTRA) do if it.key == "arrowTheme" then opt = it end end
-check(opt and opt.type == "radio" and opt.default == "goutte" and #opt.choices >= 2 and opt.choices[1][1] == "goutte" and opt.choices[2][1] == "tuile", "option Thème de la flèche : liste, goutte par défaut")
-check(Nd.Theme() == "goutte", "thème par défaut : goutte")
+check(opt and opt.type == "radio" and opt.default == "chevrons", "option Thème de la flèche : liste, chevrons par défaut")
+check(Nd.Theme() == "chevrons", "thème par défaut : chevrons")
 do
   local ids = {}
   for _, c in ipairs(opt.choices) do ids[#ids + 1] = c[1] end
-  check(table.concat(ids, ",") == "goutte,tuile,biseau,fleche,chevrons" and not opt.multi and not opt.checklist, "liste à choix unique : goutte, tuile, biseau, goutte (tige), chevrons")
+  check(table.concat(ids, ",") == "chevrons,tuile,biseau" and not opt.multi and not opt.checklist, "liste à choix unique : chevrons, tuile, biseau")
 end
-ui.arrowTheme = "inconnu"
-check(Nd.Theme() == "goutte", "thème inconnu : goutte")
+-- anciennes valeurs (thèmes retirés, valeur absurde) : chevrons, sans erreur
+for _, old in ipairs({ "goutte", "fleche", "inconnu", 12, true, "__index" }) do
+  ui.arrowTheme = old
+  check(select(1, pcall(Nd.Theme)) and Nd.Theme() == "chevrons", "ancienne valeur « " .. tostring(old) .. " » : chevrons")
+end
+ui.arrowTheme = nil
 
 -- rangement : réglages d'affichage, petit groupe « Flèche de guidage » juste après « Comportement » ; rien chez SkillUp
 local grp = O.MAP.display[3]
@@ -78,13 +82,13 @@ check(needleOpt and needleOpt.type == "check" and needleOpt.label == "Flèche de
 check(not (function() for _, it in ipairs(O.EXTRA) do if it.key == "ezarrow" then return true end end end)(), "plus de case EZpex à part")
 check(#O.GROUPS.grpSkillUp.items == 2, "groupe SkillUp : seulement lien et toasts")
 
--- goutte : une flèche teintée, elle aussi de la taille d'une tuile avec la distance (plus la petite aiguille dans l'icône)
+-- chevrons (par défaut) : deux couches, de la taille d'une tuile avec la distance
 local t = Tile()
 Nd._test = Ez(0, "11 m")
 local gt = Nd.Apply(t)
-check(gt and gt.f.shown and gt.f.w == 40 and gt.f.h == 40 and gt.text.txt == "11 m" and #gt.layers == 1, "goutte : 40 × 40 avec la distance")
-check(gt and near(gt.layers[1].vcol[1], 0.37) and near(gt.layers[1].vcol[2], 0.83), "goutte : teinte de l'état")
-check(gt and gt.layers[1].tex == Nd.TEXTURE and not t.icon.shown, "goutte : flèche du jeu, icône cachée")
+check(gt and gt.f.shown and gt.f.w == 40 and gt.f.h == 40 and gt.text.txt == "11 m" and #gt.layers == 2, "chevrons : 40 × 40 avec la distance")
+check(gt and near(gt.layers[2].vcol[1], 0.37) and near(gt.layers[2].vcol[2], 0.83), "chevrons : teinte de l'état")
+check(gt and gt.layers[1].tex:find("chevrons-base", 1, true) and not t.icon.shown, "chevrons : base puis teinte, icône cachée")
 -- la taille suit celle des tuiles du panneau (pas celle de l'ancienne petite goutte)
 ns.Icons.TILE = 52
 check(Nd.Apply(t).f.w == 52, "la taille suit la taille des tuiles (52)")
@@ -111,7 +115,7 @@ tile = Nd.Apply(t)
 check(near(tile.layers[2].vcol[1], 0.90) and near(tile.layers[2].vcol[2], 0.33) and near(tile.layers[2].vcol[3], 0.29), "derrière : bordure rouge 0.90 / 0.33 / 0.29")
 
 -- thèmes sans cadre : base dorée + couche teinte par l'état, toutes deux tournées ; une couche de moins que la tuile : masquée
-for _, id in ipairs({ "biseau", "fleche", "chevrons" }) do
+for _, id in ipairs({ "biseau", "chevrons" }) do
   ui.arrowTheme = id
   Nd._test = Ez(math.rad(70))
   tile = Nd.Apply(t)
@@ -146,11 +150,11 @@ Nd._test = { rel = 0, dist = 11.4, color = Nd.COLORS.ahead, side = "ahead", labe
 tile = Nd.Apply(t)
 check(tile.text.txt == "11 m", "point natif : « 11 m »")
 
--- retour à la goutte : la tuile disparaît
-ui.arrowTheme = "goutte"
+-- retour au thème par défaut : deux couches, la troisième de la tuile masquée
+ui.arrowTheme = nil
 Nd._test = Ez(0)
 Nd.Apply(t)
-check(t._needleTile.f.shown and #t._needleTile.layers[1].tex > 0 and not t._needleTile.layers[2].shown, "retour à la goutte : une seule couche")
+check(t._needleTile.f.shown and t._needleTile.layers[2].shown and not t._needleTile.layers[3].shown, "retour à chevrons : deux couches")
 -- fin du guidage : Hide éteint tout
 ui.arrowTheme = "tuile" Nd.Apply(t) Nd.Hide(t)
 check(not t._needleTile.f.shown, "Hide : tuile cachée")
@@ -213,5 +217,5 @@ do
   ui.arrowTheme = "tuile"
 end
 
-print(fail == 0 and "OK : thèmes de la flèche — goutte, tuile (taille d'une case, bordure d'état, distance)" or (fail .. " échec(s)"))
+print(fail == 0 and "OK : thèmes de la flèche — chevrons, tuile, biseau (taille d'une case, bordure d'état, distance)" or (fail .. " échec(s)"))
 os.exit(fail == 0 and 0 or 1)
