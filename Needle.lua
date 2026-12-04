@@ -105,7 +105,11 @@ local function EzFromFrame()
   if Call(r.tex.IsShown, r.tex) then
     local rot = Num(Call(r.tex.GetRotation, r.tex))
     if not rot then return nil, f end        -- rotation illisible (client sans GetRotation) : on laisse EZpex afficher sa flèche
+    -- cap absolu = rotation d'EZpex + orientation du joueur, lues au même instant ; la flèche suit ensuite le regard à chaque image
+    local facing = Num(Call(_G.GetPlayerFacing))
+    if not facing then return nil, f end     -- orientation cachée : on vide l'état
     st.rel = Norm(rot)
+    st.cap = rot + facing
   end
   return st, f
 end
@@ -118,6 +122,7 @@ local function EzFromApi(api)
   local hx, hy, ax, ay = Num(g.headX), Num(g.headY), Num(g.aimX), Num(g.aimY)
   if facing and hx and hy and ax and ay and not g.arrived and not (hx == ax and hy == ay) then
     st.rel = Nd.Bearing(hx, hy, ax, ay, facing)
+    st.cap = st.rel + facing
   end
   if st.dist then st.text = string.format(Tr["Distance : %d m"], math.floor(st.dist + 0.5)) end
   return st
@@ -259,7 +264,7 @@ function Nd.State()
   if not (px and py and tx and ty) then return nil end
   local rel, dist = Nd.Bearing(px, py, tx, ty, facing)
   local color, side = Nd.ColorFor(rel)
-  return { rel = rel, dist = dist, color = color, side = side, label = tg.label }
+  return { rel = rel, cap = rel + facing, dist = dist, color = color, side = side, label = tg.label }
 end
 function Nd.Active()
   local st = Nd.State()
@@ -347,6 +352,7 @@ function Nd.Hide(t)
   local tex = t and t._needle
   if tex and tex.Hide then tex:Hide() end
   local tile = t and t._needleTile
+  if tile then tile.cap = nil end
   if tile and tile.f and tile.f.Hide then tile.f:Hide() end
 end
 
@@ -364,12 +370,31 @@ local function BuildTile(t)
   if f.EnableMouse then pcall(f.EnableMouse, f, false) end
   if f.SetFrameLevel then pcall(f.SetFrameLevel, f, (Call(parent.GetFrameLevel, parent) or 1) + 6) end
   local tile = { f = f, layers = {} }
+  if f.SetScript then f:SetScript("OnUpdate", function() Nd.TileTick(tile) end) end
   tile.text = f:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
   if tile.text.SetTextColor then tile.text:SetTextColor(1, 1, 1) end
   if tile.text.SetShadowColor then tile.text:SetShadowColor(0, 0, 0, 1) end
   if tile.text.SetShadowOffset then tile.text:SetShadowOffset(1, -1) end
   return tile
 end
+-- À chaque image : la flèche suit le regard du joueur sans relire EZpex. Le cap absolu ne change qu'avec le
+-- déplacement (relu 10 fois par seconde) ; ici on ne fait que cap - orientation, un SetRotation par couche qui tourne.
+function Nd.TileTick(tile)
+  local cap, def = tile.cap, tile.def
+  if not (cap and def) then return end
+  local facing = Num(Call(_G.GetPlayerFacing))
+  if not facing then return end
+  local rel = Norm(cap - facing)
+  local c = Nd.TINT[select(2, Nd.ColorFor(rel))]
+  for i, L in ipairs(def.layers) do
+    local tx = tile.layers[i]
+    if tx then
+      if L.rot and tx.SetRotation then tx:SetRotation(rel) end
+      if L.tint and tx.SetVertexColor then tx:SetVertexColor(c[1], c[2], c[3], 1) end
+    end
+  end
+end
+
 -- Flèche de la taille d'une tuile (thèmes à textures)
 function Nd.ApplyTile(t, st, def)
   local tile = t._needleTile
@@ -399,6 +424,7 @@ function Nd.ApplyTile(t, st, def)
     tx:Show()
   end
   for i = #def.layers + 1, #tile.layers do tile.layers[i]:Hide() end   -- reste d'un thème à plus de couches
+  tile.def, tile.cap = def, st.cap
   tile.text:ClearAllPoints()
   tile.text:SetPoint("BOTTOMRIGHT", tile.f, "BOTTOMRIGHT", -3, 3)
   tile.text:SetText(Nd.DistText(st))

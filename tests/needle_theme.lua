@@ -21,6 +21,7 @@ local function Obj(kind)
   function m:SetVertexColor(r, g, b) self.vcol = { r, g, b } end
   function m:SetTexture(x) self.tex = x end
   function m:SetText(x) self.txt = x end
+  function m:SetScript(name, fn) self.scripts = self.scripts or {} self.scripts[name] = fn end
   function m:GetParent() return self.parent end
   function m:SetParent(p) self.parent = p end
   function m:GetFrameLevel() return 3 end
@@ -156,6 +157,41 @@ check(not t._needleTile.f.shown, "Hide : tuile cachée")
 -- arrivé (pas de cap) : rien
 Nd._test = { ez = true, via = "frame", text = "Arrivé" }
 check(Nd.Apply(t) == nil and not t._needleTile.f.shown, "arrivé : pas de flèche")
+
+-- à chaque image : la flèche suit le regard du joueur sans nouvelle lecture (cap absolu - orientation)
+do
+  local facing = 0
+  _G.GetPlayerFacing = function() return facing end
+  ui.arrowTheme = "tuile"
+  local st = Ez(math.rad(30)) st.cap = math.rad(30) + facing   -- lu quand le joueur regardait au nord, flèche à 30° de lui
+  Nd._test = st
+  local tl = Nd.Apply(t)
+  local tick = tl.f.scripts and tl.f.scripts.OnUpdate
+  check(type(tick) == "function", "OnUpdate posé sur le cadre de la flèche")
+  facing = math.rad(30)                                       -- le joueur se tourne vers la cible : sans relire, la flèche passe devant
+  tick()
+  check(near(tl.layers[3].rot, 0), "le joueur se tourne : la flèche suit tout de suite (30° puis 0°)")
+  check(near(tl.layers[2].vcol[1], 0.37), "la couleur suit aussi (vert devant)")
+  check(tl.layers[1].rot == 0 and tl.layers[2].rot == 0, "cadre et bordure ne tournent toujours pas")
+  facing = math.rad(30) + math.pi                             -- il tourne le dos
+  tick()
+  check(near(math.abs(tl.layers[3].rot), math.pi) and near(tl.layers[2].vcol[1], 0.90), "dos tourné : flèche vers l'arrière, bordure rouge")
+  facing = nil tick()                                         -- orientation cachée : on ne touche à rien
+  check(near(math.abs(tl.layers[3].rot), math.pi), "orientation absente : rien ne bouge")
+  facing = 0
+  -- thème à deux couches tournantes : toutes tournent
+  ui.arrowTheme = "chevrons"
+  Nd._test = st
+  tl = Nd.Apply(t)
+  facing = math.rad(10) tl.f.scripts.OnUpdate()
+  check(near(tl.layers[1].rot, math.rad(20)) and near(tl.layers[2].rot, math.rad(20)), "chevrons : les deux couches tournent à chaque image")
+  -- état vidé : plus de suivi
+  Nd.Hide(t)
+  facing = math.rad(90) tl.f.scripts.OnUpdate()
+  check(near(tl.layers[1].rot, math.rad(20)), "après Hide : la flèche ne bouge plus")
+  facing = 0
+  ui.arrowTheme = "tuile"
+end
 
 print(fail == 0 and "OK : thèmes de la flèche — goutte, tuile (taille d'une case, bordure d'état, distance)" or (fail .. " échec(s)"))
 os.exit(fail == 0 and 0 or 1)

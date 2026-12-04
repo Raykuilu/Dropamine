@@ -48,6 +48,17 @@ check(st and st.side == "side", "couleur selon le cap (40° : devant ou côté)"
 check(Nd.Active(), "la goutte devient une aiguille")
 check(frame.alpha == 0 and frame.mouse == false and frame.hides == 0, "cadre EZpex transparent, sans souris, jamais caché")
 
+-- cap absolu = rotation lue + orientation du joueur au même instant
+check(near(st.cap, math.rad(40)), "cap absolu (orientation 0)")
+tex.rot = math.rad(40) later()
+
+-- orientation cachée : l'état est vidé, EZpex garde sa flèche
+local gf = _G.GetPlayerFacing
+_G.GetPlayerFacing = function() return nil end later()
+check(Nd.State() == nil and frame.alpha == 1, "orientation absente : état vidé, EZpex restauré")
+_G.GetPlayerFacing = gf later()
+Nd.State()
+
 -- infobulle
 local lines = {}
 local tt = { SetText = function(_, t) lines[#lines + 1] = t end, AddLine = function(_, t) lines[#lines + 1] = t end }
