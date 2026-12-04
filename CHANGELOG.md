@@ -15,12 +15,17 @@ Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 
 ## 3.17.0
 
-> Test version: the drop shows EZpex's guidance arrow
+> The drop becomes a guidance arrow
 
 ### New
 
-- **The drop can now be EZpex's guidance arrow.** With EZpex loaded, its arrow becomes transparent and the drop points the way instead, with the distance and the step title in its tooltip. Turn it off with "Guidance arrow in the drop" in Options > Display > Guidance arrow. Without EZpex, or with TomTom or Shortest Path, nothing changes. EZpex goes before the waypoint set from SkillUp.
-- **You can choose how the guidance arrow looks.** The new "Arrow theme" list (Options > Display > Guidance arrow) picks one of three looks (chevrons by default, gold tile, bevelled arrow). The arrow is as big as a tile, with the distance written on it, and coloured by the state: green ahead, yellow beside, red behind.
+- **The drop now points the way.** With EZpex loaded, it follows EZpex's guidance (next quest step, or the point you set on the map); without it, it points at the waypoint set from SkillUp (Alt+click). The arrow is as big as a tile, with the distance written on it, and turns green ahead, yellow beside and red behind. It follows your turns smoothly.
+- **Three looks to choose from.** Chevrons (the default), gold tile or bevelled arrow, in Options > Display > Guidance arrow.
+- **EZpex's own arrow steps aside, then comes back.** While the drop guides you, EZpex's arrow is made transparent so you only see one. Untick the option, or untick the arrow in EZpex, and everything goes back to normal at once. Without EZpex, or with TomTom or Shortest Path, nothing changes.
+
+### Changed
+
+- **The GPS arrow setting moved to Display.** "Guidance arrow in the drop" is no longer in the SkillUp Forever group, and the old small needle is now the tile-sized arrow.
 
 ## 3.16.5
 

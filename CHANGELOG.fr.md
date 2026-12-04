@@ -17,12 +17,17 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 
 ## 3.17.0
 
-> Version de test : la goutte affiche la flèche de guidage d'EZpex
+> La goutte devient une flèche de guidage
 
 ### Nouveau
 
-- **La goutte peut devenir la flèche de guidage d'EZpex.** Avec EZpex chargé, sa flèche devient transparente et la goutte indique la direction à sa place, avec la distance et le titre de l'étape dans l'infobulle. Se coupe avec « Flèche de guidage dans la goutte » dans Options > Affichage > Flèche de guidage. Sans EZpex, ou avec TomTom ou Shortest Path, rien ne change. EZpex passe avant le point posé depuis SkillUp.
-- **Vous choisissez l'apparence de la flèche de guidage.** La nouvelle liste « Thème de la flèche » (Options > Affichage > Flèche de guidage) propose trois looks (chevrons par défaut, tuile dorée, flèche à biseau). La flèche fait la taille d'une case, avec la distance écrite dessus, et se colore selon l'état : vert devant, jaune sur le côté, rouge derrière.
+- **La goutte indique maintenant le chemin.** Avec EZpex chargé, elle suit son guidage (prochaine étape de quête, ou point posé sur la carte) ; sans lui, elle pointe vers le point posé depuis SkillUp (Alt+clic). La flèche fait la taille d'une case, avec la distance écrite dessus, et passe au vert devant, au jaune sur le côté et au rouge derrière. Elle suit vos virages sans à-coups.
+- **Trois looks au choix.** Chevrons (par défaut), tuile dorée ou flèche à biseau, dans Options > Affichage > Flèche de guidage.
+- **La flèche d'EZpex s'efface, puis revient.** Tant que la goutte vous guide, la flèche d'EZpex est rendue transparente pour n'en voir qu'une. Décochez l'option, ou la flèche dans EZpex, et tout redevient normal aussitôt. Sans EZpex, ou avec TomTom ou Shortest Path, rien ne change.
+
+### Changé
+
+- **Le réglage de la flèche GPS est passé dans Affichage.** « Flèche de guidage dans la goutte » n'est plus dans le groupe SkillUp Forever, et l'ancienne petite aiguille est devenue la flèche de la taille d'une case.
 
 ## 3.16.5
 
