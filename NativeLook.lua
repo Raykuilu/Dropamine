@@ -462,7 +462,8 @@ function NL.CaptureNativeDetail()
     local k = known[Fold(it.text)]
     if k then title = k break end
   end
-  if not title then return nil end
+  if not title then NL._why = "titre de compétence non reconnu (" .. #col .. " textes dans la colonne)" return nil end
+  NL._why = nil
   local out = { skill = title, desc = {}, sections = {} }
   local cur
   for _, it in ipairs(items) do
@@ -733,9 +734,11 @@ function NL.NativeRoots()
   return out
 end
 function NL.ReadNativeDetail()
-  if ns.InCombat and ns.InCombat() then return nil end
+  if ns.InCombat and ns.InCombat() then NL._why = "en combat" return nil end
   local roots = NL.NativeRoots()
-  if #roots == 0 then return nil end
+  if #roots == 0 then NL._why = "aucun cadre natif visible (cherché : " .. table.concat(NL.ROOT_NAMES, ", ") .. ")" return nil end
+  NL._roots = {}
+  for _, r in ipairs(roots) do local ok, n = pcall(r.GetName, r) NL._roots[#NL._roots + 1] = ok and tostring(n) or "?" end
   local items, seen = {}, {}
   for _, root in ipairs(roots) do
     WalkVisible(root, function(reg, owner)
@@ -757,7 +760,7 @@ function NL.ReadNativeDetail()
       hdrTop = hdrTop and math.max(hdrTop, it.top) or it.top
     end
   end
-  if not colL then return nil end
+  if not colL then NL._why = "aucun en-tête de section reconnu (" .. #items .. " textes lus)" return nil end
   local col = {}
   for _, it in ipairs(items) do if it.left >= colL then col[#col + 1] = it end end
   table.sort(col, function(a, b) if a.top ~= b.top then return a.top > b.top end return a.left < b.left end)
@@ -889,6 +892,7 @@ function NL.DebugLines()
   else
     out[#out + 1] = "Liste native : non relevée (replis)"
   end
+  out[#out + 1] = "Lecture du volet natif : " .. (NL._why and ("échec — " .. NL._why) or (NL.lastRead and ("ok — " .. tostring(NL.lastRead.skill)) or "pas encore lue")) .. (NL._roots and (" ; cadres : " .. table.concat(NL._roots, ", ")) or "")
   local df = NL.DetailFonts()
   out[#out + 1] = "Polices du détail natif : titre " .. tostring(df.title and (df.title.obj or df.title.font)) .. ", description " .. tostring(df.desc and (df.desc.obj or df.desc.font)) .. ", en-tête " .. tostring(df.header and (df.header.obj or df.header.font)) .. ", lignes " .. tostring(df.line and (df.line.obj or df.line.font))
   local c = ns.CharDB and ns.CharDB()
