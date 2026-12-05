@@ -462,8 +462,7 @@ function NL.CaptureNativeDetail()
     local k = known[Fold(it.text)]
     if k then title = k break end
   end
-  if not title then NL._why = "titre de compétence non reconnu (" .. #col .. " textes dans la colonne)" return nil end
-  NL._why = nil
+  if not title then return nil end
   local out = { skill = title, desc = {}, sections = {} }
   local cur
   for _, it in ipairs(items) do
@@ -760,7 +759,12 @@ function NL.ReadNativeDetail()
       hdrTop = hdrTop and math.max(hdrTop, it.top) or it.top
     end
   end
-  if not colL then NL._why = "aucun en-tête de section reconnu (" .. #items .. " textes lus)" return nil end
+  if not colL then
+    NL._why = "aucun en-tête de section reconnu (" .. #items .. " textes lus)"
+    NL._seen = {}
+    for i = 1, math.min(#items, 40) do NL._seen[#NL._seen + 1] = string.sub(items[i].plain, 1, 38) end
+    return nil
+  end
   local col = {}
   for _, it in ipairs(items) do if it.left >= colL then col[#col + 1] = it end end
   table.sort(col, function(a, b) if a.top ~= b.top then return a.top > b.top end return a.left < b.left end)
@@ -772,7 +776,8 @@ function NL.ReadNativeDetail()
   for _, it in ipairs(col) do
     if it.top > hdrTop and known[Fold(it.plain)] then title = known[Fold(it.plain)] break end
   end
-  if not title then return nil end
+  if not title then NL._why = "titre de compétence non reconnu (" .. #col .. " textes dans la colonne)" return nil end
+  NL._why = nil
   local out = { skill = title, desc = {}, sections = {}, src = "volet natif 3.6.2" }
   -- Sections par POSITION : un élément appartient à l'en-tête le plus bas
   -- situé au-dessus de lui (bas du bouton d'en-tête) ; au-dessus de tous les
@@ -893,6 +898,7 @@ function NL.DebugLines()
     out[#out + 1] = "Liste native : non relevée (replis)"
   end
   out[#out + 1] = "Lecture du volet natif : " .. (NL._why and ("échec — " .. NL._why) or (NL.lastRead and ("ok — " .. tostring(NL.lastRead.skill)) or "pas encore lue")) .. (NL._roots and (" ; cadres : " .. table.concat(NL._roots, ", ")) or "")
+  if NL._why and NL._seen then out[#out + 1] = "  textes lus : " .. table.concat(NL._seen, " | ") end
   local df = NL.DetailFonts()
   out[#out + 1] = "Polices du détail natif : titre " .. tostring(df.title and (df.title.obj or df.title.font)) .. ", description " .. tostring(df.desc and (df.desc.obj or df.desc.font)) .. ", en-tête " .. tostring(df.header and (df.header.obj or df.header.font)) .. ", lignes " .. tostring(df.line and (df.line.obj or df.line.font))
   local c = ns.CharDB and ns.CharDB()
