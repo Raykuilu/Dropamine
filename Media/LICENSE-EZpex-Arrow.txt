@@ -1,8 +1,0 @@
-Media/Arrow-ezpex.tga : flèche de l'addon EZpex (media/arrow.tga, EZpex 0.4.0), copiée telle quelle.
-
-EZpex est publié sous GPL-3.0-or-later (fichier LICENSE d'EZpex : « Everything in this folder is
-GPL-3.0-or-later »). Ce fichier image reste sous cette licence ; le reste de Dropamine est sous licence MIT.
-Texte de la licence : https://www.gnu.org/licenses/gpl-3.0.html
-
-EZpex est lui-même issu de Polestar (GPL-3.0). Cette image n'est identique à aucun fichier de Polestar 0.4.4.2
-(comparée octet par octet) : elle est attribuée à EZpex.

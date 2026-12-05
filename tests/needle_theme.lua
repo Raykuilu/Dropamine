@@ -62,7 +62,7 @@ check(Nd.Theme() == "chevrons", "thème par défaut : chevrons")
 do
   local ids = {}
   for _, c in ipairs(opt.choices) do ids[#ids + 1] = c[1] end
-  check(table.concat(ids, ",") == "chevrons,tuile,biseau,ezpex" and not opt.multi and not opt.checklist, "liste à choix unique : chevrons, tuile, biseau, ezpex")
+  check(table.concat(ids, ",") == "chevrons,tuile,biseau" and not opt.multi and not opt.checklist, "liste à choix unique : chevrons, tuile, biseau (EZpex absent)")
 end
 -- anciennes valeurs (thèmes retirés, valeur absurde) : chevrons, sans erreur
 for _, old in ipairs({ "goutte", "fleche", "inconnu", 12, true, "__index" }) do
@@ -136,21 +136,25 @@ do
   local ez, ch = Nd.THEMES.ezpex, Nd.THEMES.chevrons
   local a, b = Nd.TintOf(ez, "ahead"), Nd.TintOf(ez, "behind")
   check(a[1] == 0.36 and a[3] == 1 and b[1] == 1 and b[3] == 0.25, "thème EZpex : turquoise devant, orange derrière")
-  check(Nd.ThemeAvailable("ezpex") and #Nd.ThemeIds() == 4, "thème EZpex toujours proposé (image copiée)")
+  check(not Nd.ThemeAvailable("ezpex") and #Nd.ThemeIds() == 3, "EZpex absent : thème non proposé")
+  _G.IsAddOnLoaded = function(n) return n == "EZpex" end
+  check(Nd.ThemeAvailable("ezpex") and #Nd.ThemeIds() == 4 and Nd.THEMES.ezpex.layers[1].tex:find("EZpex", 1, true), "EZpex chargé : thème proposé, texture lue chez lui")
   ns.db = { ui = { arrowTheme = "ezpex" } }
   check(Nd.Theme() == "ezpex", "thème EZpex choisi : appliqué")
+  _G.IsAddOnLoaded = nil
+  check(Nd.Theme() == "chevrons", "EZpex retiré : retombe sur chevrons")
   ns.db = { ui = ui }
   check(Nd.TintOf(ch, "ahead") == Nd.TINT.ahead and Nd.TintOf(nil, "side") == Nd.TINT.side, "autres thèmes : couleurs du graphiste")
 end
 -- les textures livrées existent (TGA 128 × 128 en 32 bits)
 for id, def in pairs(Nd.THEMES) do
   for _, L in ipairs(def.layers or {}) do
-    if L.tex:find("AddOns", 1, true) then
+    if not def.needs and L.tex:find("AddOns", 1, true) then
     local name = L.tex:match("([^\\]+)$")
     local fh = io.open("Media/" .. name, "rb")
     local head = fh and fh:read(18)
     if fh then fh:close() end
-    check(head and head:byte(3) == 2 and head:byte(13) == (id == "ezpex" and 64 or 128) and head:byte(15) == (id == "ezpex" and 64 or 128) and head:byte(17) == 32, id .. " : " .. name .. " (TGA 128 × 128, 32 bits)")
+    check(head and head:byte(3) == 2 and head:byte(13) == 128 and head:byte(15) == 128 and head:byte(17) == 32, id .. " : " .. name .. " (TGA 128 × 128, 32 bits)")
     end
   end
 end

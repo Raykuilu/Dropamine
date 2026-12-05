@@ -430,10 +430,10 @@ Nd.THEMES = {
   chevrons = { label = "Chevrons", tile = true, layers = {
     { tex = MEDIA .. "chevrons-base.tga", rot = true },
     { tex = MEDIA .. "chevrons-teinte.tga", rot = true, tint = true } } },
-  -- 3.17.1 : la flèche d'EZpex (Media/Arrow-ezpex.tga, copiée de son addon, GPL-3.0-or-later : Media/LICENSE-EZpex-Arrow.txt),
-  -- teintée de ses couleurs (turquoise devant, orange derrière, entre les deux sur le côté)
-  ezpex = { label = "EZpex", tile = true, tints = { ahead = { 0.36, 0.93, 1 }, side = { 0.68, 0.78, 0.63 }, behind = { 1, 0.62, 0.25 } }, layers = {
-    { tex = MEDIA .. "ezpex.tga", rot = true, tint = true } } },
+  -- 3.17.1 : la flèche d'EZpex elle-même (sa texture, lue dans son dossier : rien n'est copié, elle est sous GPL), teintée de ses
+  -- couleurs (turquoise devant, orange derrière, entre les deux sur le côté). Proposé seulement quand EZpex est chargé.
+  ezpex = { label = "EZpex", tile = true, needs = "EZpex", tints = { ahead = { 0.36, 0.93, 1 }, side = { 0.68, 0.78, 0.63 }, behind = { 1, 0.62, 0.25 } }, layers = {
+    { tex = "Interface\\AddOns\\EZpex\\media\\arrow", rot = true, tint = true } } },
 }
 -- Couleurs d'état des couches teintées (fournies par le graphiste)
 Nd.TINT = { ahead = { 0.37, 0.83, 0.37 }, side = { 0.95, 0.79, 0.30 }, behind = { 0.90, 0.33, 0.29 } }

@@ -96,7 +96,7 @@ check(S.STEPS[idx].checks[1][1] == "needle" and S.STEPS[idx].text:find("EZpex") 
 boot({})
 check(frameShown() and S.mode == "tour", "nouveau joueur : visite complète")
 local f = _G.DropamineSetupFrame
-check(#f.arrowCards == 4, "quatre aperçus de flèche")
+check(#f.arrowCards == 3, "trois aperçus de flèche (EZpex absent)")
 S.Show(idx)
 check(shown(f.arrowCards[1]) and shown(f.arrowCards[3]) and shown(f.arrowLabel) and not shown(f.themeCards[1]), "page de la flèche : aperçus visibles")
 check(f.checks[1].cb:IsShown() and f.checks[1].cfg[1] == "needle", "page de la flèche : case needle")
