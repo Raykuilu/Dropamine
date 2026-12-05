@@ -15,6 +15,14 @@ Exemple :
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
+## 3.17.2
+
+> Le look EZpex de la flèche apparaît enfin
+
+### Corrigé
+
+- **Le look EZpex apparaît maintenant dans « Thème de la flèche » quand EZpex est installé.** En 3.17.1 la liste était faite avant le chargement d’EZpex : seuls Chevrons, Tuile et Biseau étaient proposés. La liste se met maintenant à jour une fois EZpex chargé.
+
 ## 3.17.1
 
 > Un look EZpex pour la flèche

@@ -143,6 +143,16 @@ do
   check(Nd.Theme() == "ezpex", "thème EZpex choisi : appliqué")
   _G.IsAddOnLoaded = nil
   check(Nd.Theme() == "chevrons", "EZpex retiré : retombe sur chevrons")
+  -- EZpex se charge APRÈS Dropamine : la liste du menu (faite au chargement du fichier) doit se mettre à jour
+  check(#opt.choices == 3 and not opt.help:find("EZpex", 1, true), "avant EZpex : 3 choix, aide sans EZpex")
+  _G.IsAddOnLoaded = function(n) return n == "EZpex" end
+  Nd.RefreshThemeChoices()
+  local has = false
+  for _, c in ipairs(opt.choices) do if c[1] == "ezpex" then has = true end end
+  check(#opt.choices == 4 and has and opt.help:find("EZpex", 1, true), "EZpex chargé après nous : 4 choix (même liste) et aide qui le cite")
+  _G.IsAddOnLoaded = nil
+  Nd.RefreshThemeChoices()
+  check(#opt.choices == 3, "EZpex retiré : retour à 3 choix")
   ns.db = { ui = ui }
   check(Nd.TintOf(ch, "ahead") == Nd.TINT.ahead and Nd.TintOf(nil, "side") == Nd.TINT.side, "autres thèmes : couleurs du graphiste")
 end

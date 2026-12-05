@@ -13,6 +13,14 @@ Example:
 Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 -->
 
+## 3.17.2
+
+> The EZpex arrow look now shows up
+
+### Fixed
+
+- **The EZpex look now appears in "Arrow look" when EZpex is installed.** In 3.17.1 the list was built before EZpex had loaded, so only Chevrons, Tile and Bevelled were offered. The list now updates once EZpex is loaded.
+
 ## 3.17.1
 
 > An EZpex look for the arrow

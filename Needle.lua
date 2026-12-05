@@ -461,12 +461,21 @@ function Nd.Theme()
   if type(v) == "string" and Nd.ThemeAvailable(v) then return v end
   return Nd.THEME_DEFAULT
 end
-do
-  local choices = {}
+Nd.HELP_THEME = "Apparence de la flèche de guidage : une flèche de la taille d'une case, avec la distance dessus. Chevrons, Tuile (cadre doré) ou Flèche à biseau."
+Nd.HELP_THEME_EZ = "Apparence de la flèche de guidage : une flèche de la taille d'une case, avec la distance dessus. Chevrons, Tuile (cadre doré), Flèche à biseau ou EZpex."
+-- la liste des looks dépend des addons chargés : on la refait en place (Dropamine se charge avant EZpex)
+function Nd.RefreshThemeChoices()
+  local opt = Nd.OPTION_THEME
+  if not opt then return end
+  local choices = opt.choices
+  for i = #choices, 1, -1 do choices[i] = nil end
   for _, id in ipairs(Nd.ThemeIds()) do choices[#choices + 1] = { id, Nd.THEMES[id].label } end
+  opt.help = Nd.ThemeAvailable("ezpex") and Nd.HELP_THEME_EZ or Nd.HELP_THEME
+end
+do
   Nd.OPTION_THEME = { type = "radio", key = "arrowTheme", label = "Thème de la flèche", default = Nd.THEME_DEFAULT, cmd = "Réglage de ce panneau",
-    choices = choices,
-    help = "Apparence de la flèche de guidage : une flèche de la taille d'une case, avec la distance dessus. Chevrons, Tuile (cadre doré) ou Flèche à biseau.",
+    choices = {},
+    help = Nd.HELP_THEME,
     set = function(v)
       if ns.SetOpt then ns.SetOpt("arrowTheme", v) end
       local S = ns.Slot
@@ -483,6 +492,16 @@ do
       for i, grp in ipairs(map) do if grp[1] == "Comportement" then at = i + 1 end end
       table.insert(map, at, { Nd.GROUP_TITLE, { "needle", "arrowTheme" } })
     end
+  end
+end
+Nd.RefreshThemeChoices()
+-- refait à la connexion et quand un addon se charge après nous (ordre alphabétique : EZpex vient après Dropamine)
+if type(_G.CreateFrame) == "function" then
+  local okEv, ev = pcall(_G.CreateFrame, "Frame")
+  if okEv and type(ev) == "table" and ev.RegisterEvent then
+    ev:RegisterEvent("PLAYER_LOGIN")
+    ev:RegisterEvent("ADDON_LOADED")
+    ev:SetScript("OnEvent", function() pcall(Nd.RefreshThemeChoices) end)
   end
 end
 
