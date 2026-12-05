@@ -430,10 +430,10 @@ Nd.THEMES = {
   chevrons = { label = "Chevrons", tile = true, layers = {
     { tex = MEDIA .. "chevrons-base.tga", rot = true },
     { tex = MEDIA .. "chevrons-teinte.tga", rot = true, tint = true } } },
-  -- 3.17.1 : les couleurs d'EZpex (turquoise devant, orange derrière, entre les deux sur le côté) sur la forme en chevrons
+  -- 3.17.1 : la flèche d'EZpex (Media/Arrow-ezpex.tga, copiée de son addon, GPL-3.0-or-later : Media/LICENSE-EZpex-Arrow.txt),
+  -- teintée de ses couleurs (turquoise devant, orange derrière, entre les deux sur le côté)
   ezpex = { label = "EZpex", tile = true, tints = { ahead = { 0.36, 0.93, 1 }, side = { 0.68, 0.78, 0.63 }, behind = { 1, 0.62, 0.25 } }, layers = {
-    { tex = MEDIA .. "chevrons-base.tga", rot = true },
-    { tex = MEDIA .. "chevrons-teinte.tga", rot = true, tint = true } } },
+    { tex = MEDIA .. "ezpex.tga", rot = true, tint = true } } },
 }
 -- Couleurs d'état des couches teintées (fournies par le graphiste)
 Nd.TINT = { ahead = { 0.37, 0.83, 0.37 }, side = { 0.95, 0.79, 0.30 }, behind = { 0.90, 0.33, 0.29 } }
@@ -443,14 +443,27 @@ function Nd.TintOf(def, side)
   local t = def and def.tints
   return (t and t[side]) or Nd.TINT[side] or Nd.TINT.ahead
 end
+-- un thème qui dépend d'un autre addon n'est proposé que si celui-ci est chargé
+function Nd.ThemeAvailable(id)
+  local def = rawget(Nd.THEMES, id)
+  if not def then return false end
+  if not def.needs then return true end
+  local fn = (type(_G.C_AddOns) == "table" and _G.C_AddOns.IsAddOnLoaded) or _G.IsAddOnLoaded
+  return Call(fn, def.needs) and true or false
+end
+function Nd.ThemeIds()
+  local out = {}
+  for _, id in ipairs(Nd.THEME_ORDER) do if Nd.ThemeAvailable(id) then out[#out + 1] = id end end
+  return out
+end
 function Nd.Theme()
   local v = ns.db and ns.db.ui and ns.db.ui.arrowTheme
-  if type(v) == "string" and rawget(Nd.THEMES, v) then return v end
+  if type(v) == "string" and Nd.ThemeAvailable(v) then return v end
   return Nd.THEME_DEFAULT
 end
 do
   local choices = {}
-  for _, id in ipairs(Nd.THEME_ORDER) do choices[#choices + 1] = { id, Nd.THEMES[id].label } end
+  for _, id in ipairs(Nd.ThemeIds()) do choices[#choices + 1] = { id, Nd.THEMES[id].label } end
   Nd.OPTION_THEME = { type = "radio", key = "arrowTheme", label = "Thème de la flèche", default = Nd.THEME_DEFAULT, cmd = "Réglage de ce panneau",
     choices = choices,
     help = "Apparence de la flèche de guidage : une flèche de la taille d'une case, avec la distance dessus. Chevrons, Tuile (cadre doré) ou Flèche à biseau.",

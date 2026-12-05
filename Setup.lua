@@ -463,9 +463,10 @@ function S.Open(mode)
   f.arrowH = 30 + 32 + 8
   f.arrowCards = {}
   local Nd = ns.Needle
-  local nA = math.max(3, #((Nd and Nd.THEME_ORDER) or {}))
+  local arrowIds = (Nd and Nd.ThemeIds and Nd.ThemeIds()) or {}
+  local nA = math.max(3, #arrowIds)
   f.arrowW = math.floor((W - 36 - 8 * (nA - 1)) / nA)      -- une rangée : 3 ou 4 aperçus selon les thèmes
-  for k, id in ipairs((Nd and Nd.THEME_ORDER) or {}) do
+  for k, id in ipairs(arrowIds) do
     local def = ArrowDef(id)
     if def then
       local c = PU.Card(f, 0, 0, f.arrowW, f.arrowH)

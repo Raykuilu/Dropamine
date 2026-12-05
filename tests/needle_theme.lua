@@ -136,6 +136,10 @@ do
   local ez, ch = Nd.THEMES.ezpex, Nd.THEMES.chevrons
   local a, b = Nd.TintOf(ez, "ahead"), Nd.TintOf(ez, "behind")
   check(a[1] == 0.36 and a[3] == 1 and b[1] == 1 and b[3] == 0.25, "thème EZpex : turquoise devant, orange derrière")
+  check(Nd.ThemeAvailable("ezpex") and #Nd.ThemeIds() == 4, "thème EZpex toujours proposé (image copiée)")
+  ns.db = { ui = { arrowTheme = "ezpex" } }
+  check(Nd.Theme() == "ezpex", "thème EZpex choisi : appliqué")
+  ns.db = { ui = ui }
   check(Nd.TintOf(ch, "ahead") == Nd.TINT.ahead and Nd.TintOf(nil, "side") == Nd.TINT.side, "autres thèmes : couleurs du graphiste")
 end
 -- les textures livrées existent (TGA 128 × 128 en 32 bits)
@@ -146,7 +150,7 @@ for id, def in pairs(Nd.THEMES) do
     local fh = io.open("Media/" .. name, "rb")
     local head = fh and fh:read(18)
     if fh then fh:close() end
-    check(head and head:byte(3) == 2 and head:byte(13) == 128 and head:byte(15) == 128 and head:byte(17) == 32, id .. " : " .. name .. " (TGA 128 × 128, 32 bits)")
+    check(head and head:byte(3) == 2 and head:byte(13) == (id == "ezpex" and 64 or 128) and head:byte(15) == (id == "ezpex" and 64 or 128) and head:byte(17) == 32, id .. " : " .. name .. " (TGA 128 × 128, 32 bits)")
     end
   end
 end
