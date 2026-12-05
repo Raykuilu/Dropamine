@@ -250,7 +250,12 @@ local function EzHost(on)
 end
 local function EzRead()
   local api = EzApi()
-  if api then return EzFromApi(api) end
+  if api then
+    -- sa case « Afficher la flèche de direction » (EZpexCharacter.arrow, lecture seule) décochée : aucune flèche, pas non plus ici
+    local ch = rawget(_G, "EZpexCharacter")
+    if type(ch) == "table" and ch.arrow ~= true then return nil end
+    return EzFromApi(api)
+  end
   if not (EzLoaded() or type(rawget(_G, "EZpexAPI")) == "table") then return nil end
   return EzFromFrame()
 end
@@ -425,10 +430,19 @@ Nd.THEMES = {
   chevrons = { label = "Chevrons", tile = true, layers = {
     { tex = MEDIA .. "chevrons-base.tga", rot = true },
     { tex = MEDIA .. "chevrons-teinte.tga", rot = true, tint = true } } },
+  -- 3.17.1 : les couleurs d'EZpex (turquoise devant, orange derrière, entre les deux sur le côté) sur la forme en chevrons
+  ezpex = { label = "EZpex", tile = true, tints = { ahead = { 0.36, 0.93, 1 }, side = { 0.68, 0.78, 0.63 }, behind = { 1, 0.62, 0.25 } }, layers = {
+    { tex = MEDIA .. "chevrons-base.tga", rot = true },
+    { tex = MEDIA .. "chevrons-teinte.tga", rot = true, tint = true } } },
 }
 -- Couleurs d'état des couches teintées (fournies par le graphiste)
 Nd.TINT = { ahead = { 0.37, 0.83, 0.37 }, side = { 0.95, 0.79, 0.30 }, behind = { 0.90, 0.33, 0.29 } }
-Nd.THEME_ORDER = { "chevrons", "tuile", "biseau" }
+Nd.THEME_ORDER = { "chevrons", "tuile", "biseau", "ezpex" }
+-- couleur d'un état pour un thème (palette propre au thème, sinon celle du graphiste)
+function Nd.TintOf(def, side)
+  local t = def and def.tints
+  return (t and t[side]) or Nd.TINT[side] or Nd.TINT.ahead
+end
 function Nd.Theme()
   local v = ns.db and ns.db.ui and ns.db.ui.arrowTheme
   if type(v) == "string" and rawget(Nd.THEMES, v) then return v end
@@ -522,7 +536,7 @@ function Nd.TileTick(tile, dt)
   local facing = Num(Call(_G.GetPlayerFacing))
   if not facing then return end
   local rel = Norm(cap - facing)
-  local c = Nd.TINT[select(2, Nd.ColorFor(rel))]
+  local c = Nd.TintOf(def, select(2, Nd.ColorFor(rel)))
   for i, L in ipairs(def.layers) do
     local tx = tile.layers[i]
     if tx then
@@ -546,7 +560,7 @@ function Nd.ApplyTile(t, st, def)
   tile.f:ClearAllPoints()
   tile.f:SetSize(size, size)
   tile.f:SetPoint("CENTER", t.icon or parent, "CENTER", 0, 0)
-  local c = Nd.TINT[st.side or "ahead"] or Nd.TINT.ahead
+  local c = Nd.TintOf(def, st.side or "ahead")
   for i, L in ipairs(def.layers) do
     local tx = tile.layers[i]
     if not tx then

@@ -192,7 +192,7 @@ local function ArrowPreview(card, id, w)
     local box = CreateFrame("Frame", nil, card)
     box:SetSize(T, T)
     box:SetPoint("TOPLEFT", card, "TOPLEFT", 8 + x0 + (k - 1) * (T + G), -30)
-    local c = Nd.TINT[S.ARROW_SIDES[k]]
+    local c = Nd.TintOf(def, S.ARROW_SIDES[k])
     for i, L in ipairs(def.layers) do
       local tx = box:CreateTexture(nil, "ARTWORK", nil, i)
       tx:SetAllPoints(box)
@@ -267,7 +267,7 @@ function S.Show(i)
   for _, c in ipairs(frame.arrowCards) do c:SetShown(ar) end
   if ar then
     Pos(frame.arrowLabel, 22, y)
-    for k, c in ipairs(frame.arrowCards) do Pos(c, 18 + (k - 1) * (frame.cardW + 8), y + 16) end
+    for k, c in ipairs(frame.arrowCards) do Pos(c, 18 + (k - 1) * (frame.arrowW + 8), y + 16) end
     PaintArrowCards(frame)
     y = y + 16 + frame.arrowH + 10
   end
@@ -463,10 +463,12 @@ function S.Open(mode)
   f.arrowH = 30 + 32 + 8
   f.arrowCards = {}
   local Nd = ns.Needle
+  local nA = math.max(3, #((Nd and Nd.THEME_ORDER) or {}))
+  f.arrowW = math.floor((W - 36 - 8 * (nA - 1)) / nA)      -- une rangée : 3 ou 4 aperçus selon les thèmes
   for k, id in ipairs((Nd and Nd.THEME_ORDER) or {}) do
     local def = ArrowDef(id)
     if def then
-      local c = PU.Card(f, 0, 0, f.cardW, f.arrowH)
+      local c = PU.Card(f, 0, 0, f.arrowW, f.arrowH)
       c.id = id
       c.name = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
       c.name:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -9)
@@ -475,7 +477,7 @@ function S.Open(mode)
       c.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
       c.check:SetSize(20, 20)
       c.check:SetPoint("TOPRIGHT", c, "TOPRIGHT", -4, -4)
-      ArrowPreview(c, id, f.cardW - 16)
+      ArrowPreview(c, id, f.arrowW - 16)
       c:EnableMouse(true)
       c:SetScript("OnMouseUp", function()
         if ns.SetOpt then pcall(ns.SetOpt, "arrowTheme", id) end

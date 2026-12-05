@@ -62,7 +62,7 @@ check(Nd.Theme() == "chevrons", "thème par défaut : chevrons")
 do
   local ids = {}
   for _, c in ipairs(opt.choices) do ids[#ids + 1] = c[1] end
-  check(table.concat(ids, ",") == "chevrons,tuile,biseau" and not opt.multi and not opt.checklist, "liste à choix unique : chevrons, tuile, biseau")
+  check(table.concat(ids, ",") == "chevrons,tuile,biseau,ezpex" and not opt.multi and not opt.checklist, "liste à choix unique : chevrons, tuile, biseau, ezpex")
 end
 -- anciennes valeurs (thèmes retirés, valeur absurde) : chevrons, sans erreur
 for _, old in ipairs({ "goutte", "fleche", "inconnu", 12, true, "__index" }) do
@@ -130,6 +130,13 @@ for _, id in ipairs({ "biseau", "chevrons" }) do
   check(id == "chevrons" and not Nd.THEMES[id].layers[1].tint or id ~= "chevrons" and Nd.THEMES[id].layers[1].tint, id .. " : ordre des couches du graphiste")
   check(math.abs(tile.layers[1].rot - math.rad(70)) < 1e-6 and math.abs(tile.layers[2].rot - math.rad(70)) < 1e-6, id .. " : tout tourne")
   check(tile.text.txt == "11 m" and tile.f.w == 40, id .. " : distance dessus, taille d'une tuile")
+end
+-- thème EZpex : ses couleurs (turquoise devant, orange derrière) ; les autres thèmes gardent celles du graphiste
+do
+  local ez, ch = Nd.THEMES.ezpex, Nd.THEMES.chevrons
+  local a, b = Nd.TintOf(ez, "ahead"), Nd.TintOf(ez, "behind")
+  check(a[1] == 0.36 and a[3] == 1 and b[1] == 1 and b[3] == 0.25, "thème EZpex : turquoise devant, orange derrière")
+  check(Nd.TintOf(ch, "ahead") == Nd.TINT.ahead and Nd.TintOf(nil, "side") == Nd.TINT.side, "autres thèmes : couleurs du graphiste")
 end
 -- les textures livrées existent (TGA 128 × 128 en 32 bits)
 for id, def in pairs(Nd.THEMES) do

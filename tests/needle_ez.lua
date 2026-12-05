@@ -124,6 +124,11 @@ check(st and st.via == "api" and near(st.rel, 0) and st.dist == 50 and st.label 
 check(host == "Dropamine" and frame.alpha == 1, "EZpexAPI : SetArrowHost(\"Dropamine\"), cadre non touché")
 lines = {}
 check(Nd.FillTip(tt) and lines[1] == "Guidage : EZpex" and lines[4] == "Prendre le bateau", "EZpexAPI : infobulle avec le détail")
+_G.EZpexCharacter = { arrow = false } later()
+check(Nd.EzPoll(true) == nil, "EZpexAPI : sa case flèche décochée, rien dans la goutte")
+_G.EZpexCharacter = { arrow = true } later()
+check(Nd.EzPoll(true) and Nd.EzPoll(true).via == "api", "EZpexAPI : sa case flèche cochée, guidage")
+_G.EZpexCharacter = nil later()
 _G.EZpexAPI.Guide = function() return nil end later()
 check(Nd.EzPoll(true) == nil, "EZpexAPI sans guidage : rien")
 Nd.EzRelease()
