@@ -15,6 +15,18 @@ Exemple :
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
+## 3.17.1
+
+> Un look EZpex pour la flèche
+
+### Nouveau
+
+- **Un quatrième look pour la flèche de guidage : EZpex.** Avec EZpex installé, vous pouvez choisir sa propre flèche dans Options > Affichage > Flèche de guidage, avec ses couleurs (turquoise devant, orange derrière). Elle utilise l'image de flèche d'EZpex : elle n'apparaît donc que si cet addon est chargé.
+
+### Changé
+
+- **La goutte respecte le réglage de flèche d'EZpex.** Si vous décochez « Afficher la flèche de direction » dans EZpex, la goutte n'affiche plus non plus son guidage, au lieu de le suivre quand même. Cette case est décochée par défaut chez EZpex : cochez-la pour voir son guidage dans la goutte.
+
 ## 3.17.0
 
 > La goutte devient une flèche de guidage

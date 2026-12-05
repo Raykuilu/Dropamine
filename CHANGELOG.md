@@ -13,6 +13,18 @@ Example:
 Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 -->
 
+## 3.17.1
+
+> An EZpex look for the arrow
+
+### New
+
+- **A fourth look for the guidance arrow: EZpex.** With EZpex installed, you can pick its own arrow in Options > Display > Guidance arrow, in its colours (turquoise ahead, orange behind). It uses the arrow image from EZpex, so it only appears when that addon is loaded.
+
+### Changed
+
+- **The drop respects EZpex's arrow setting.** If you untick "Show the direction arrow" in EZpex, the drop no longer shows its guidance either, instead of following it anyway. Note that this box is unticked by default in EZpex: tick it to see its guidance in the drop.
+
 ## 3.17.0
 
 > The drop becomes a guidance arrow
