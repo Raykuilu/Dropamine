@@ -13,6 +13,19 @@ Example:
 Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 -->
 
+## 3.18.0
+
+> Crafter's Journal as a profession guide
+
+### New
+
+- **Crafter's Journal can now tell you what to do next.** Its current step shows in the profession tile tooltip instead of "Next +1", Alt+click puts the map waypoint, and the toast warns you when the next step is a trip. It needs a route started in Crafter's Journal.
+- **A new "Profession guide" setting picks who guides you.** Automatic (SkillUp if present, otherwise Crafter's Journal), SkillUp, Crafter's Journal or None. A choice whose addon is missing is greyed out.
+
+### Changed
+
+- **The "Link with SkillUp" checkbox is replaced by the "Profession guide" setting.** If you had unticked it, the guide is set to None.
+
 ## 3.17.2
 
 > The EZpex arrow look now shows up

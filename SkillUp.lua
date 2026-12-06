@@ -24,32 +24,55 @@ function SU.API()
   if type(api) ~= "table" or api.version ~= 1 or type(api.Professions) ~= "function" then return nil end
   return api
 end
-function SU.Enabled() return ns.Opt("skillupLink") and SU.API() ~= nil end
+
+-- 3.18.0 : « Guide de métier » : quel addon dit quoi faire ensuite (SkillUp, Crafter's Journal, auto, aucun).
+-- Remplace l'ancienne case « Lien avec SkillUp » : décochée = Aucun.
+SU.GUIDES = { "auto", "skillup", "crafters", "none" }
+function SU.Choice()
+  local ui = ns.db and ns.db.ui
+  local v = ui and ui.profGuide
+  for _, g in ipairs(SU.GUIDES) do if v == g then return v end end
+  if ui and ui.skillupLink == false then return "none" end
+  return "auto"
+end
+-- Le guide réellement utilisé : "skillup", "crafters" ou nil (rien : on garde notre « Prochain +1 »)
+function SU.Used()
+  local c = SU.Choice()
+  if c == "none" then return nil end
+  if (c == "auto" or c == "skillup") and SU.API() then return "skillup" end
+  if (c == "auto" or c == "crafters") and SU.CJ() then return "crafters" end
+  return nil
+end
+function SU.Enabled() return SU.Used() == "skillup" end
+function SU.Available(id)
+  if id == "skillup" then return SU.API() ~= nil end
+  if id == "crafters" then return SU.CJ() ~= nil end
+  return true
+end
 
 -- Réglages -----------------------------------------------------------------------
 SU.OPTIONS = {
-  { type = "check", key = "skillupLink", label = "Lien avec SkillUp", default = true, cmd = "Réglage de ce panneau",
-    help = "Si SkillUp Forever est installé : son étape en cours dans l'infobulle des cases métier (à la place du « Prochain +1 ») et Alt+clic pour le point sur la carte." },
+  { type = "radio", key = "profGuide", label = "Guide de métier", default = "auto", cmd = "Réglage de ce panneau",
+    choices = { { "auto", "Automatique" }, { "skillup", "SkillUp Forever" }, { "crafters", "Crafter's Journal" }, { "none", "Aucun" } },
+    unavailable = function(id) return not SU.Available(id) end,
+    help = "Quel addon te dit quoi faire ensuite : son étape en cours dans l'infobulle des cases métier (à la place du « Prochain +1 ») et Alt+clic pour le point sur la carte. Automatique : SkillUp s'il est là, sinon Crafter's Journal (avec une route commencée)." },
   { type = "check", key = "skillupToasts", label = "Toast quand il faut se déplacer", default = true, cmd = "Réglage de ce panneau",
-    help = "Un toast quand l'étape SkillUp suivante demande d'aller voir un maître, un vendeur ou un donneur de quête." },
+    help = "Un toast quand l'étape suivante du guide de métier demande d'aller voir un maître, un vendeur ou un donneur de quête." },
 }
 local O = ns.Options
 if O then
   O.EXTRA_HOME = O.EXTRA_HOME or {}
   for _, it in ipairs(SU.OPTIONS) do O.EXTRA[#O.EXTRA + 1] = it O.EXTRA_HOME[it.key] = "prof" end
-  if O.GROUPS then
-    O.GROUPS.grpSkillUp = { label = "SkillUp Forever", help = "Actif seulement si l'addon SkillUp Forever est installé.",
-      items = { { "skillupLink", "Lien avec SkillUp" }, { "skillupToasts", "Toast quand il faut se déplacer" } } }
-  end
-  if O.MAP and O.MAP.prof then O.MAP.prof[#O.MAP.prof + 1] = { "SkillUp Forever", { "grpSkillUp" } } end
+  if O.MAP and O.MAP.prof then O.MAP.prof[#O.MAP.prof + 1] = { "Guide de métier", { "profGuide", "skillupToasts" } } end
   O.TEST_FN = O.TEST_FN or {}
-  if O.TEST then O.TEST.grpSkillUp = "group" O.TEST.skillupToasts = "skillupdemo" end
+  if O.TEST then O.TEST.skillupToasts = "skillupdemo" end
 end
 
 -- Lecture -------------------------------------------------------------------------
 SU.cache, SU.dirty = nil, true
 -- [skillLineID] = entrée SkillUp (nom, icône, étapes). Relue seulement si SkillUp a signalé un changement.
 function SU.Read()
+  if SU.Used() == "crafters" then return SU.CJRead() end
   local api = SU.API()
   if not api then return nil end
   SU.Hook()
@@ -67,7 +90,7 @@ function SU.Read()
 end
 function SU.Entry(skill)
   local id = SU.LINES[skill]
-  if not id or not SU.Enabled() then return nil end
+  if not id or not SU.Used() then return nil end
   local map = SU.Read()
   local e = map and map[id]
   if e and type(e.steps) == "table" and type(e.steps[1]) == "table" then return e, id end
@@ -79,10 +102,136 @@ local function NavIndex(e)
   return nil
 end
 
+-- Crafter's Journal (3.18.0) : lu par ses tables globales, sans API publique ; rien de son code n'est recopié.
+-- On lit seulement CraftersJournal:RouteLines(métier) (les lignes de sa route commencée) et, pour le point
+-- sur la carte, CraftersJournal.Waypoints.Mark(npc). Versions testées : 0.76 à 0.79 ; sinon on s'abstient et
+-- l'infobulle garde notre « Prochain +1 ». Chaque appel est sous pcall.
+SU.CJ_KEYS = { blacksmithing = "Blacksmithing", leatherworking = "Leatherworking", alchemy = "Alchemy", tailoring = "Tailoring",
+  engineering = "Engineering", enchanting = "Enchanting", cooking = "Cooking", firstaid = "FirstAid" }
+SU.CJ_MINOR = { 76, 79 }
+SU.CJ_WIDTH = 46 -- caractères par ligne de l'infobulle
+local function CJVersion()
+  local fn = (type(_G.C_AddOns) == "table" and _G.C_AddOns.GetAddOnMetadata) or _G.GetAddOnMetadata
+  if type(fn) ~= "function" then return nil end
+  local ok, v = pcall(fn, "CraftersJournal", "Version")
+  return ok and type(v) == "string" and v or nil
+end
+-- La table de Crafter's Journal si c'est une version connue et qu'elle a bien ce qu'on lit, sinon nil
+function SU.CJ()
+  local cj = rawget(_G, "CraftersJournal")
+  if type(cj) ~= "table" or type(cj.RouteLines) ~= "function" then return nil end
+  local major, minor = (CJVersion() or ""):match("^(%d+)%.(%d+)")
+  minor = tonumber(minor)
+  if tonumber(major) ~= 0 or not minor or minor < SU.CJ_MINOR[1] or minor > SU.CJ_MINOR[2] then return nil end
+  return cj
+end
+-- texte brut : sans couleurs ni icônes en ligne, espaces propres
+local function Clean(v)
+  if type(v) ~= "string" or (ns.IsSecret and ns.IsSecret(v)) then return nil end
+  v = v:gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("%s+", " ")
+  v = v:match("^%s*(.-)%s*$")
+  return v ~= "" and v or nil
+end
+-- coupe à n caractères (UTF-8) avec « … » : l'infobulle ne déborde jamais
+function SU.Fit(text, n)
+  text = tostring(text or "")
+  local chars, count = {}, 0
+  for ch in text:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+    count = count + 1
+    if count > n then break end
+    chars[count] = ch
+  end
+  if count <= n then return text end
+  return table.concat(chars, "", 1, n - 1) .. "…"
+end
+-- une ligne de sa route -> une étape au format de SkillUp
+local function CJStep(l)
+  local kind = l.stepRecipe and "craft" or l.buyRow and "buy" or l.mailRow and "mail" or "go"
+  local nav = type(l.go) == "function" and kind ~= "craft" and kind ~= "mail"
+  local text = Clean(l.bannerTitle) or Clean(l.title)
+  if not text then return nil end
+  return { kind = kind, text = text, detail = Clean(l.sub), nav = nav or nil, spellID = l.stepRecipe, go = nav and l.go or nil, icon = l.icon }
+end
+SU.cjCache = {}
+local function CJNow() return (type(_G.GetTime) == "function" and _G.GetTime()) or 0 end
+-- entrée d'un métier (ou nil : pas de route commencée dans Crafter's Journal)
+function SU.CJEntry(skill)
+  local key, cj = SU.CJ_KEYS[skill], SU.CJ()
+  if not (key and cj) then return nil end
+  local c = SU.cjCache[skill]
+  if c and (InCombat() or (not SU.dirty and CJNow() - c.at < SU.THROTTLE)) then return c.entry end
+  local ok, lines = pcall(cj.RouteLines, cj, key, { lean = true })
+  local entry
+  if ok and type(lines) == "table" then
+    local list, first = {}, nil
+    for _, l in ipairs(lines) do
+      if type(l) == "table" and l.level and not l.done and not l.skipped then
+        list[#list + 1] = l
+        if l.current and not first then first = #list end
+      end
+    end
+    local steps = {}
+    for i = first or 1, #list do
+      local st = CJStep(list[i])
+      if st then steps[#steps + 1] = st end
+      if #steps >= 4 then break end
+    end
+    if #steps > 0 then
+      entry = { cj = true, key = key, skillLineID = SU.LINES[skill], steps = steps, icon = steps[1].icon }
+      local lab = type(cj.ProfLabel) == "function" and select(2, pcall(cj.ProfLabel, cj, key))
+      entry.name = Clean(lab) or key
+    end
+  end
+  SU.cjCache[skill] = { at = CJNow(), entry = entry }
+  return entry
+end
+-- [skillLineID] = entrée, pour les toasts
+function SU.CJRead()
+  local map = {}
+  for skill in pairs(SU.CJ_KEYS) do
+    local e = SU.CJEntry(skill)
+    if e then map[SU.LINES[skill]] = e end
+  end
+  SU.dirty = false
+  return map
+end
+-- infobulle : titre court puis lignes qui tiennent (pas de débordement)
+function SU.CJLines(e)
+  local w = SU.CJ_WIDTH
+  local s1, s2 = e.steps[1], e.steps[2]
+  local L = { "|cffff9d4dCrafter's Journal|r",
+    SU.Fit(Tr["Étape : "] .. s1.text, w) }
+  if s1.detail then L[#L + 1] = "|cffaaaaaa  " .. SU.Fit(s1.detail, w) .. "|r" end
+  if s2 then L[#L + 1] = "|cffaaaaaa" .. SU.Fit(Tr["Ensuite : "] .. s2.text, w) .. "|r" end
+  if NavIndex(e) then L[#L + 1] = "|cff808080" .. Tr["Alt+clic : point sur la carte"] .. "|r" end
+  return L
+end
+-- Alt+clic : point sur la carte vers le premier PNJ des étapes
+function SU.CJAltClick(e)
+  local cj = SU.CJ()
+  local wp = cj and cj.Waypoints
+  local i, s = NavIndex(e)
+  local ok, npcID = false, nil
+  if s and type(s.go) == "function" then ok, npcID = pcall(s.go) end
+  local done = false
+  if ok and npcID and type(wp) == "table" and type(wp.Mark) == "function" then
+    local okM, how = pcall(wp.Mark, npcID)
+    done = okM and how and true or false
+  end
+  if done then
+    if ns.Needle and ns.Needle.Track then
+      local label = s.detail and s.detail:match("^([^·]+)") or s.text
+      pcall(ns.Needle.Track, label and (label:gsub("%s+$", "")) or nil)
+    end
+  else ns.Print(Tr["Pas de lieu pour cette étape."]) end
+  return true
+end
+
 -- Infobulle : remplace le « Prochain +1 » quand SkillUp a un trajet pour ce métier
 function SU.Lines(skill)
   local e = SU.Entry(skill)
   if not e then return nil end
+  if e.cj then return SU.CJLines(e) end
   local s1, s2 = e.steps[1], e.steps[2]
   local L = { "|cff33ff99SkillUp|r " .. Tr["Étape : "] .. tostring(s1.text or "?") }
   if s1.detail and s1.detail ~= "" then L[#L + 1] = "|cffaaaaaa  " .. tostring(s1.detail) .. "|r" end
@@ -94,8 +243,9 @@ end
 -- Alt+clic sur une case métier : true si le clic a été pris en charge
 function SU.OnAltClick(data)
   local skill = type(data) == "table" and data.id
-  if not (skill and SU.LINES[skill]) or not SU.Enabled() then return false end
+  if not (skill and SU.LINES[skill]) or not SU.Used() then return false end
   local e, id = SU.Entry(skill)
+  if e and e.cj then return SU.CJAltClick(e) end
   local api = SU.API()
   local i, s = nil, nil
   if e then i, s = NavIndex(e) end
@@ -123,7 +273,7 @@ SU.last, SU.seeded = {}, false
 function SU.IsRankStep(s) return s.kind == "train" and s.spellID == nil and s.questID == nil and s.itemID == nil end
 local function Travel(s)
   if SU.IsRankStep(s) then return false end
-  return s.kind == "train" or (s.kind == "buy" and s.nav == true)
+  return s.kind == "train" or s.kind == "go" or (s.kind == "buy" and s.nav == true)
 end
 function SU.StepKey(s)
   local id = s.spellID or s.itemID or s.questID
@@ -152,7 +302,7 @@ function SU.Check()
 end
 local pending, waitCombat = false, false
 function SU.Schedule()
-  if pending or not SU.Enabled() then return end
+  if pending or not SU.Used() then return end
   pending = true
   After(SU.THROTTLE, function()
     pending = false
@@ -183,7 +333,7 @@ local function Call(fn, ...) if type(fn) ~= "function" then return nil end local
 -- identifiants de toutes les recettes du métier, ou nil sans SkillUp
 function SU.AllRecipes(skill)
   local id, api = SU.LINES[skill], SU.API()
-  if not (id and api and ns.Opt("skillupLink") and type(api.Recipes) == "function") then return nil end
+  if not (id and api and SU.Choice() ~= "none" and type(api.Recipes) == "function") then return nil end
   local list = Call(api.Recipes, id)
   return type(list) == "table" and list or nil
 end
@@ -286,4 +436,8 @@ if ns.On then
   ns.On("PLAYER_LOGIN", TryHook)
   ns.On("PLAYER_ENTERING_WORLD", function() SU.Hook() end)
   ns.On("PLAYER_REGEN_ENABLED", function() if waitCombat then waitCombat = false SU.Schedule() end end)
+  -- Crafter's Journal n'a pas d'abonnement : on relit quand les sacs ou les métiers changent
+  local function CJChanged() if SU.Used() == "crafters" then SU.dirty = true SU.rev = (SU.rev or 0) + 1 SU.Schedule() end end
+  ns.On("BAG_UPDATE_DELAYED", CJChanged)
+  ns.On("SKILL_LINES_CHANGED", CJChanged)
 end

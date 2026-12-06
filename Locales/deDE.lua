@@ -2251,4 +2251,12 @@ T["Guidage : RestedXP"] = "Führung: RestedXP"
 T["Guidage : Lodestar"] = "Führung: Lodestar"
 T["Nouveauté"] = "Neu"
 T["La goutte devient une flèche vers ton objectif, avec la distance dessus. Elle suit le guidage d'EZpex, de Zygor, de Polestar, de RestedXP ou de Lodestar s'ils sont chargés (leur flèche s'efface alors), sinon le point posé depuis SkillUp (Alt+clic). Choisis son look :"] = "Der Tropfen wird zum Pfeil zu deinem Ziel, mit der Entfernung darauf. Er folgt der Führung von EZpex, Zygor, Polestar, RestedXP oder Lodestar, falls geladen (deren Pfeil verschwindet dann), sonst dem von SkillUp gesetzten Punkt (Alt+Klick). Wähle sein Aussehen:"
+
+T["Guide de métier"] = "Berufsführer"
+T["Automatique"] = "Automatisch"
+T["Crafter's Journal"] = "Crafter's Journal"
+T["(absent)"] = "(nicht installiert)"
+T["Pas de lieu pour cette étape."] = "Kein Ort für diesen Schritt."
+T["Quel addon te dit quoi faire ensuite : son étape en cours dans l'infobulle des cases métier (à la place du « Prochain +1 ») et Alt+clic pour le point sur la carte. Automatique : SkillUp s'il est là, sinon Crafter's Journal (avec une route commencée)."] = "Welches Addon dir sagt, was als Nächstes zu tun ist: sein aktueller Schritt im Tooltip der Berufskacheln (statt „Nächstes +1“) und Alt+Klick für den Kartenpunkt. Automatisch: SkillUp, falls vorhanden, sonst Crafter's Journal (mit begonnener Route)."
+T["Un toast quand l'étape suivante du guide de métier demande d'aller voir un maître, un vendeur ou un donneur de quête."] = "Ein Toast, wenn der nächste Schritt des Berufsführers einen Lehrer, Händler oder Questgeber verlangt."
 end)

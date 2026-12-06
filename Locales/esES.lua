@@ -2251,4 +2251,12 @@ T["Guidage : RestedXP"] = "Guía: RestedXP"
 T["Guidage : Lodestar"] = "Guía: Lodestar"
 T["Nouveauté"] = "Novedad"
 T["La goutte devient une flèche vers ton objectif, avec la distance dessus. Elle suit le guidage d'EZpex, de Zygor, de Polestar, de RestedXP ou de Lodestar s'ils sont chargés (leur flèche s'efface alors), sinon le point posé depuis SkillUp (Alt+clic). Choisis son look :"] = "La gota se convierte en una flecha hacia tu objetivo, con la distancia encima. Sigue la guía de EZpex, Zygor, Polestar, RestedXP o Lodestar si están cargados (su flecha se desvanece), si no el punto puesto desde SkillUp (Alt+clic). Elige su aspecto:"
+
+T["Guide de métier"] = "Guía de oficio"
+T["Automatique"] = "Automático"
+T["Crafter's Journal"] = "Crafter's Journal"
+T["(absent)"] = "(no instalado)"
+T["Pas de lieu pour cette étape."] = "Sin lugar para este paso."
+T["Quel addon te dit quoi faire ensuite : son étape en cours dans l'infobulle des cases métier (à la place du « Prochain +1 ») et Alt+clic pour le point sur la carte. Automatique : SkillUp s'il est là, sinon Crafter's Journal (avec une route commencée)."] = "Qué addon te dice qué hacer a continuación: su paso actual en el tooltip de las casillas de oficio (en lugar de «Siguiente +1») y Alt+clic para el punto en el mapa. Automático: SkillUp si está, si no Crafter's Journal (con una ruta empezada)."
+T["Un toast quand l'étape suivante du guide de métier demande d'aller voir un maître, un vendeur ou un donneur de quête."] = "Un toast cuando el siguiente paso de la guía de oficio pide ver a un maestro, un vendedor o un dador de misiones."
 end)

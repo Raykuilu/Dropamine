@@ -15,6 +15,19 @@ Exemple :
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
+## 3.18.0
+
+> Crafter’s Journal comme guide de métier
+
+### Nouveau
+
+- **Crafter’s Journal peut maintenant te dire quoi faire ensuite.** Son étape en cours s’affiche dans l’infobulle des cases métier à la place de « Prochain +1 », Alt+clic pose le point sur la carte, et le toast te prévient quand l’étape suivante est un déplacement. Il faut une route commencée dans Crafter’s Journal.
+- **Un réglage « Guide de métier » choisit qui te guide.** Automatique (SkillUp s’il est là, sinon Crafter’s Journal), SkillUp, Crafter’s Journal ou Aucun. Un choix dont l’addon est absent est grisé.
+
+### Changé
+
+- **La case « Lien avec SkillUp » est remplacée par le réglage « Guide de métier ».** Si tu l’avais décochée, le guide passe sur Aucun.
+
 ## 3.17.2
 
 > Le look EZpex de la flèche apparaît enfin

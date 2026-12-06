@@ -709,6 +709,11 @@ local function MakeDropdown(box, it, x, y)
     for _, ch in ipairs(it.choices) do
       local info = _G.UIDropDownMenu_CreateInfo()
       info.text, info.value = Tr[ch[2]], ch[1]
+      -- 3.18.0 : un choix dont l'addon est absent est grisé (it.unavailable)
+      if it.unavailable then
+        local okU, gone = pcall(it.unavailable, ch[1])
+        if okU and gone then info.text, info.disabled, info.notCheckable = Tr[ch[2]] .. " " .. Tr["(absent)"], true, true end
+      end
       info.checked = (Options.Get(it.key) == ch[1])
       info.func = function()
         Options.Set(it.key, ch[1])

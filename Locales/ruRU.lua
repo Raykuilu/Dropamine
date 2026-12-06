@@ -2250,4 +2250,12 @@ T["Guidage : RestedXP"] = "Навигация: RestedXP"
 T["Guidage : Lodestar"] = "Навигация: Lodestar"
 T["Nouveauté"] = "Новинка"
 T["La goutte devient une flèche vers ton objectif, avec la distance dessus. Elle suit le guidage d'EZpex, de Zygor, de Polestar, de RestedXP ou de Lodestar s'ils sont chargés (leur flèche s'efface alors), sinon le point posé depuis SkillUp (Alt+clic). Choisis son look :"] = "Капля становится стрелкой к вашей цели, с расстоянием на ней. Она следует навигации EZpex, Zygor, Polestar, RestedXP или Lodestar, если они загружены (их стрелка исчезает), иначе точке из SkillUp (Alt+клик). Выберите вид:"
+
+T["Guide de métier"] = "Гид по профессии"
+T["Automatique"] = "Автоматически"
+T["Crafter's Journal"] = "Crafter's Journal"
+T["(absent)"] = "(не установлен)"
+T["Pas de lieu pour cette étape."] = "Для этого шага нет места."
+T["Quel addon te dit quoi faire ensuite : son étape en cours dans l'infobulle des cases métier (à la place du « Prochain +1 ») et Alt+clic pour le point sur la carte. Automatique : SkillUp s'il est là, sinon Crafter's Journal (avec une route commencée)."] = "Какой аддон подсказывает, что делать дальше: его текущий шаг в подсказке плитки профессии (вместо «Следующий +1») и Alt+клик для метки на карте. Автоматически: SkillUp, если он есть, иначе Crafter's Journal (с начатым маршрутом)."
+T["Un toast quand l'étape suivante du guide de métier demande d'aller voir un maître, un vendeur ou un donneur de quête."] = "Всплывающее сообщение, когда следующий шаг гида по профессии требует идти к учителю, торговцу или квестодателю."
 end)

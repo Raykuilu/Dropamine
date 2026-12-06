@@ -21,7 +21,12 @@ local function check(ok, what) if not ok then fail = fail + 1 print("ÉCHEC :", 
 -- absent
 check(SU.Lines("tailoring") == nil, "sans SkillUp : rien")
 check(SU.OnAltClick({ id = "tailoring" }) == false, "sans SkillUp : l'Alt+clic reste un clic normal")
-check(ns.Options.GROUPS.grpSkillUp and ns.Options.EXTRA_HOME.skillupLink == "prof", "réglages rangés dans Métiers")
+check(ns.Options.EXTRA_HOME.profGuide == "prof" and ns.Options.EXTRA_HOME.skillupToasts == "prof", "réglages rangés dans Métiers")
+local guideOpt
+for _, it in ipairs(ns.Options.EXTRA) do if it.key == "profGuide" then guideOpt = it end end
+check(guideOpt and guideOpt.type == "radio" and guideOpt.default == "auto" and #guideOpt.choices == 4, "Guide de métier : radio à 4 choix, automatique par défaut")
+check(SU.Choice() == "auto" and SU.Used() == nil, "sans aucun guide : rien")
+check(guideOpt.unavailable("skillup") and guideOpt.unavailable("crafters") and not guideOpt.unavailable("auto") and not guideOpt.unavailable("none"), "choix grisés si l'addon est absent")
 
 -- faux SkillUp
 local loading, calls, navigated = true, 0, nil
@@ -114,6 +119,67 @@ check(SU.RecipeOwner(9206) == "tailoring", "métier d'une recette")
 ui.skillupLink = false
 check(SU.Lines("tailoring") == nil, "lien coupé : rien dans l'infobulle")
 check(SU.AllRecipes("tailoring") == nil, "lien coupé : pas de liste complète")
+
+ui.skillupLink = nil
+check(SU.Choice() == "auto", "ancienne case décochée = Aucun, sinon Automatique")
+ui.profGuide = "crafters"
+check(SU.Used() == nil and SU.Lines("tailoring") == nil, "Crafter's Journal choisi mais absent : rien")
+ui.profGuide = nil
+
+-- Crafter's Journal (faux) : sa version, ses lignes de route
+local ver = "0.76.0"
+_G.C_AddOns = { GetAddOnMetadata = function(_, k) return k == "Version" and ver or nil end }
+local cjLines, marked
+local function Route() return {
+  { title = "|cffffffffFabrique 12× Runed Copper Rod|r", level = "187–195", stepRecipe = 7, current = true, sub = "|cff999999Cuivre|r" },
+  { title = "Acheter 30× Coal chez le vendeur extrêmement bavard de la grande ville de Forgefer", level = "195–200", buyRow = "x", go = function() return 77 end },
+  { title = "Fait", level = "1–5", done = true },
+  { total = true, title = "Total" } } end
+_G.CraftersJournal = { RouteLines = function(self, key) cjLines = cjLines or {} cjLines[key] = true if key ~= "Blacksmithing" then return {} end return Route() end,
+  ProfLabel = function(self, key) return "Forge" end,
+  Waypoints = { Mark = function(id) marked = id return "game" end } }
+check(SU.Used() == "skillup", "automatique : SkillUp d'abord quand les deux sont là")
+_G.SkillUpForever = nil
+check(SU.Used() == "crafters" and SU.Choice() == "auto", "automatique : Crafter's Journal si SkillUp est absent")
+local C = SU.Lines("blacksmithing")
+check(C and C[1]:find("Crafter's Journal") and C[2]:find("Étape : Fabrique 12× Runed Copper Rod") and cjLines.Blacksmithing, "infobulle Crafter's Journal : étape en cours")
+check(C[3]:find("Cuivre") and not C[3]:find("|cff999999"), "détail sans codes de couleur en double")
+local widest = 0
+for _, l in ipairs(C) do local plain = l:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") widest = math.max(widest, utf8.len(plain)) end
+check(widest <= SU.CJ_WIDTH, "infobulle : aucune ligne plus large que " .. SU.CJ_WIDTH .. " (" .. widest .. ")")
+check(C[4] and C[4]:find("…") and C[5]:find("Alt%+clic"), "ligne trop longue coupée avec …, Alt+clic proposé")
+check(SU.Lines("mining") == nil, "métier que Crafter's Journal ne guide pas : rien")
+check(SU.OnAltClick({ id = "blacksmithing" }) == true and marked == 77, "Alt+clic : point posé par Crafter's Journal")
+-- versions inconnues : on s'abstient
+ver = "0.80.0" SU.cjCache = {}
+check(SU.CJ() == nil and SU.Lines("blacksmithing") == nil, "version inconnue : repli sur Prochain +1")
+ver = "1.0.0" check(SU.CJ() == nil, "autre version majeure : refusée")
+ver = nil check(SU.CJ() == nil, "version illisible : refusée")
+ver = "0.76.0"
+-- une erreur dans Crafter's Journal ne casse rien
+_G.CraftersJournal.RouteLines = function() error("boum") end
+SU.cjCache = {}
+check(SU.Lines("blacksmithing") == nil, "erreur de Crafter's Journal : rien, pas de plantage")
+_G.CraftersJournal.RouteLines = function(self, key) return key == "Blacksmithing" and Route() or {} end
+SU.cjCache = {}
+-- choix explicites
+ui.profGuide = "none" check(SU.Used() == nil and SU.Lines("blacksmithing") == nil, "Aucun : rien")
+ui.profGuide = "skillup" check(SU.Used() == nil, "SkillUp choisi mais absent : rien (pas de Crafter's Journal en douce)")
+ui.profGuide = "crafters" check(SU.Used() == "crafters" and not guideOpt.unavailable("crafters"), "Crafter's Journal choisi : actif, choix dégrisé")
+-- toast : une étape où se déplacer (premier passage = amorçage, pas de toast)
+local nt = #toasts
+SU.cjCache, SU.dirty = {}, true SU.seeded, SU.last = false, {}
+SU.Check()
+check(#toasts == nt, "Crafter's Journal : premier passage sans toast")
+cjLines = nil
+local route2 = Route()
+route2[1].current, route2[1].done = nil, true
+route2[2].current = true
+_G.CraftersJournal.RouteLines = function(self, key) return key == "Blacksmithing" and route2 or {} end
+SU.cjCache, SU.dirty = {}, true
+SU.Check()
+check(#toasts == nt + 1, "Crafter's Journal : toast quand l'étape demande de se déplacer")
+ui.profGuide = nil
 
 print(fail == 0 and "OK : lien avec SkillUp" or (fail .. " échec(s)"))
 os.exit(fail == 0 and 0 or 1)
