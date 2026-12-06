@@ -63,12 +63,12 @@ assert(loadfile("DebugWindow.lua"))("Dropamine", ns)
 assert(loadfile("ProgressUI.lua"))("Dropamine", ns)
 assert(loadfile("Setup.lua"))("Dropamine", ns)
 local S = ns.Setup
-assert(#S.STEPS == 9, "9 pages : " .. #S.STEPS)
+assert(#S.STEPS == 10, "10 pages : " .. #S.STEPS)
 local ok, err = pcall(S.Open)
 assert(ok, "ouverture : " .. tostring(err))
 local f = _G.DropamineSetupFrame
 assert(f and f._tpl == "PortraitFrameTemplate", "cadre du jeu à portrait")
-assert(#f.dots == 9 and #f.themeCards == 3, "points et aperçus")
+assert(#f.dots == 10 and #f.themeCards == 3, "points et aperçus")
 for i = 1, #S.STEPS do
   local okS, e = pcall(S.Show, i) assert(okS, "page " .. i .. " : " .. tostring(e))
 end

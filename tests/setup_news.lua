@@ -88,7 +88,10 @@ local function frameShown() local f = _G.DropamineSetupFrame return f and f:IsSh
 -- la visite complète contient l'étape, avant « C'est prêt ! »
 local idx
 for i, st in ipairs(S.STEPS) do if st.title == "Flèche de guidage" then idx = i end end
-check(idx and idx == #S.STEPS - 1 and S.STEPS[idx].arrows, "visite complète : étape Flèche de guidage avant le récap")
+check(idx and idx == #S.STEPS - 2 and S.STEPS[idx].arrows, "visite complète : étape Flèche de guidage")
+local gidx
+for i, st in ipairs(S.STEPS) do if st.title == "Guide de métier" then gidx = i end end
+check(gidx and gidx == #S.STEPS - 1 and S.STEPS[gidx].guides, "visite complète : étape Guide de métier avant le récap")
 check(S.STEPS[idx].checks[1][1] == "needle" and S.STEPS[idx].text:find("EZpex") and S.STEPS[idx].text:find("Zygor")
   and S.STEPS[idx].text:find("Polestar") and S.STEPS[idx].text:find("RestedXP"), "case needle et addons pris en charge cités")
 
@@ -118,13 +121,36 @@ check(not frameShown(), "visite faite : rien au rechargement")
 boot({ setupDone = true, tourVersion = S.TOUR_VERSION })
 f = _G.DropamineSetupFrame
 check(frameShown() and S.mode == "news", "déjà validée : visite rapide")
-check(#S.NEWS_STEPS == 1 and not shown(f.themeCards[1]) and shown(f.arrowCards[1]), "visite rapide : une seule étape, la flèche")
+check(#S.NEWS_STEPS == 2 and #S.newsList == 2 and not shown(f.themeCards[1]) and shown(f.arrowCards[1]), "visite rapide (rien vu) : flèche puis guide")
 check(not shown(f.prev) and shown(f.skip), "visite rapide : Passer, pas de Précédent")
 check(not shown(f.dots[1]) and not shown(f.dots[9]), "visite rapide : pas de points")
 S.Close(true)
 check(ui.newsVersion == S.NEWS_VERSION and ui.setupDone, "Valider : nouveauté vue")
 boot(ui)
 check(not frameShown(), "nouveauté vue : ne revient pas")
+
+-- a déjà vu la nouveauté 1 : seulement le guide de métier, une seule fois
+local guideCalls = {}
+ns.SkillUp = { Choice = function() return ui.profGuide or "auto" end, Available = function(id) return id ~= "crafters" end }
+boot({ setupDone = true, tourVersion = S.TOUR_VERSION, newsVersion = 1 })
+f = _G.DropamineSetupFrame
+check(frameShown() and S.mode == "news" and #S.newsList == 1 and S.newsList[1].guides, "nouveauté 1 déjà vue : seulement l'étape Guide de métier")
+check(shown(f.guideCards[1]) and shown(f.guideCards[4]) and shown(f.guideLabel) and not shown(f.arrowCards[1]), "page du guide : quatre choix visibles, flèche masquée")
+check(f.checks[1].cb:IsShown() and f.checks[1].cfg[1] == "skillupToasts", "page du guide : case du toast")
+check(not shown(f.prev) and shown(f.skip) and f.nextBtn ~= nil, "une seule étape : Valider, pas de Précédent")
+f.guideCards[2]:GetScript("OnMouseUp")()
+check(ui.profGuide == "skillup", "clic sur SkillUp : profGuide enregistré")
+f.guideCards[3]:GetScript("OnMouseUp")()
+check(ui.profGuide == "skillup", "Crafter's Journal absent : clic sans effet")
+f.guideCards[4]:GetScript("OnMouseUp")()
+check(ui.profGuide == "none", "clic sur Aucun")
+f.guideCards[1]:GetScript("OnMouseUp")()
+check(ui.profGuide == "auto", "clic sur Automatique")
+S.Close(true)
+boot(ui)
+check(not frameShown(), "guide vu : ne revient pas")
+ns.SkillUp = nil
+for k in pairs(ui) do ui[k] = nil end
 
 -- Passer
 boot({ setupDone = true, tourVersion = S.TOUR_VERSION })
@@ -134,7 +160,7 @@ boot(ui)
 check(not frameShown(), "après Passer : ne revient pas")
 -- bouton Valider
 boot({ setupDone = true, tourVersion = S.TOUR_VERSION })
-f.nextBtn:GetScript("OnClick")(f.nextBtn)
+f.nextBtn:GetScript("OnClick")(f.nextBtn) f.nextBtn:GetScript("OnClick")(f.nextBtn)
 check(ui.newsVersion == S.NEWS_VERSION and not frameShown(), "bouton Valider : fermé et mémorisé")
 
 -- compte existant sans visite validée ancienne (tourVersion 1) : visite complète, qui contient l'étape
@@ -160,7 +186,11 @@ _G.DropamineSetupFrame:Hide()
 ns.SlashExt.setup("news")
 check(frameShown() and S.mode == "news", "/drop setup news : visite rapide")
 ns.SlashExt.setup("")
-check(S.mode == "tour" and #S.STEPS == 9, "/drop setup : visite complète")
+check(S.mode == "tour" and #S.STEPS == 10, "/drop setup : visite complète")
+-- rejouer la nouveauté quand tout est vu : la dernière étape
+ui.newsVersion = S.NEWS_VERSION
+ns.SlashExt.setup("news")
+check(S.mode == "news" and #S.newsList == 1 and S.newsList[1].guides, "/drop setup news après tout vu : la dernière nouveauté")
 
 print(fail == 0 and "OK : visite — étape Flèche de guidage, visite rapide pour ceux qui ont déjà validé, Passer, combat" or (fail .. " échec(s)"))
 os.exit(fail == 0 and 0 or 1)

@@ -53,9 +53,13 @@ local function OpenProgress(tab) if ns.ProgressUI and ns.ProgressUI.Open then pc
 -- Les pages : titre, icône, texte, cases (option, défaut actif ?, libellé), boutons
 -- 3.13.0 : 8 pages (Gains, Montée de niveau et Paliers réunis dans « Récompenses »), une icône du jeu par page
 local ICONS = "Interface\\Icons\\"
-local ARROW_STEP = { title = "Flèche de guidage", icon = ICONS .. "INV_Misc_Map_01", arrows = true,
+local ARROW_STEP = { title = "Flèche de guidage", icon = ICONS .. "INV_Misc_Map_01", arrows = true, since = 1,
   text = "La goutte devient une flèche vers ton objectif, avec la distance dessus. Elle suit le guidage d'EZpex, de Zygor, de Polestar, de RestedXP ou de Lodestar s'ils sont chargés (leur flèche s'efface alors), sinon le point posé depuis SkillUp (Alt+clic). Choisis son look :",
   checks = { { "needle", true, "Flèche de guidage dans la goutte" } } }
+-- 3.18.0 : le guide de métier (SkillUp Forever ou Crafter's Journal) ; since = la version des nouveautés qui l'apporte
+local GUIDE_STEP = { title = "Guide de métier", icon = ICONS .. "INV_Misc_Book_09", guides = true, since = 2,
+  text = "Qui te dit quoi faire ensuite pour monter tes métiers, dans l'infobulle des cases et au Alt+clic ? SkillUp Forever, Crafter's Journal (avec une route commencée), le premier des deux qui est là, ou personne. Choisis :",
+  checks = { { "skillupToasts", true, "Toast quand il faut se déplacer" } } }
 S.STEPS = {
   { title = "Bienvenue dans Dropamine", icon = "logo",
     text = "Dropamine rend ta progression visible : chaque compétence, chaque métier et ton niveau total, avec de petites récompenses à chaque pas. Cette visite dure une minute, tu peux tout essayer et couper ce qui ne te plaît pas." },
@@ -92,6 +96,7 @@ S.STEPS = {
     actions = { { "Tester l'alerte de butin", TestLoot }, { "Choisir les qualités", OpenLootSettings } } },
   -- 3.17.0 : la flèche de guidage (aussi proposée seule aux joueurs qui ont déjà validé la visite, voir S.NEWS_VERSION)
   ARROW_STEP,
+  GUIDE_STEP,
   { title = "C'est prêt !", icon = ICONS .. "INV_Misc_Note_01", recap = true,
     -- 3.10.0 : les deux addons qui complètent Dropamine (facultatifs)
     text = "Tout se règle dans les Options. Commandes utiles : /drop (panneau), /drop progression, /drop chasse, /drop setup (rouvrir cette visite).\n\nPour aller plus loin (facultatif) : Dungeon Journal complète la Chasse et le collection log, SkillUp Forever ajoute son trajet de métier dans les cases. Bon jeu !",
@@ -183,6 +188,20 @@ local function PaintArrowCards(f)
     c.check:SetShown(on)
   end
 end
+-- 3.18.0 : les quatre choix du guide de métier, cliquables ; grisés si l'addon est absent
+local function GuideChoice() local SU = ns.SkillUp return SU and SU.Choice and SU.Choice() or "auto" end
+local function GuideOk(id) local SU = ns.SkillUp return not (SU and SU.Available) or SU.Available(id) end
+local function PaintGuideCards(f)
+  if not (f and f.guideCards) then return end
+  local cur, PU = GuideChoice(), ns.ProgressUI
+  for _, c in ipairs(f.guideCards) do
+    local on, ok = c.id == cur, GuideOk(c.id)
+    if PU and PU.PaintCard then PU.PaintCard(c, on) end
+    if ok then c.name:SetTextColor(on and 1 or 0.85, on and 0.82 or 0.77, on and 0 or 0.54) else c.name:SetTextColor(0.5, 0.5, 0.5) end
+    c.desc:SetText(ok and "" or Tr["(absent)"])
+    c.check:SetShown(on)
+  end
+end
 local function ArrowPreview(card, id, w)
   local def, Nd = ArrowDef(id), ns.Needle
   if not (def and Nd and Nd.TINT) then return end
@@ -206,7 +225,7 @@ end
 local frame
 local step = 1
 -- étapes affichées : la visite complète, ou la nouveauté seule (S.mode == "news")
-local function Cur() return S.mode == "news" and S.NEWS_STEPS or S.STEPS end
+local function Cur() return S.mode == "news" and (S.newsList or S.NEWS_STEPS) or S.STEPS end
 S.MAX_CHECKS, S.MAX_ACTIONS = 5, 3
 
 -- récap de la dernière page : ce qui est activé ou coupé, et le thème
@@ -271,6 +290,16 @@ function S.Show(i)
     PaintArrowCards(frame)
     y = y + 16 + frame.arrowH + 10
   end
+  -- choix du guide de métier (3.18.0)
+  local gd = st.guides and true or false
+  frame.guideLabel:SetShown(gd)
+  for _, c in ipairs(frame.guideCards) do c:SetShown(gd) end
+  if gd then
+    Pos(frame.guideLabel, 22, y)
+    for k, c in ipairs(frame.guideCards) do Pos(c, 18 + (k - 1) * (frame.guideW + 8), y + 16) end
+    PaintGuideCards(frame)
+    y = y + 16 + frame.guideH + 10
+  end
   -- cases à cocher : sur deux colonnes au-delà de deux
   local nc = st.checks and #st.checks or 0
   for k, row in ipairs(frame.checks) do
@@ -327,8 +356,20 @@ S.TOUR_VERSION = 2
 -- 3.17.0 : nouveautés. Les joueurs qui ont déjà validé la visite ne la repassent pas : une visite rapide d'une seule
 -- étape (S.NEWS_STEPS) s'ouvre une fois, tant que leur ui.newsVersion est plus ancien. À relever à chaque nouveauté
 -- (et y ajouter l'étape). Validée ou passée, ou la visite complète faite, elle ne revient plus.
-S.NEWS_VERSION = 1
-S.NEWS_STEPS = { ARROW_STEP }
+S.NEWS_VERSION = 2
+S.NEWS_STEPS = { ARROW_STEP, GUIDE_STEP }
+-- seulement les étapes que le joueur n'a pas encore vues (ui.newsVersion plus ancien que leur `since`) ;
+-- rejouée (/drop setup news) alors qu'il a tout vu : la dernière nouveauté
+function S.NewsList()
+  local seen = tonumber(UIDB().newsVersion) or 0
+  local list, last = {}, {}
+  for _, st in ipairs(S.NEWS_STEPS) do
+    if (st.since or 1) > seen then list[#list + 1] = st end
+    if (st.since or 1) == S.NEWS_VERSION then last[#last + 1] = st end
+  end
+  if #list == 0 then list = #last > 0 and last or S.NEWS_STEPS end
+  return list
+end
 function S.Close(done)
   if done then
     local ui = UIDB()
@@ -363,6 +404,7 @@ function S.Open(mode)
   local PU = ns.ProgressUI
   if not (PU and PU.Card and PU.Button and _G.UIParent) then return end
   S.mode = mode == "news" and "news" or "tour"
+  S.newsList = S.mode == "news" and S.NewsList() or nil
   if frame then frame:Show() S.Show(1) return end
   -- les registres de widgets n'existent qu'après la première ouverture de la fenêtre Progression
   PU.cards, PU.buttons, PU.texts, PU.pillGroups = PU.cards or {}, PU.buttons or {}, PU.texts or {}, PU.pillGroups or {}
@@ -490,6 +532,33 @@ function S.Open(mode)
       c:Hide()
       f.arrowCards[#f.arrowCards + 1] = c
     end
+  end
+  -- choix du guide de métier : quatre cartes cliquables (3.18.0)
+  f.guideLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  f.guideLabel:SetText(Tr["Guide de métier"])
+  f.guideH, f.guideCards = 44, {}
+  f.guideW = math.floor((W - 36 - 8 * 3) / 4)
+  for k, g in ipairs({ { "auto", "Automatique" }, { "skillup", "SkillUp Forever" }, { "crafters", "Crafter's Journal" }, { "none", "Aucun" } }) do
+    local c = PU.Card(f, 0, 0, f.guideW, f.guideH)
+    c.id = g[1]
+    c.name = c:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    c.name:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -9)
+    c.name:SetText(Tr[g[2]])
+    c.desc = c:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    c.desc:SetPoint("TOPLEFT", c.name, "BOTTOMLEFT", 0, -4)
+    c.check = c:CreateTexture(nil, "OVERLAY")
+    c.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    c.check:SetSize(20, 20)
+    c.check:SetPoint("TOPRIGHT", c, "TOPRIGHT", -2, -2)
+    c:EnableMouse(true)
+    c:SetScript("OnMouseUp", function()
+      if not GuideOk(g[1]) then return end
+      if ns.SetOpt then pcall(ns.SetOpt, "profGuide", g[1]) end
+      if ns.Options and ns.Options.Sync then pcall(ns.Options.Sync) end
+      PaintGuideCards(f)
+    end)
+    c:Hide()
+    f.guideCards[k] = c
   end
   -- boutons d'essai (3 maximum)
   f.actions = {}

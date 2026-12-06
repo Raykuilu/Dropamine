@@ -21,6 +21,7 @@ Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 
 - **Crafter's Journal can now tell you what to do next.** Its current step shows in the profession tile tooltip instead of "Next +1", Alt+click puts the map waypoint, and the toast warns you when the next step is a trip. It needs a route started in Crafter's Journal.
 - **A new "Profession guide" setting picks who guides you.** Automatic (SkillUp if present, otherwise Crafter's Journal), SkillUp, Crafter's Journal or None. A choice whose addon is missing is greyed out.
+- **A short setup step shows the new guide choice once.** Players who already saw the arrow step only get this new step; replay it with /drop setup news.
 
 ### Changed
 
