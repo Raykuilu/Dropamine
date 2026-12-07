@@ -1,4 +1,4 @@
--- Panneau masqué (3.18.1) : il reste masqué après un /reload, avec le profil par personnage.
+-- Panneau masqué (3.19.0) : il reste masqué après un /reload, avec le profil par personnage.
 -- Usage, depuis la racine de l'addon : lua tests/panel_hidden.lua   (code de retour 1 en cas d'échec)
 local function read(p) local f = assert(io.open(p, "rb")) local s = f:read("*a"):gsub("\r", "") f:close() return s end
 local fail = 0

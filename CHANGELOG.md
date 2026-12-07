@@ -13,21 +13,21 @@ Example:
 Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 -->
 
-## 3.18.1
+## 3.19.0
 
-> Notifications stay where you put them
+> An edit mode like the game’s own
+
+### Changed
+- **The edit mode window now looks like the game's own.** It was tall and had its own style. It now uses the game's dialog, sliders and buttons, with one section open at a time.
+- **The edit mode window can be moved anywhere.** It was stuck to the panel and followed it. Drag it by its title; it stays where you leave it.
+- **The sample notification now has the same box as the game’s edit mode.** It only had a thin border. A blue box named Dropamine Toasts covers it, turns yellow when selected, and drags the notifications.
 
 ### Fixed
-- **Notifications now stay where you drag them.** Moving them in the game's Edit Mode, or sideways in free position, could send them back next to the panel, sometimes over the minimap. They now keep their place after a reload and stay on screen if your window or UI scale changes.
+- **Notifications now stay where you drag them.** Moving them in the game's Edit Mode, or sideways in free position, could send them back next to the panel, sometimes over the minimap. They now keep their place after a reload and stay on screen if your window or UI scale changes. Thanks to XalaMental for the report.
 - **Moving notifications now shows a sample to drag.** /drop drops move only showed a label you could not grab. A sample notification now stays on screen until you type the command again.
 - **A hidden panel stays hidden.** Closing it with /drop or the minimap button was forgotten, so it came back after a reload. It now stays as you left it.
 - **"Full settings" now works in edit mode.** The button of the panel's edit window did nothing. It now opens the full settings window on top.
 - **In edit mode, clicking the panel no longer opens a skill.** Clicks went through to the tiles and could open the goal box. The whole panel is now covered, and the settings window stays still while you drag a slider.
-
-### Changed
-- **The sample notification now has the same box as the game’s edit mode.** It only had a thin border. A blue box named Dropamine Toasts covers it, turns yellow when selected, and drags the notifications.
-- **The edit mode window can be moved anywhere.** It was stuck to the panel and followed it. Drag it by its title; it stays where you leave it.
-- **The edit mode window now looks like the game's own.** It was tall and had its own style. It now uses the game's dialog, sliders and buttons, with one section open at a time.
 
 ## 3.18.0
 

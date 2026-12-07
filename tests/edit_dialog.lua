@@ -1,4 +1,4 @@
--- Fenêtre du mode édition (3.18.1), aspect de la boîte du jeu : cadre natif, une seule section ouverte,
+-- Fenêtre du mode édition (3.19.0), aspect de la boîte du jeu : cadre natif, une seule section ouverte,
 -- curseurs et menus natifs (ou repli aux mêmes textures), boutons rouges empilés.
 -- Usage, depuis la racine de l'addon : lua tests/edit_dialog.lua   (code de retour 1 en cas d'échec)
 _G.unpack = _G.unpack or table.unpack

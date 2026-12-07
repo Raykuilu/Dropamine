@@ -15,21 +15,21 @@ Exemple :
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
-## 3.18.1
+## 3.19.0
 
-> Les notifications restent où tu les poses
+> Un mode édition comme celui du jeu
+
+### Changé
+- **La fenêtre du mode édition ressemble maintenant à celle du jeu.** Elle était longue et avait son propre style. Elle reprend le cadre, les curseurs et les boutons du jeu, avec une seule section ouverte à la fois.
+- **La fenêtre du mode édition se place où tu veux.** Elle restait collée au panneau et le suivait. Glisse-la par son titre : elle reste là où tu la laisses.
+- **La notification d’exemple a le même calque que le mode édition du jeu.** Elle n’avait qu’un liseré. Un calque bleu « Toasts Dropamine » la couvre, passe au jaune quand on le choisit et déplace les notifications.
 
 ### Corrigé
-- **Les notifications restent maintenant où tu les glisses.** Les déplacer avec le mode édition du jeu, ou de côté en position libre, pouvait les renvoyer près du panneau, parfois sur la minicarte. Elles gardent leur place après un rechargement et restent à l’écran si la fenêtre ou l’échelle de l’interface change.
+- **Les notifications restent maintenant où tu les glisses.** Les déplacer avec le mode édition du jeu, ou de côté en position libre, pouvait les renvoyer près du panneau, parfois sur la minicarte. Elles gardent leur place après un rechargement et restent à l’écran si la fenêtre ou l’échelle de l’interface change. Merci à XalaMental pour le signalement.
 - **Déplacer les notifications montre maintenant un exemple à glisser.** /drop drops move ne montrait qu’une étiquette impossible à attraper. Une notification d’exemple reste à l’écran jusqu’à ce que tu retapes la commande.
 - **Un panneau masqué reste masqué.** Le fermer avec /drop ou le bouton de minicarte était oublié : il revenait après un rechargement. Il reste maintenant comme tu l’as laissé.
 - **« Paramètres complets » fonctionne maintenant en mode édition.** Le bouton de la fenêtre d’édition du panneau ne faisait rien. Il ouvre maintenant tous les réglages par-dessus.
 - **En mode édition, cliquer sur le panneau n’ouvre plus une compétence.** Les clics traversaient jusqu’aux cases et pouvaient ouvrir la boîte d’objectif. Tout le panneau est maintenant couvert, et la fenêtre de réglages reste immobile pendant que tu glisses un curseur.
-
-### Changé
-- **La notification d’exemple a le même calque que le mode édition du jeu.** Elle n’avait qu’un liseré. Un calque bleu « Toasts Dropamine » la couvre, passe au jaune quand on le choisit et déplace les notifications.
-- **La fenêtre du mode édition se place où tu veux.** Elle restait collée au panneau et le suivait. Glisse-la par son titre : elle reste là où tu la laisses.
-- **La fenêtre du mode édition ressemble maintenant à celle du jeu.** Elle était longue et avait son propre style. Elle reprend le cadre, les curseurs et les boutons du jeu, avec une seule section ouverte à la fois.
 
 ## 3.18.0
 

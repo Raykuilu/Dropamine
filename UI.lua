@@ -3607,7 +3607,7 @@ function UI:HookEditMode()
   return r
 end
 
--- 3.18.1 : le toast d'exemple est sous le calque du mode édition (comme les cadres du jeu) : ni textes ni
+-- 3.19.0 : le toast d'exemple est sous le calque du mode édition (comme les cadres du jeu) : ni textes ni
 -- poignée par-dessus
 local function CoverPreview(ui, toast)
   local d = ui.dropsFrame

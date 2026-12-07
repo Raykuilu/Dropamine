@@ -1943,7 +1943,7 @@ function Options.Open()
 end
 
 -- Fenêtre à nous qui porte le panneau complet : repli sans Options natives, et bouton « Paramètres
--- complets » du mode édition (3.18.1) : les Options du jeu ne passent pas par-dessus le mode édition
+-- complets » du mode édition (3.19.0) : les Options du jeu ne passent pas par-dessus le mode édition
 -- et leur ouverture par un addon peut y être bloquée. Notre cadre n'est ni protégé ni géré par le jeu.
 function Options.OpenStandalone()
   local p = Options.Build()

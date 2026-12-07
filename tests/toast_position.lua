@@ -1,4 +1,4 @@
--- Position des toasts (3.18.1) : une fois glissés à la main, ils restent où on les a posés,
+-- Position des toasts (3.19.0) : une fois glissés à la main, ils restent où on les a posés,
 -- y compris après un /reload et quand l'écran change de taille.
 -- Usage, depuis la racine de l'addon : lua tests/toast_position.lua   (code de retour 1 en cas d'échec)
 local function read(p) local f = assert(io.open(p, "rb")) local s = f:read("*a"):gsub("\r", "") f:close() return s end

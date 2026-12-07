@@ -1,4 +1,4 @@
--- Mode édition de Dropamine, bouton « Paramètres complets » (3.18.1) : il ouvre le panneau d'options dans
+-- Mode édition de Dropamine, bouton « Paramètres complets » (3.19.0) : il ouvre le panneau d'options dans
 -- une fenêtre à nous, au-dessus du mode édition, sans passer par les Options du jeu (cadre protégé).
 -- Usage, depuis la racine de l'addon : lua tests/edit_full_options.lua   (code de retour 1 en cas d'échec)
 local function read(p) local f = assert(io.open(p, "rb")) local s = f:read("*a"):gsub("\r", "") f:close() return s end

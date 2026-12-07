@@ -1,7 +1,7 @@
 -- Dropamine 3.3.13 : intégration au MODE ÉDITION du jeu (façon FlareUI).
 -- Mode édition ouvert → le panneau montre un calque de sélection ; un clic
 -- ouvre une fenêtre de réglages à côté du panneau, à l'aspect de la boîte du
--- mode édition du jeu (3.18.1) : cadre de dialogue natif, titre centré, croix,
+-- mode édition du jeu (3.19.0) : cadre de dialogue natif, titre centré, croix,
 -- sections jaunes centrées ▲/▼ (une seule ouverte), curseurs natifs ◀ ▶ + case
 -- de valeur, boutons rouges « Paramètres complets », « Réinitialiser », « Revenir à la position
 -- par défaut ». Aperçu en direct : tout passe par Options.Set (mêmes effets que
@@ -86,7 +86,7 @@ function EM.NewSelection(parent, name)
   local kind = "EditModeSystemSelectionTemplate"
   if not (ok and s) then s, kind = CreateFrame("Frame", nil, parent), "repli" end
   s._osrsOwn = true
-  -- 3.18.1 : nom vide pour le modèle du jeu (il l'écrivait par-dessus le nôtre une fois sélectionné) ;
+  -- 3.19.0 : nom vide pour le modèle du jeu (il l'écrivait par-dessus le nôtre une fois sélectionné) ;
   -- il lui faut tout de même un « system »
   s.system = { GetSystemName = function() return "" end }
   if kind == "repli" or not s.ShowHighlighted then
@@ -96,7 +96,7 @@ function EM.NewSelection(parent, name)
     function s:ShowHighlighted() self.fill:SetVertexColor(0.25, 0.55, 1, 0.25) self.isSelected = false self:Show() end
     function s:ShowSelected() self.fill:SetVertexColor(1, 0.82, 0, 0.25) self.isSelected = true self:Show() end
   end
-  -- 3.18.1 : comme les noms de systèmes du mode édition (grand, blanc, ombré, au centre), dans les deux états
+  -- 3.19.0 : comme les noms de systèmes du mode édition (grand, blanc, ombré, au centre), dans les deux états
   s.label = s:CreateFontString(nil, "OVERLAY", "GameFontHighlightHuge")
   if s.label.SetShadowOffset then s.label:SetShadowOffset(1, -1) s.label:SetShadowColor(0, 0, 0, 1) end
   s.label:SetPoint("CENTER", s, "CENTER", 0, 0)
@@ -133,7 +133,7 @@ function EM.Overlay()
   EM.RaiseOverlay()
   return s
 end
--- 3.18.1 : au-dessus des icônes des cases. Reposé à chaque fois : le panneau réapplique sa strate, et
+-- 3.19.0 : au-dessus des icônes des cases. Reposé à chaque fois : le panneau réapplique sa strate, et
 -- celle d'un parent écrase celle de ses enfants (d'où les icônes par-dessus le calque).
 function EM.Raise(s)
   if not s then return end
@@ -150,7 +150,7 @@ function EM.RaiseOverlay()
   EM.Raise(EM.toast)
 end
 
--- 3.18.1 : le même calque sur le toast d'exemple ; le glisser déplace le cadre des notifications
+-- 3.19.0 : le même calque sur le toast d'exemple ; le glisser déplace le cadre des notifications
 function EM.ToastOverlay(holder, toast)
   if not (holder and toast) then return nil end
   local s = EM.toast
@@ -324,7 +324,7 @@ function EM.Set(key, v)
   EM.Sync()
   EM.RaiseOverlay()
   if o.panel and o.Sync then pcall(o.Sync) end
-  -- 3.18.1 : la fenêtre ne bouge pas quand un réglage change la taille du panneau (le curseur se dérobait)
+  -- 3.19.0 : la fenêtre ne bouge pas quand un réglage change la taille du panneau (le curseur se dérobait)
 end
 
 -- libellé blanc à gauche, comme dans la boîte du jeu
@@ -697,7 +697,7 @@ function EM.Sync()
   for _, r in pairs(d.rows) do if r.Refresh then pcall(r.Refresh, r) end end
 end
 
--- 3.18.1 : la fenêtre est libre. À la première ouverture elle se pose à côté du panneau, puis elle reste
+-- 3.19.0 : la fenêtre est libre. À la première ouverture elle se pose à côté du panneau, puis elle reste
 -- là (ou là où on la glisse) : elle ne suit plus le panneau quand il bouge ou change de taille.
 local function SetAt(d, x, top)
   d:ClearAllPoints()

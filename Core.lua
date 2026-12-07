@@ -2127,7 +2127,7 @@ function ns.SaveActiveProfile()
   c.uiProfile = c.uiProfile or {}
   local changed = false
   local keys = ns.ProfileKeys(db.ui)
-  -- 3.18.1 : un réglage remis à « rien » (panneau masqué : panelOpen = nil) n'est plus dans db.ui : sans
+  -- 3.19.0 : un réglage remis à « rien » (panneau masqué : panelOpen = nil) n'est plus dans db.ui : sans
   -- cela le profil gardait l'ancienne valeur et le panneau revenait au rechargement. Profil posé seulement.
   if ns.charProfileActive == key then
     local seen = {}

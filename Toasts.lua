@@ -351,7 +351,7 @@ function UI:BuildDrops()
   f:SetScript("OnDragStop", function(self)
     if self.StopMovingOrSizing then pcall(self.StopMovingOrSizing, self) end
     SaveFramePos(self, "dropsPos")
-    -- 3.18.1 : glissé à la main (mode édition compris) = position libre, sinon on le raccrochait au panneau
+    -- 3.19.0 : glissé à la main (mode édition compris) = position libre, sinon on le raccrochait au panneau
     if (self._osrsMoving or self._osrsEditMoving) and UI.DropsDragged then UI:DropsDragged() end
     UI:SnapDropsToChat()
   end)
@@ -420,7 +420,7 @@ function UI:ToggleDropsMove()
   if f.handle and not self._inEditMode then
     if f._osrsMoving then f.handle:Show() else f.handle:Hide() end
   end
-  -- 3.18.1 : un toast d'exemple qu'on glisse (avant : un cadre invisible, avec une étiquette non glissable)
+  -- 3.19.0 : un toast d'exemple qu'on glisse (avant : un cadre invisible, avec une étiquette non glissable)
   if not self._inEditMode then
     if f._osrsMoving then
       if self.ShowEditPreview then self:ShowEditPreview() end
