@@ -15,6 +15,13 @@ Exemple :
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
+## 3.18.1
+
+> Les notifications restent où tu les poses
+
+### Corrigé
+- **Les notifications restent maintenant où tu les glisses.** Les déplacer avec le mode édition du jeu, ou de côté en position libre, pouvait les renvoyer près du panneau, parfois sur la minicarte. Elles gardent leur place après un rechargement et restent à l’écran si la fenêtre ou l’échelle de l’interface change.
+
 ## 3.18.0
 
 > Crafter’s Journal comme guide de métier

@@ -3192,7 +3192,9 @@ local function SaveFramePos(frame, key)
   if not (ns.db and ns.db.ui and frame and frame.GetLeft) then return end
   local l, b = frame:GetLeft(), frame:GetBottom()
   if l and b then
-    ns.db.ui[key] = { point = "BOTTOMLEFT", relativePoint = "BOTTOMLEFT", x = l, y = b }
+    local p = { point = "BOTTOMLEFT", relativePoint = "BOTTOMLEFT", x = l, y = b }
+    if key == "dropsPos" and UIParent and UIParent.GetWidth then p.sw, p.sh = ns.N(UIParent:GetWidth()), ns.N(UIParent:GetHeight()) end
+    ns.db.ui[key] = p
     return
   end
   local ok, point, _, rel, x, y = pcall(frame.GetPoint, frame, 1)
@@ -3530,7 +3532,7 @@ function UI:ResetPositions()
     ns.db.ui.dropsPos = nil
   end
   if self.frame then RestoreFramePos(self.frame, "pos", { "CENTER", 0, 40 }) end
-  if self.dropsFrame then RestoreFramePos(self.dropsFrame, "dropsPos", { "TOPRIGHT", -40, -80 }) end
+  if self.dropsFrame then RestoreFramePos(self.dropsFrame, "dropsPos", { "TOP", 0, -180 }) end
   self:PlaceMinimapButton()
 end
 
@@ -3658,7 +3660,8 @@ function UI:ExitEditMode()
   local f = self.dropsFrame
   if not f then return end
   if f.StopMovingOrSizing then pcall(f.StopMovingOrSizing, f) end
-  SaveFramePos(f, "dropsPos")
+  -- accroché au panneau et pas déplacé : la position libre mémorisée n'est pas écrasée
+  if not ns.Notif or ns.Notif.Mode() == "detache" then SaveFramePos(f, "dropsPos") end
   f._osrsEditMoving = false
   if f.editOverlay then f.editOverlay:Hide() end
   self:HideEditPreview()

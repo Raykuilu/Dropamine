@@ -353,8 +353,11 @@ function UI:BuildDrops()
   f:SetScript("OnDragStop", function(self)
     if self.StopMovingOrSizing then pcall(self.StopMovingOrSizing, self) end
     SaveFramePos(self, "dropsPos")
+    -- 3.18.1 : glissé à la main (mode édition compris) = position libre, sinon on le raccrochait au panneau
+    if (self._osrsMoving or self._osrsEditMoving) and UI.DropsDragged then UI:DropsDragged() end
     UI:SnapDropsToChat()
   end)
+  if f.SetDontSavePosition then pcall(f.SetDontSavePosition, f, true) end   -- pas de position « client » concurrente
   if f.SetClampedToScreen then pcall(f.SetClampedToScreen, f, true) end
   -- Migration : avant 2.7.1 le support faisait 200 px de haut, ancré par le
   -- bas ; on garde son bord haut à la même place (empilement vers le bas).
@@ -364,7 +367,7 @@ function UI:BuildDrops()
   end
   if ns.db and ns.db.ui then ns.db.ui.dropsPosV271 = true end
   f._osrsHeight = firstH
-  RestoreFramePos(f, "dropsPos", { "TOPRIGHT", -40, -80 })
+  RestoreFramePos(f, "dropsPos", { "TOP", 0, -180 })
   if ns.db and ns.db.ui and ns.db.ui.dropsSnapChat then
     local _, _, cw = self:ChatRect()
     if cw then f._snapW = math.floor(cw + 0.5) f:SetSize(f._snapW, firstH) end
@@ -531,6 +534,7 @@ function UI:AlignDropsToPanel()
   local panel = W and W.frame
   if not (f and panel and UIParent) then return end
   if f._osrsMoving or f._osrsEditMoving then return end
+  if ns.Notif and ns.Notif.Mode() == "detache" then return end   -- position libre : on n'y touche jamais
   if ns.db and ns.db.ui and ns.db.ui.dropsSnapChat then return end
   if not (f.GetTop and panel.GetLeft and panel.GetRight and UIParent.GetWidth) then return end
   local pl, pr, top = ns.N(panel:GetLeft()), ns.N(panel:GetRight()), ns.N(f:GetTop())
@@ -637,7 +641,10 @@ function UI:ApplyDropsLayout()
       if dir == "bas" then b = b + (oldH + oldExtra) - (newH + extra) end
       f:ClearAllPoints()
       f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l, b)
-      if ns.db and ns.db.ui then ns.db.ui.dropsPos = { point = "BOTTOMLEFT", relativePoint = "BOTTOMLEFT", x = l, y = b } end
+      if ns.db and ns.db.ui then
+        ns.db.ui.dropsPos = { point = "BOTTOMLEFT", relativePoint = "BOTTOMLEFT", x = l, y = b,
+          sw = UIParent.GetWidth and ns.N(UIParent:GetWidth()), sh = UIParent.GetHeight and ns.N(UIParent:GetHeight()) }
+      end
     end
   end
   f:SetSize(self:DropWidth() + extra, newH + extra)

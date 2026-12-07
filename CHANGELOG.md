@@ -13,6 +13,13 @@ Example:
 Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 -->
 
+## 3.18.1
+
+> Notifications stay where you put them
+
+### Fixed
+- **Notifications now stay where you drag them.** Moving them in the game's Edit Mode, or sideways in free position, could send them back next to the panel, sometimes over the minimap. They now keep their place after a reload and stay on screen if your window or UI scale changes.
+
 ## 3.18.0
 
 > Crafter's Journal as a profession guide

@@ -52,12 +52,29 @@ function Nf.Effective()
 end
 function Nf.Attached() return Nf.state and Nf.state.eff ~= "detache" end
 
+-- Position libre ramenée à l'écran actuel : la distance au bord le plus proche est gardée,
+-- puis on borne pour rester visible. La valeur mémorisée n'est pas modifiée.
+function Nf.OnScreen(p, w, h, sw, sh)
+  local x, y = N(p.x), N(p.y)
+  if not (x and y and sw and sh and sw > 0 and sh > 0) then return p.x, p.y end
+  if (p.point or "BOTTOMLEFT") ~= "BOTTOMLEFT" or (p.relativePoint or "BOTTOMLEFT") ~= "BOTTOMLEFT" then return x, y end
+  w, h = w or 0, h or 0
+  if N(p.sw) and x + w / 2 > p.sw / 2 then x = x + (sw - p.sw) end
+  if N(p.sh) and y + h / 2 > p.sh / 2 then y = y + (sh - p.sh) end
+  return math.max(0, math.min(x, sw - w)), math.max(0, math.min(y, sh - h))
+end
 local function RestoreFree(f)
   f:ClearAllPoints()
   local p = DB().dropsPos
-  if p and p.x and p.y and pcall(f.SetPoint, f, p.point or "BOTTOMLEFT", UIParent, p.relativePoint or "BOTTOMLEFT", p.x, p.y) then return end
-  f:ClearAllPoints()
-  f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -40, -80)
+  if p and p.x and p.y then
+    local w, h = SizeOf(f)
+    local sw = UIParent.GetWidth and N(UIParent:GetWidth())
+    local sh = UIParent.GetHeight and N(UIParent:GetHeight())
+    local x, y = Nf.OnScreen(p, w, h, sw, sh)
+    if pcall(f.SetPoint, f, p.point or "BOTTOMLEFT", UIParent, p.relativePoint or "BOTTOMLEFT", x, y) then return end
+    f:ClearAllPoints()
+  end
+  f:SetPoint("TOP", UIParent, "TOP", 0, -180)   -- loin de la minicarte
 end
 
 function Nf.Attach(why)
@@ -65,12 +82,12 @@ function Nf.Attach(why)
   if not f or Nf._busy then return nil end
   Nf._busy = true
   local eff, note = Nf.Effective()
-  local was = Nf.state and Nf.state.eff
   Nf.state = { mode = Nf.Mode(), eff = eff, why = note, by = why }
   if eff == "detache" then
     f._osrsAttachW = nil
-    if was and was ~= "detache" then RestoreFree(f) end
     f:SetSize(UI:DropWidth(), UI:DropFirstHeight())
+    -- toujours reposer la position mémorisée (profil du personnage appliqué tard, écran changé)
+    if not (f._osrsMoving or f._osrsEditMoving) then RestoreFree(f) end
   else
     local pw = SizeOf(W.frame)
     pw = pw and pw * Scale(W.frame) or 0
@@ -125,6 +142,15 @@ function UI:ToggleDropsMove(...)
   end
   return baseMove(self, ...)
 end
+-- glisser terminé (poignée ou mode édition du jeu) : la position libre devient le réglage
+function UI:DropsDragged()
+  local f = self.dropsFrame
+  if not f or Nf.Mode() == "detache" then return end
+  DB().notifMode = "detache"
+  f._osrsAttachW = nil
+  Nf.state = { mode = "detache", eff = "detache", by = "glisser" }
+  say(Tr["notifications détachées du panneau (/drop notif dessus pour les rattacher)."])
+end
 -- le panneau bouge / change de taille : on suit (et on bascule si besoin)
 local baseSavePos = P.SavePos
 function P.SavePos(...)
@@ -146,7 +172,12 @@ if ns.Layout and ns.Layout.Apply then
     return unpack(r)
   end
 end
-if ns.On then ns.On("PLAYER_ENTERING_WORLD", function() if UI.dropsFrame then Nf.Attach("connexion") end end) end
+if ns.On then
+  ns.On("PLAYER_ENTERING_WORLD", function() if UI.dropsFrame then Nf.Attach("connexion") end end)
+  for _, ev in ipairs({ "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" }) do
+    ns.On(ev, function() if UI.dropsFrame then Nf.Attach("écran") end end)
+  end
+end
 
 function Nf.Set(m)
   m = (m or ""):lower()
