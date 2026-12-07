@@ -61,7 +61,7 @@ check(not W.IsShown(), "réglages du compte : reste masqué")
 local enter = assert(edit:match("\n(function EM%.Enter%(how%).-\nend)\n"))
 ns.db = { ui = {}, chars = {} }
 local W2, _, env = session()
-env.EM = { stats = { enter = 0 }, Overlay = function() end }
+env.EM = { stats = { enter = 0 }, Overlay = function() end, HideClickers = function() end }
 env.ns = ns
 assert(load(enter, "edit", "t", env))()
 env.EM.Enter("jeu")

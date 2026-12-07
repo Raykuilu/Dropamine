@@ -293,6 +293,7 @@ local function OnLeave(self)
 end
 local function OnClick(self, button)
   if not self.data then return end
+  if ns.EditMode and ns.EditMode.active then return end   -- mode édition : la case ne fait rien
   -- 3.10.0 : Alt+clic sur une case métier -> point SkillUp sur la carte (si SkillUp est installé)
   -- 3.10.0 : Alt+clic sur la goutte en mode aiguille -> retirer le point
   if button ~= "RightButton" and self.data.kind == "total" and type(IsAltKeyDown) == "function" and IsAltKeyDown()

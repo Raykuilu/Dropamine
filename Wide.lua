@@ -497,6 +497,7 @@ Wd.HideTip = HideTip
 -- 3.6.0 : clic gauche sur la barre du total -> fenêtre Progression.
 -- Maj+clic = partage (si l'option est active) ; un glisser ne clique pas.
 function Wd.OnBarClick(self, button)
+  if ns.EditMode and ns.EditMode.active then return false end   -- mode édition : la barre ne fait rien
   if button and button ~= "LeftButton" then return false end
   if self._thDragged then self._thDragged = nil return false end
   if self.IsMouseOver then

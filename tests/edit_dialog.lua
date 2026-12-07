@@ -11,7 +11,7 @@ local function run(native)
     local f = { kind = kind, parent = parent, template = template, shown = true, scripts = {}, w = 0, h = 0 }
     local methods = {
       Show = function(s) s.shown = true end, Hide = function(s) s.shown = false end, IsShown = function(s) return s.shown end,
-      SetScript = function(s, n, fn) s.scripts[n] = fn end, GetScript = function(s, n) return s.scripts[n] end,
+      SetScript = function(s, n, fn) s.scripts[n] = fn end, HookScript = function(s, n, fn) s.hooks = rawget(s, "hooks") or {} s.hooks[n] = fn end, GetScript = function(s, n) return s.scripts[n] end,
       SetSize = function(s, w, h) s.w, s.h = w, h end, SetWidth = function(s, w) s.w = w end, SetHeight = function(s, h) s.h = h end,
       SetPoint = function(s, ...) s.point = { ... } end, ClearAllPoints = function(s) s.point = nil end,
       SetText = function(s, t) s.text = t end, GetText = function(s) return s.text end,
@@ -19,10 +19,14 @@ local function run(native)
       CreateFontString = function(s, _, _, font) local fs = widget("FontString", s, font) return fs end,
       CreateTexture = function(s) return widget("Texture", s) end,
       SetTexture = function(s, t) s.texture = t end, GetFrameLevel = function() return 1 end,
+      SetFrameStrata = function(s, v) s.strata = v end, SetFrameLevel = function(s, v) s.level = v end,
+      SetAllPoints = function(s, o) s.allPoints = o end, EnableMouse = function(s, v) s.mouse = v end,
+      ShowHighlighted = function(s) s.shown = true end,
     }
     if template == "MinimalSliderWithSteppersTemplate" then
       methods.Init = function(s, v, min, max, steps) s.value, s.min, s.max, s.steps = v, min, max, steps end
       methods.RegisterCallback = function(s, _, fn, owner) s.cb, s.owner = fn, owner end
+      f.Slider = widget("Slider", f)
     end
     if template == "WowStyle1DropdownTemplate" then
       methods.SetupMenu = function(s, fn) s.menu = fn end
@@ -41,7 +45,7 @@ local function run(native)
   _G.GameTooltip, _G.C_Timer = nil, nil
   local values = { scale = 100, opacity = 90, cols = 3, theme = "a", dropDir = "haut", notifMode = "dessus", quietMode = "off" }
   local items = {
-    theme = { type = "radio", choices = { { "a", "A" }, { "b", "B" } } }, cols = { type = "slider", min = 1, max = 6, step = 1, default = 3 },
+    theme = { type = "radio", choices = { { "a", "A (bord)" }, { "b", "B" } } }, cols = { type = "radio", choices = { { 3, "3 colonnes" }, { 5, "5 colonnes" } } },
     scale = { type = "slider", min = 60, max = 160, step = 5, default = 100 }, opacity = { type = "slider", min = 20, max = 100, step = 5, default = 90 },
     showTotal = { type = "check" }, dropsEnabled = { type = "check" }, notifMode = { type = "radio", choices = { { "dessus", "Dessus" } } },
     dropDir = { type = "radio", choices = { { "haut", "Haut" } } }, quietMode = { type = "radio", choices = { { "off", "Non" } } },
@@ -56,6 +60,7 @@ local function run(native)
       Set = function(k, v) values[k] = v sets[#sets + 1] = k end } }
   assert(loadfile("EditMode.lua"))("Dropamine", ns)
   local EM = ns.EditMode
+  EM._win, EM._ns = ns.Window, ns
   local d = assert(EM.BuildDialog())
   EM.Sync()
   return EM, d, values, sets
@@ -80,7 +85,7 @@ for _, native in ipairs({ true, false }) do
   check(n == 1 and id == "notif", what .. " : ouvrir une section replie l'autre")
   d.sections[2].head.scripts.OnClick()
   check(openCount() == 0 and d.h < short, what .. " : la section ouverte se replie")
-  check(short < 460, what .. " : fenêtre courte (" .. tostring(short) .. ")")
+  check(short <= 440, what .. " : fenêtre courte (" .. tostring(short) .. ")")
   check(d.full.template == "UIPanelButtonTemplate" and d.reset.template == "UIPanelButtonTemplate" and d.home.template == "UIPanelButtonTemplate", what .. " : boutons rouges du jeu")
   check(d.full.point[5] > d.reset.point[5] and d.reset.point[5] > d.home.point[5], what .. " : boutons empilés en bas")
   check(d.close and d.close.template == "UIPanelCloseButton", what .. " : croix de fermeture")
@@ -94,7 +99,7 @@ for _, native in ipairs({ true, false }) do
     check(values.scale == 120 and row.box.text == "120", "curseur natif : réglage appliqué")
     local radios = {}
     d.rows.theme.button.menu(nil, { CreateRadio = function(_, text, _, pick) radios[#radios + 1] = { text, pick } end })
-    check(#radios == 2, "menu natif : les deux choix")
+    check(#radios == 2 and radios[1][1] == "A", "menu natif : les deux choix, libellés courts")
     radios[2][2]()
     check(values.theme == "b", "menu natif : choix appliqué")
   else
@@ -103,6 +108,65 @@ for _, native in ipairs({ true, false }) do
     check(values.scale == 105, "repli : ▶ avance d'un cran")
     check(d.rows.theme.button.scripts.OnClick ~= nil, "repli : menu à nous")
   end
+end
+
+-- glisser Taille / Colonnes : la fenêtre ne bouge pas tant que la souris est enfoncée
+for _, native in ipairs({ true, false }) do
+  local what = native and "natif" or "repli"
+  local EM, d = run(native)
+  local box = { l = 400, r = 600, t = 700 }
+  EM._win.frame = { GetLeft = function() return box.l end, GetRight = function() return box.r end, GetTop = function() return box.t end }
+  EM.OpenDialog()
+  local function pos() return d.point and table.concat({ tostring(d.point[2] == UIParent), d.point[4], d.point[5] }, " ") end
+  check(pos() == "true 608 700", what .. " : ouverte à droite du panneau, ancrée à l'écran")
+  for _, key in ipairs({ "scale", "opacity" }) do
+    local row = d.rows[key]
+    local thumb = native and row.slider.Slider or row.slider
+    local before = pos()
+    box.r, box.t = box.r + 120, box.t + 30   -- le panneau grandit pendant le glisser
+    EM.Set(key, row.value + row.it.step)
+    check(pos() == before, what .. " : " .. key .. " glissé, la fenêtre reste fixe")
+    thumb.hooks.OnMouseUp()
+    check(pos() == "true " .. (box.r + 8) .. " " .. box.t, what .. " : " .. key .. " relâché, la fenêtre revient à côté")
+  end
+end
+
+-- calque d'édition : au-dessus des cases et des boutons de métier, sous la fenêtre ; clics des cases coupés
+do
+  local EM, d = run(true)
+  local panel = _G.CreateFrame("Frame")
+  EM._win.frame = panel
+  local hidden = 0
+  EM._ns.CraftOpen = { tileBtn = { Hide = function() hidden = hidden + 1 end } }
+  EM._ns.PvPTab = { btn = { Hide = function() hidden = hidden + 1 end } }
+  EM.Enter("test")
+  local s = EM.overlay
+  check(s.strata == "DIALOG" and s.level == 150 and s.level > 80 and s.level < 200, "calque au-dessus des cases et des boutons de métier, sous la fenêtre")
+  check(s.allPoints == panel and s.mouse == true and s.shown, "calque sur tout le panneau, souris activée")
+  check(hidden == 2, "boutons sécurisés des cases retirés")
+  check(EM.active, "mode édition actif")
+
+  local function read(p) local f = assert(io.open(p, "rb")) local x = f:read("*a"):gsub("\r", "") f:close() return x end
+  local done = {}
+  local function rec(name) return function() done[#done + 1] = name end end
+  local onClick = assert(read("View.lua"):match("\n(local function OnClick%(self, button%).-\nend)\n"))
+  local ns = { EditMode = { active = true }, SkillUp = { OnAltClick = rec("alt") }, Needle = { target = true, Clear = rec("fleche") },
+    QoL = { ShareTile = rec("partage") }, Opt = function() return true end }
+  local env = setmetatable({ ns = ns, UI = { PromptGoal = rec("objectif"), CycleGoal = rec("cycle"), SelectTile = rec("ouvrir") },
+    IsAltKeyDown = function() return env_alt end, IsShiftKeyDown = function() return env_shift end }, { __index = _G })
+  local click = assert(load(onClick .. "\nreturn OnClick", "view", "t", env))()
+  local tile = { data = { id = "cooking" } }
+  for _, mods in ipairs({ { false, false }, { true, false }, { false, true } }) do
+    env_alt, env_shift = mods[1], mods[2]
+    click(tile, "LeftButton") click(tile, "RightButton")
+  end
+  check(#done == 0, "mode édition : clic, clic droit, Alt+clic, Maj+clic sans effet (" .. table.concat(done, ",") .. ")")
+  ns.EditMode.active = nil
+  env_alt, env_shift = false, false
+  click(tile, "RightButton")
+  check(done[1] == "objectif", "hors mode édition : le clic droit ouvre l'objectif")
+  local bar = assert(read("Wide.lua"):match("\nfunction Wd%.OnBarClick%(self, button%)\n(.-)\n"))
+  check(bar:find("EditMode.active", 1, true), "barre du total coupée en mode édition")
 end
 
 if fail > 0 then os.exit(1) end

@@ -20,8 +20,13 @@ local function O() return ns.Options end
 local function Say(m) print(Tr["|cffffd100Dropamine|r : "] .. m) end
 local function After(dt, fn) if type(_G.C_Timer) == "table" and type(_G.C_Timer.After) == "function" then _G.C_Timer.After(dt, fn) else fn() end end
 
-EM.W, EM.ROW_H, EM.HEAD_H, EM.PAD = 360, 32, 30, 20
-EM.LABEL_W = 110
+-- mesures de la maquette D validée
+EM.W, EM.ROW_H, EM.HEAD_H, EM.PAD = 320, 28, 34, 14
+EM.LABEL_W, EM.DROP_W = 105, 150
+-- le calque passe au-dessus des cases et des boutons d'ouverture de métier (DIALOG 80), sous la fenêtre (200)
+EM.OVERLAY_STRATA, EM.OVERLAY_LEVEL = "DIALOG", 150
+-- libellés courts de la fenêtre (l'infobulle garde le libellé complet)
+EM.SHORT = { opacity = "Transparence", showTotal = "Niveau total" }
 EM.YELLOW = { 1, 0.82, 0 }
 EM.ARROW_UP, EM.ARROW_DOWN = " |A:editmode-up-arrow:16:11:0:3|a", " |A:editmode-down-arrow:16:11:0:-4|a"
 -- 3.6.0 : réglages rapides alignés sur les réglages 2.0 (Options.lua) : mêmes
@@ -36,7 +41,7 @@ EM.SECTIONS = {
 -- Titre de la famille = celui du panneau complet.
 function EM.SectionTitle(sec)
   local o = ns.Options
-  for _, s in ipairs(o and o.SECTIONS or {}) do if s.id == sec.id then return s.title end end
+  for _, s in ipairs(o and o.SECTIONS or {}) do if s.id == sec.id then return s.tab or s.title end end
   return sec.title or sec.id
 end
 -- Familles résolues : titre, réglages existants (les clés périmées sont écartées
@@ -75,7 +80,9 @@ function EM.Overlay()
   if not (ok and s) then s = CreateFrame("Frame", nil, f) EM.overlayKind = "repli" else EM.overlayKind = "EditModeSystemSelectionTemplate" end
   s._osrsOwn = true
   s:SetAllPoints(f)
-  pcall(s.SetFrameLevel, s, (f.GetFrameLevel and f:GetFrameLevel() or 1) + 40)
+  -- 3.18.1 : le modèle du jeu a sa propre strate, sous le panneau : les clics tombaient sur les cases
+  pcall(s.SetFrameStrata, s, EM.OVERLAY_STRATA)
+  pcall(s.SetFrameLevel, s, EM.OVERLAY_LEVEL)
   s.system = { GetSystemName = function() return "Dropamine" end }
   if EM.overlayKind == "repli" or not s.ShowHighlighted then
     s.fill = s:CreateTexture(nil, "OVERLAY")
@@ -144,7 +151,15 @@ function EM.Enter(how)
   end
   local s = EM.Overlay()
   if s then pcall(s.ShowHighlighted, s) end
+  EM.HideClickers()
   return true
+end
+-- boutons sécurisés posés sur les cases (métier, JcJ) : retirés tant que le mode édition est ouvert
+function EM.HideClickers()
+  if InCombat() then return end
+  for _, b in ipairs({ ns.CraftOpen and ns.CraftOpen.tileBtn or false, ns.PvPTab and ns.PvPTab.btn or false }) do
+    if b and b.Hide then pcall(b.Hide, b) end
+  end
 end
 function EM.Exit()
   if not EM.active then return false end
@@ -231,7 +246,7 @@ function EM.Set(key, v)
   pcall(o.Set, key, v)
   EM.Sync()
   if o.panel and o.Sync then pcall(o.Sync) end
-  if EM.dialog and EM.dialog:IsShown() then After(0, EM.Place) end
+  -- 3.18.1 : la fenêtre ne bouge pas quand un réglage change la taille du panneau (le curseur se dérobait)
 end
 
 -- libellé blanc à gauche, comme dans la boîte du jeu
@@ -240,9 +255,11 @@ local function RowLabel(r, it)
   r.label:SetPoint("LEFT", r, "LEFT", 0, 0)
   r.label:SetWidth(EM.LABEL_W)
   if r.label.SetJustifyH then r.label:SetJustifyH("LEFT") end
-  r.label:SetText(Tr[it.label])
+  r.label:SetText(Tr[EM.SHORT[it.key] or it.label])
   r.label.font = "GameFontHighlight"
 end
+-- « Dropamine (bord bronze à losange) » → « Dropamine » : le détail reste dans les réglages complets
+local function ChoiceText(c) return (Tr[c[2]]:gsub("%s*%b()", "")) end
 local function NewRow(d)
   local r = CreateFrame("Frame", nil, d)
   r._osrsOwn = true
@@ -254,7 +271,7 @@ local function NativeSlider(r, it)
   local ok, s = pcall(CreateFrame, "Frame", nil, r, "MinimalSliderWithSteppersTemplate")
   if not (ok and s and s.Init and s.RegisterCallback) then return nil end
   s._osrsOwn = true
-  s:SetSize(EM.W - 2 * EM.PAD - EM.LABEL_W - 52, EM.ROW_H)
+  s:SetSize(EM.W - 2 * EM.PAD - EM.LABEL_W - 46, EM.ROW_H)
   s:SetPoint("LEFT", r, "LEFT", EM.LABEL_W + 4, 0)
   local st = it.step or 1
   local steps = math.floor((it.max - it.min) / st + 0.5)
@@ -306,6 +323,11 @@ local function SliderRow(d, it)
     end)
   end
   r.slider = s
+  -- glisser fini : la fenêtre peut reprendre sa place à côté du panneau (les clics ◀ ▶ ne la bougent pas)
+  local thumb = r.native and s.Slider or s
+  if thumb and thumb.HookScript then
+    thumb:HookScript("OnMouseUp", function() After(0, function() if EM.dialog and EM.dialog:IsShown() then EM.Place() end end) end)
+  end
   local okE, e = pcall(CreateFrame, "EditBox", nil, r, "InputBoxTemplate")
   if not (okE and e) then e = CreateFrame("EditBox", nil, r) end
   e._osrsOwn = true
@@ -337,7 +359,7 @@ local function SliderRow(d, it)
 end
 
 local function Label(it, v)
-  for _, c in ipairs(it.choices or {}) do if c[1] == v then return Tr[c[2]] end end
+  for _, c in ipairs(it.choices or {}) do if c[1] == v then return (Tr[c[2]]:gsub("%s*%b()", "")) end end
   return tostring(v)
 end
 function EM.Menu(row)
@@ -383,7 +405,7 @@ local function DropRow(d, it)
   if r.EnableMouse then r:EnableMouse(true) end
   Tip(r, it)
   r.it = it
-  local width = EM.W - 2 * EM.PAD - EM.LABEL_W - 4
+  local width = EM.DROP_W
   local ok, b = pcall(CreateFrame, "DropdownButton", nil, r, "WowStyle1DropdownTemplate")
   if ok and b and b.SetupMenu then
     b._osrsOwn = true
@@ -392,7 +414,7 @@ local function DropRow(d, it)
     r.button, r.native = b, true
     b:SetupMenu(function(_, root)
       for _, c in ipairs(it.choices or {}) do
-        root:CreateRadio(Tr[c[2]], function() return O().Get(it.key) == c[1] end, function() EM.Set(it.key, c[1]) end)
+        root:CreateRadio(ChoiceText(c), function() return O().Get(it.key) == c[1] end, function() EM.Set(it.key, c[1]) end)
       end
     end)
     function r:Refresh() self.value = O().Get(it.key) if self.button.GenerateMenu then self.button:GenerateMenu() end end
@@ -421,12 +443,10 @@ local function CheckRow(d, it)
   local ok, c = pcall(CreateFrame, "CheckButton", nil, r, "UICheckButtonTemplate")
   if not (ok and c) then c = CreateFrame("CheckButton", nil, r) end
   c._osrsOwn = true
-  c:SetSize(30, 30)
-  c:SetPoint("LEFT", r, "LEFT", -4, 0)
-  r.label = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  r.label:SetPoint("LEFT", c, "RIGHT", 4, 0)
-  r.label:SetText(Tr[it.label])
-  r.label.font = "GameFontHighlight"
+  c:SetSize(28, 28)
+  c:SetPoint("RIGHT", r, "RIGHT", 3, 0)
+  RowLabel(r, it)
+  r.label:SetWidth(EM.W - 2 * EM.PAD - 32)
   Tip(c, it)
   r.check, r.it = c, it
   c:SetScript("OnClick", function(self) EM.Set(it.key, self:GetChecked() and true or false) end)
@@ -478,7 +498,6 @@ function EM.BuildDialog()
     h.div:SetPoint("TOP", h, "TOP", 0, 4)
     h.div:SetSize(EM.W - 2 * EM.PAD, 16)
     pcall(h.div.SetTexture, h.div, "Interface\\FriendsFrame\\UI-FriendsFrame-OnlineDivider")
-    if si == 1 then h.div:Hide() end
     h.sec = sec
     h:SetScript("OnClick", function() EM.ToggleSection(sec.id) end)
     local rows = {}
@@ -488,12 +507,16 @@ function EM.BuildDialog()
     end
     d.sections[si] = { head = h, rows = rows, title = sec.title, id = sec.id }
   end
+  -- ligne au-dessus des boutons
+  d.footDiv = d:CreateTexture(nil, "ARTWORK")
+  d.footDiv:SetSize(EM.W - 2 * EM.PAD, 16)
+  pcall(d.footDiv.SetTexture, d.footDiv, "Interface\\FriendsFrame\\UI-FriendsFrame-OnlineDivider")
   d.full = Btn(d, Tr["Paramètres complets"], EM.W - 2 * EM.PAD, 22)
   d.full:SetScript("OnClick", function() EM.Deselect() EM.OpenFull() end)
   d.reset = Btn(d, Tr[o.SECTION_RESET or "Réinitialiser"], EM.W - 2 * EM.PAD, 22)
   Tip(d.reset, { label = o.SECTION_RESET or "Réinitialiser", help = "Remet les réglages rapides ci-dessus à leur valeur d'origine" })
   d.reset:SetScript("OnClick", function(self) EM.ResetClick(self) end)
-  d.home = Btn(d, Tr["Revenir à la position par défaut"], EM.W - 2 * EM.PAD, 22)
+  d.home = Btn(d, Tr["Position par défaut"], EM.W - 2 * EM.PAD, 22)
   d.home:SetScript("OnClick", function() if UI.ResetPositions then pcall(UI.ResetPositions, UI) end EM.Place() end)
   d:Hide()
   EM.dialog = d
@@ -553,11 +576,14 @@ function EM.Relayout()
       end
     end
   end
-  y = y - 10
+  y = y - 4
+  d.footDiv:ClearAllPoints()
+  d.footDiv:SetPoint("TOPLEFT", d, "TOPLEFT", EM.PAD, y)
+  y = y - 14
   for _, b in ipairs({ d.full, d.reset, d.home }) do
     b:ClearAllPoints()
     b:SetPoint("TOPLEFT", d, "TOPLEFT", EM.PAD, y)
-    y = y - 24
+    y = y - 27
   end
   d:SetHeight(-y + EM.PAD - 4)
   EM.height = -y + EM.PAD - 4
@@ -569,17 +595,24 @@ function EM.Sync()
   for _, r in pairs(d.rows) do if r.Refresh then pcall(r.Refresh, r) end end
 end
 
--- à côté du panneau : à droite s'il y a la place, sinon à gauche
+-- à côté du panneau : à droite s'il y a la place, sinon à gauche. Ancrée à l'écran (pas au panneau) :
+-- un changement de taille ou de colonnes du panneau ne la déplace pas.
 function EM.Place()
   local d, f = EM.dialog, Panel()
   if not (d and f) then return end
   d:ClearAllPoints()
-  local r = f.GetRight and N(f:GetRight())
+  local k = 1
+  local es = f.GetEffectiveScale and N(f:GetEffectiveScale())
+  local us = UIParent and UIParent.GetEffectiveScale and N(UIParent:GetEffectiveScale())
+  if es and us and us > 0 then k = es / us end
+  local l, r, t = f.GetLeft and N(f:GetLeft()), f.GetRight and N(f:GetRight()), f.GetTop and N(f:GetTop())
   local sw = UIParent and UIParent.GetWidth and N(UIParent:GetWidth()) or 1920
-  if r and r + 8 + EM.W > sw then
-    d:SetPoint("TOPRIGHT", f, "TOPLEFT", -8, 0) EM.side = "gauche"
-  else
-    d:SetPoint("TOPLEFT", f, "TOPRIGHT", 8, 0) EM.side = "droite"
+  EM.side = (r and r * k + 8 + EM.W > sw) and "gauche" or "droite"
+  if l and r and t then
+    local x = (EM.side == "gauche") and (l * k - 8 - EM.W) or (r * k + 8)
+    d:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", math.max(0, x), t * k)
+  else   -- panneau pas encore placé : repli à droite au centre
+    d:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
   end
 end
 

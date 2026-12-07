@@ -1635,6 +1635,7 @@ function UI:BuildGrid(parent, namePrefix)
   -- v2.7.2 : tout le bandeau est cliquable (sélectionne « Niveau total »).
   if foot.RegisterForClicks then pcall(foot.RegisterForClicks, foot, "LeftButtonUp") end
   foot:SetScript("OnClick", function(self, button)
+    if ns.EditMode and ns.EditMode.active then return end
     UI:SelectTile(UI.TOTAL_DATA)
     if ns.ProgressUI and ns.ProgressUI.OnTotalClick then
       if GameTooltip and GameTooltip.Hide then GameTooltip:Hide() end

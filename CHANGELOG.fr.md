@@ -24,6 +24,7 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 - **Déplacer les notifications montre maintenant un exemple à glisser.** /drop drops move ne montrait qu’une étiquette impossible à attraper. Une notification d’exemple reste à l’écran jusqu’à ce que tu retapes la commande.
 - **Un panneau masqué reste masqué.** Le fermer avec /drop ou le bouton de minicarte était oublié : il revenait après un rechargement. Il reste maintenant comme tu l’as laissé.
 - **« Paramètres complets » fonctionne maintenant en mode édition.** Le bouton de la fenêtre d’édition du panneau ne faisait rien. Il ouvre maintenant tous les réglages par-dessus.
+- **En mode édition, cliquer sur le panneau n’ouvre plus une compétence.** Les clics traversaient jusqu’aux cases et pouvaient ouvrir la boîte d’objectif. Tout le panneau est maintenant couvert, et la fenêtre de réglages reste immobile pendant que tu glisses un curseur.
 
 ### Changé
 - **La fenêtre du mode édition ressemble maintenant à celle du jeu.** Elle était longue et avait son propre style. Elle reprend le cadre, les curseurs et les boutons du jeu, avec une seule section ouverte à la fois.
