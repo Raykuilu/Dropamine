@@ -72,19 +72,8 @@ local function InCombat() return ns.InCombat and ns.InCombat() or false end
 ------------------------------------------------------------------------------
 -- Calque de sélection sur le panneau
 ------------------------------------------------------------------------------
--- écriture du modèle du jeu (son étiquette) ; nil : GameFontHighlightHuge
 local NAME_LABELS = { "Label", "HorizontalLabel", "VerticalLabel" }
-function EM.SystemFont(s)
-  for _, k in ipairs(NAME_LABELS) do
-    local l = rawget(s, k)
-    if l and l.GetFontObject then
-      local ok, font = pcall(l.GetFontObject, l)
-      if ok and font then return font end
-    end
-  end
-  return nil
-end
--- l'étiquette du modèle reste invisible : la nôtre est à la même place (sinon deux « Dropamine »)
+-- les étiquettes du modèle restent invisibles : la nôtre est à la même place
 function EM.HideSystemLabels(s)
   for _, k in ipairs(NAME_LABELS) do
     local l = rawget(s, k)
@@ -99,7 +88,9 @@ function EM.Overlay()
   if not (ok and s) then s = CreateFrame("Frame", nil, f) EM.overlayKind = "repli" else EM.overlayKind = "EditModeSystemSelectionTemplate" end
   s._osrsOwn = true
   s:SetAllPoints(f)
-  s.system = { GetSystemName = function() return "Dropamine" end }
+  -- 3.18.1 : nom vide pour le modèle du jeu (il l'écrivait par-dessus le nôtre une fois sélectionné) ;
+  -- il lui faut tout de même un « system »
+  s.system = { GetSystemName = function() return "" end }
   if EM.overlayKind == "repli" or not s.ShowHighlighted then
     s.fill = s:CreateTexture(nil, "OVERLAY")
     s.fill:SetAllPoints(s)
@@ -107,10 +98,8 @@ function EM.Overlay()
     function s:ShowHighlighted() self.fill:SetVertexColor(0.25, 0.55, 1, 0.25) self.isSelected = false self:Show() end
     function s:ShowSelected() self.fill:SetVertexColor(1, 0.82, 0, 0.25) self.isSelected = true self:Show() end
   end
-  -- 3.18.1 : même écriture que les noms de systèmes du mode édition (grand, blanc, ombré, au centre)
+  -- 3.18.1 : comme les noms de systèmes du mode édition (grand, blanc, ombré, au centre), dans les deux états
   s.label = s:CreateFontString(nil, "OVERLAY", "GameFontHighlightHuge")
-  local font = EM.SystemFont(s)
-  if font and s.label.SetFontObject then pcall(s.label.SetFontObject, s.label, font) end
   if s.label.SetShadowOffset then s.label:SetShadowOffset(1, -1) s.label:SetShadowColor(0, 0, 0, 1) end
   s.label:SetPoint("CENTER", s, "CENTER", 0, 0)
   s.label:SetText("Dropamine")

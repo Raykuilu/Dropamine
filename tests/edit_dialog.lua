@@ -224,19 +224,24 @@ do
   check(not U.dropsFrame.editLabel.shown and not U.dropsFrame.handle.shown, "aperçu : l'étiquette en double est cachée")
 end
 
--- étiquette du calque : au centre, écriture du mode édition du jeu ; pas de doublon avec celle du modèle
+-- un seul « Dropamine », grand et centré, calque survolé ou sélectionné : le modèle du jeu n'a rien à écrire
 do
   local EM = run(true)
   EM._win.frame = _G.CreateFrame("Frame")
   EM.Enter("test")
   local s = EM.overlay
-  check(s.label.template == "GameFontHighlightHuge" and s.label.text == "Dropamine" and s.label.point[1] == "CENTER", "grand texte centré")
+  check(s.label.template == "GameFontHighlightHuge" and s.label.text == "Dropamine" and s.label.point[1] == "CENTER" and s.label.shown, "grand texte centré sans clic")
+  check(s.system.GetSystemName() == "", "le modèle du jeu n'écrit aucun nom")
   local alpha = 1
-  local system = { GetFontObject = function() return "PoliceDuJeu" end, SetAlpha = function(_, a) alpha = a end }
-  check(EM.SystemFont({ Label = system }) == "PoliceDuJeu", "même écriture que le modèle du jeu quand il la donne")
-  rawset(s, "Label", system)
+  rawset(s, "Label", { SetAlpha = function(_, v) alpha = v end })
   EM.Select()
-  check(alpha == 0, "étiquette du modèle invisible")
+  check(alpha == 0 and s.label.shown, "sélectionné : toujours un seul texte, le nôtre")
+end
+
+-- le voile du cadre des notifications n'écrit plus rien (doublon gris sous l'aperçu)
+do
+  local f = assert(io.open("Toasts.lua", "rb")) local src = f:read("*a") f:close()
+  check(src:find('ovfs:SetText("")', 1, true), "voile des notifications sans texte")
 end
 
 if fail > 0 then os.exit(1) end

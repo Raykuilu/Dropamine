@@ -402,7 +402,7 @@ function UI:BuildDrops()
   local ovfs = Text(ov, "GameFontNormal", "CENTER")
   ovfs:SetPoint("CENTER", 0, 0)
   ovfs:SetTextColor(0.85, 0.95, 1)
-  ovfs:SetText(Tr["Drops  ·  glisser pour déplacer"])
+  ovfs:SetText("")   -- 3.18.1 : le toast d'aperçu dit déjà « Glisser pour déplacer » (texte gris en double dessous)
   ov:Hide()
   f.editOverlay, f.editLabel = ov, ovfs
 
