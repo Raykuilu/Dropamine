@@ -21,6 +21,7 @@ Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 - **Notifications now stay where you drag them.** Moving them in the game's Edit Mode, or sideways in free position, could send them back next to the panel, sometimes over the minimap. They now keep their place after a reload and stay on screen if your window or UI scale changes.
 - **Moving notifications now shows a sample to drag.** /drop drops move only showed a label you could not grab. A sample notification now stays on screen until you type the command again.
 - **A hidden panel stays hidden.** Closing it with /drop or the minimap button was forgotten, so it came back after a reload. It now stays as you left it.
+- **"Full settings" now works in edit mode.** The button of the panel's edit window did nothing. It now opens the full settings window on top.
 
 ## 3.18.0
 

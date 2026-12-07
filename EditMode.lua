@@ -115,6 +115,12 @@ function EM.Select()
   EM.selected = true
   EM.OpenDialog()
 end
+-- « Paramètres complets » : notre fenêtre d'options, par-dessus le mode édition ; une erreur est dite
+function EM.OpenFull()
+  local ok, err = pcall(O().OpenStandalone)
+  if not ok and ns.Print then ns.Print(tostring(err)) end
+  return ok
+end
 function EM.Deselect()
   EM.selected = nil
   local s = EM.overlay
@@ -423,7 +429,7 @@ function EM.BuildDialog()
     d.sections[si] = { head = h, rows = rows, title = sec.title, id = sec.id }
   end
   d.full = Btn(d, Tr["Paramètres complets"], EM.W - 2 * EM.PAD, 22)
-  d.full:SetScript("OnClick", function() EM.Deselect() if O().Open then pcall(O().Open) end end)
+  d.full:SetScript("OnClick", function() EM.Deselect() EM.OpenFull() end)
   d.reset = Btn(d, Tr[o.SECTION_RESET or "Réinitialiser"], EM.W - 2 * EM.PAD, 22)
   Tip(d.reset, { label = o.SECTION_RESET or "Réinitialiser", help = "Remet les réglages rapides ci-dessus à leur valeur d'origine" })
   d.reset:SetScript("OnClick", function(self) EM.ResetClick(self) end)

@@ -23,6 +23,7 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 - **Les notifications restent maintenant où tu les glisses.** Les déplacer avec le mode édition du jeu, ou de côté en position libre, pouvait les renvoyer près du panneau, parfois sur la minicarte. Elles gardent leur place après un rechargement et restent à l’écran si la fenêtre ou l’échelle de l’interface change.
 - **Déplacer les notifications montre maintenant un exemple à glisser.** /drop drops move ne montrait qu’une étiquette impossible à attraper. Une notification d’exemple reste à l’écran jusqu’à ce que tu retapes la commande.
 - **Un panneau masqué reste masqué.** Le fermer avec /drop ou le bouton de minicarte était oublié : il revenait après un rechargement. Il reste maintenant comme tu l’as laissé.
+- **« Paramètres complets » fonctionne maintenant en mode édition.** Le bouton de la fenêtre d’édition du panneau ne faisait rien. Il ouvre maintenant tous les réglages par-dessus.
 
 ## 3.18.0
 

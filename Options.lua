@@ -1504,6 +1504,7 @@ function Options.Build()
   tb:SetScript("OnClick", function()
     if ns.Setup and ns.Setup.Open then
       if _G.SettingsPanel and _G.SettingsPanel.Hide then pcall(_G.SettingsPanel.Hide, _G.SettingsPanel) end
+      if Options.host then Options.host:Hide() end   -- sinon la visite s'ouvre derrière notre fenêtre
       ns.Setup.Open()
     end
   end)
@@ -1929,6 +1930,7 @@ function Options.Open()
   local S = _G.Settings
   if Options.category and type(S) == "table" and type(S.OpenToCategory) == "function" then
     local id = (Options.category.GetID and Options.category:GetID()) or Options.category.ID or Options.category
+    if Options.host then Options.host:Hide() end
     if pcall(S.OpenToCategory, id) then Options.opened = "Settings" return "Settings" end
   end
   if type(_G.InterfaceOptionsFrame_OpenToCategory) == "function" then
@@ -1937,24 +1939,49 @@ function Options.Open()
     Options.opened = "InterfaceOptions"
     return "InterfaceOptions"
   end
-  -- Repli : panneau seul, au centre, cadre natif.
-  local p = Options.panel
-  if not p._standalone then
-    p._standalone = true
-    p:SetParent(UIParent)
-    p:SetSize(640, math.max(420, (Options.height or 400) + 20))
-    p:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-    p:SetFrameStrata("DIALOG")
-    -- 3.13.0 : au premier plan (Dungeon Journal…) : un clic ou l'ouverture le remet devant
-    p:SetToplevel(true) p:Raise() p:HookScript("OnShow", function(self) self:Raise() end)
-    if p.SetBackdrop then
-      pcall(p.SetBackdrop, p, { bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", tile = true, tileSize = 32, edgeSize = 32, insets = { left = 11, right = 12, top = 12, bottom = 11 } })
+  return Options.OpenStandalone()
+end
+
+-- Fenêtre à nous qui porte le panneau complet : repli sans Options natives, et bouton « Paramètres
+-- complets » du mode édition (3.18.1) : les Options du jeu ne passent pas par-dessus le mode édition
+-- et leur ouverture par un addon peut y être bloquée. Notre cadre n'est ni protégé ni géré par le jeu.
+function Options.OpenStandalone()
+  local p = Options.Build()
+  local h = Options.host
+  if not h then
+    h = TryCreate("Frame", "DropamineOptionsHost", UIParent, { "BackdropTemplate" })
+    Options.host = h
+    h:Hide()
+    h:SetFrameStrata("FULLSCREEN_DIALOG")
+    h:SetToplevel(true)
+    h:EnableMouse(true)
+    h:SetMovable(true)
+    h:SetClampedToScreen(true)
+    h:RegisterForDrag("LeftButton")
+    h:SetScript("OnDragStart", h.StartMoving)
+    h:SetScript("OnDragStop", h.StopMovingOrSizing)
+    h:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+    if h.SetBackdrop then
+      pcall(h.SetBackdrop, h, { bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", tile = true, tileSize = 32, edgeSize = 32, insets = { left = 11, right = 12, top = 12, bottom = 11 } })
     end
-    local close = TryCreate("Button", nil, p, { "UIPanelCloseButton" })
-    if close then close:SetPoint("TOPRIGHT", p, "TOPRIGHT", -4, -4) end
-    if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "DropamineOptionsPanel") end
+    -- le panneau n'est caché que s'il est encore chez nous (les Options du jeu ont pu le reprendre)
+    h:SetScript("OnHide", function() if p:GetParent() == h then p:Hide() end end)
+    local close = TryCreate("Button", nil, h, { "UIPanelCloseButton" })
+    close:SetPoint("TOPRIGHT", h, "TOPRIGHT", -4, -4)
+    close:SetScript("OnClick", function() h:Hide() end)
+    if close.SetFrameLevel and h.GetFrameLevel then pcall(close.SetFrameLevel, close, (h:GetFrameLevel() or 1) + 20) end
+    if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "DropamineOptionsHost") end
   end
-  p:Show()
+  local sh = UIParent.GetHeight and ns.N(UIParent:GetHeight()) or 768
+  local height = math.min(math.max(420, (Options.height or 400) + 20), math.max(420, sh - 80))
+  h:SetSize(640, height)
+  p:SetParent(h)
+  p:ClearAllPoints()
+  p:SetPoint("TOPLEFT", h, "TOPLEFT", 0, 0)
+  p:SetPoint("BOTTOMRIGHT", h, "BOTTOMRIGHT", 0, 0)
+  h:Show()
+  p:Hide() p:Show()
+  h:Raise()
   Options.Sync()
   Options.opened = "autonome"
   return "autonome"
