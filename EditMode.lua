@@ -126,7 +126,13 @@ function EM.Enter(how)
   if EM.active then return false end
   EM.active, EM.how = true, how or "jeu"
   EM.stats.enter = EM.stats.enter + 1
-  if W and W.IsShown and not W.IsShown() and W.Show then EM._shownByEdit = true pcall(W.Show) end
+  if W and W.IsShown and not W.IsShown() and W.Show then
+    EM._shownByEdit = true
+    local ui = ns.db and ns.db.ui
+    local prev = ui and ui.panelOpen
+    pcall(W.Show)
+    if ui then ui.panelOpen = prev end   -- montré le temps de l'édition seulement : un /reload ne le rouvre pas
+  end
   local s = EM.Overlay()
   if s then pcall(s.ShowHighlighted, s) end
   return true

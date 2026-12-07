@@ -2126,7 +2126,19 @@ function ns.SaveActiveProfile()
   if not ns.CharUsesProfile(c) then return false end
   c.uiProfile = c.uiProfile or {}
   local changed = false
-  for _, k in ipairs(ns.ProfileKeys(db.ui)) do
+  local keys = ns.ProfileKeys(db.ui)
+  -- 3.18.1 : un réglage remis à « rien » (panneau masqué : panelOpen = nil) n'est plus dans db.ui : sans
+  -- cela le profil gardait l'ancienne valeur et le panneau revenait au rechargement. Profil posé seulement.
+  if ns.charProfileActive == key then
+    local seen = {}
+    for _, k in ipairs(keys) do seen[k] = true end
+    for _, src in ipairs({ c.uiProfile, db.uiStash and db.uiStash.values or {} }) do
+      for k in pairs(src) do
+        if type(k) == "string" and not seen[k] and not ns.PROFILE_SKIP[k] then seen[k] = true keys[#keys + 1] = k end
+      end
+    end
+  end
+  for _, k in ipairs(keys) do
     local v = Pack(db.ui[k])
     if c.uiProfile[k] ~= v then
       -- tables : Pack renvoie une copie ; on n'écrit que si la valeur change vraiment
