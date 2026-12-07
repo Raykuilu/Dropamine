@@ -80,9 +80,6 @@ function EM.Overlay()
   if not (ok and s) then s = CreateFrame("Frame", nil, f) EM.overlayKind = "repli" else EM.overlayKind = "EditModeSystemSelectionTemplate" end
   s._osrsOwn = true
   s:SetAllPoints(f)
-  -- 3.18.1 : le modèle du jeu a sa propre strate, sous le panneau : les clics tombaient sur les cases
-  pcall(s.SetFrameStrata, s, EM.OVERLAY_STRATA)
-  pcall(s.SetFrameLevel, s, EM.OVERLAY_LEVEL)
   s.system = { GetSystemName = function() return "Dropamine" end }
   if EM.overlayKind == "repli" or not s.ShowHighlighted then
     s.fill = s:CreateTexture(nil, "OVERLAY")
@@ -115,13 +112,27 @@ function EM.Overlay()
   end)
   s:Hide()
   EM.overlay = s
+  EM.RaiseOverlay()
   return s
+end
+-- 3.18.1 : au-dessus des icônes des cases. Reposé à chaque fois : le panneau réapplique sa strate, et
+-- celle d'un parent écrase celle de ses enfants (d'où les icônes par-dessus le calque).
+function EM.RaiseOverlay()
+  local s = EM.overlay
+  if not s then return end
+  if s.SetFixedFrameStrata then pcall(s.SetFixedFrameStrata, s, false) end
+  if s.SetFixedFrameLevel then pcall(s.SetFixedFrameLevel, s, false) end
+  pcall(s.SetFrameStrata, s, EM.OVERLAY_STRATA)
+  pcall(s.SetFrameLevel, s, EM.OVERLAY_LEVEL)
+  if s.SetFixedFrameStrata then pcall(s.SetFixedFrameStrata, s, true) end
+  if s.SetFixedFrameLevel then pcall(s.SetFixedFrameLevel, s, true) end
 end
 
 function EM.Select()
   local s = EM.Overlay()
   if not s then return end
   pcall(s.ShowSelected, s, true)
+  EM.RaiseOverlay()
   EM.selected = true
   EM.OpenDialog()
 end
@@ -151,6 +162,7 @@ function EM.Enter(how)
   end
   local s = EM.Overlay()
   if s then pcall(s.ShowHighlighted, s) end
+  EM.RaiseOverlay()
   EM.HideClickers()
   return true
 end
@@ -245,6 +257,7 @@ function EM.Set(key, v)
   EM.stats.sets = EM.stats.sets + 1
   pcall(o.Set, key, v)
   EM.Sync()
+  EM.RaiseOverlay()
   if o.panel and o.Sync then pcall(o.Sync) end
   -- 3.18.1 : la fenêtre ne bouge pas quand un réglage change la taille du panneau (le curseur se dérobait)
 end
@@ -268,6 +281,7 @@ local function NewRow(d)
 end
 -- curseur partagé du jeu (pas le modèle du mode édition : lui parle à la boîte native) ; nil s'il manque
 local function NativeSlider(r, it)
+  r.it = it
   local ok, s = pcall(CreateFrame, "Frame", nil, r, "MinimalSliderWithSteppersTemplate")
   if not (ok and s and s.Init and s.RegisterCallback) then return nil end
   s._osrsOwn = true
@@ -280,10 +294,21 @@ local function NativeSlider(r, it)
   local event = mixin and mixin.Event and mixin.Event.OnValueChanged or "OnValueChanged"
   s:RegisterCallback(event, function(_, v)
     if EM._syncing then return end
-    v = math.floor((N(v) or 0) / st + 0.5) * st
-    if v ~= N(O().Get(it.key)) then EM.Set(it.key, v) end
+    EM.Want(r, math.floor((N(v) or 0) / st + 0.5) * st)
   end, r)
   return s
+end
+-- une application par image au maximum : seule la dernière valeur demandée est posée
+function EM.Want(r, v)
+  r._want = v
+  if r._queued then return end
+  r._queued = true
+  After(0, function()
+    r._queued = nil
+    local w = r._want
+    r._want = nil
+    if w and w ~= N(O().Get(r.it.key)) then EM.Set(r.it.key, w) end
+  end)
 end
 local function SliderRow(d, it)
   local r = NewRow(d)
@@ -298,6 +323,7 @@ local function SliderRow(d, it)
   if s then
     r.native, r.left, r.right = true, s.Back, s.Forward
   else
+    r.it = it
     r.left = Arrow(r, -1)
     r.left:SetPoint("LEFT", r, "LEFT", EM.LABEL_W + 4, 0)
     s = CreateFrame("Slider", nil, r)
@@ -318,15 +344,19 @@ local function SliderRow(d, it)
     s:SetScript("OnValueChanged", function(_, v)
       if EM._syncing then return end
       local st = it.step or 1
-      v = math.floor((N(v) or 0) / st + 0.5) * st
-      if v ~= N(O().Get(it.key)) then EM.Set(it.key, v) end
+      EM.Want(r, math.floor((N(v) or 0) / st + 0.5) * st)
     end)
   end
   r.slider = s
-  -- glisser fini : la fenêtre peut reprendre sa place à côté du panneau (les clics ◀ ▶ ne la bougent pas)
+  -- pendant le glisser : ni relecture de la valeur ni ré-ancrage ; au relâchement, les deux (les clics
+  -- ◀ ▶ ne bougent pas la fenêtre)
   local thumb = r.native and s.Slider or s
   if thumb and thumb.HookScript then
-    thumb:HookScript("OnMouseUp", function() After(0, function() if EM.dialog and EM.dialog:IsShown() then EM.Place() end end) end)
+    thumb:HookScript("OnMouseDown", function() r._dragging = true end)
+    thumb:HookScript("OnMouseUp", function()
+      r._dragging = nil
+      After(0, function() EM.Sync() if EM.dialog and EM.dialog:IsShown() then EM.Place() end end)
+    end)
   end
   local okE, e = pcall(CreateFrame, "EditBox", nil, r, "InputBoxTemplate")
   if not (okE and e) then e = CreateFrame("EditBox", nil, r) end
@@ -348,9 +378,11 @@ local function SliderRow(d, it)
   e:SetScript("OnEscapePressed", function(self) EM.Sync() if self.ClearFocus then self:ClearFocus() end end)
   function r:Refresh()
     local v = N(O().Get(it.key)) or it.default
-    EM._syncing = true
-    self.slider:SetValue(v)
-    EM._syncing = false
+    if not self._dragging then   -- remettre la valeur sous la souris relançait un changement (clignotement)
+      EM._syncing = true
+      self.slider:SetValue(v)
+      EM._syncing = false
+    end
     local txt = (it.step and it.step < 1) and string.format("%.2f", v):gsub("%.?0+$", "") or tostring(math.floor(v + 0.5))
     self.box:SetText(txt)
     self.value = v

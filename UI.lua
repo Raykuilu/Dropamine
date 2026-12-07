@@ -3607,8 +3607,17 @@ function UI:HookEditMode()
   return r
 end
 
+-- 3.18.1 : l'aperçu porte déjà « Glisser pour déplacer » : pas de seconde étiquette par-dessus
+function UI:HidePreviewLabels()
+  local d = self.dropsFrame
+  if not d then return end
+  if d.editLabel and d.editLabel.Hide then d.editLabel:Hide() end
+  if d.handle and d.handle.Hide then d.handle:Hide() end
+end
+
 function UI:ShowEditPreview()
   if self._editPreviewToast and self._editPreviewToast.Show then
+    self:HidePreviewLabels()
     self._editPreviewToast._editPreview = true
     if self._editPreviewToast.EnableMouse then pcall(self._editPreviewToast.EnableMouse, self._editPreviewToast, true) end
     pcall(self._editPreviewToast.Show, self._editPreviewToast)
@@ -3622,12 +3631,14 @@ function UI:ShowEditPreview()
     if f.EnableMouse then pcall(f.EnableMouse, f, true) end   -- glisser l'aperçu = déplacer le support
     if f.SetAlpha then pcall(f.SetAlpha, f, 1) end
     self._editPreviewToast = f
+    self:HidePreviewLabels()
   end
 end
 
 function UI:HideEditPreview()
   local f = self._editPreviewToast
   self._editPreviewToast = nil
+  if self.dropsFrame and self.dropsFrame.editLabel and self.dropsFrame.editLabel.Show then self.dropsFrame.editLabel:Show() end
   if not f then return end
   f._editPreview = nil
   if f.Hide then pcall(f.Hide, f) end

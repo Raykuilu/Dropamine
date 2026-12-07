@@ -169,5 +169,60 @@ do
   check(bar:find("EditMode.active", 1, true), "barre du total coupée en mode édition")
 end
 
+-- glisser Taille : une application par image, la valeur du curseur n'est pas réécrite sous la souris
+for _, native in ipairs({ true, false }) do
+  local what = native and "natif" or "repli"
+  local EM, d, values, sets = run(native)
+  local frameQueue = {}
+  local row = d.rows.scale
+  local thumb = native and row.slider.Slider or row.slider
+  local written = 0
+  local slider = row.slider
+  local realSet = slider.SetValue
+  _G.C_Timer = { After = function(_, fn) frameQueue[#frameQueue + 1] = fn end }
+  assert(loadfile("EditMode.lua"))   -- (le fichier se recharge sans erreur avec C_Timer)
+  rawset(slider, "SetValue", function(...) written = written + 1 return realSet(...) end)
+  local function drag(v)
+    if native then slider.cb(slider.owner, v) else slider.scripts.OnValueChanged(slider, v) end
+  end
+  thumb.hooks.OnMouseDown()
+  local n = #sets
+  drag(110) drag(115) drag(120)
+  check(#sets == n, what .. " : rien d'appliqué avant l'image suivante")
+  local q = frameQueue frameQueue = {} for _, fn in ipairs(q) do fn() end
+  check(#sets == n + 1 and values.scale == 120, what .. " : une seule application, la dernière valeur")
+  check(written == 0, what .. " : valeur du curseur non réécrite pendant le glisser")
+  thumb.hooks.OnMouseUp()
+  q = frameQueue frameQueue = {} for _, fn in ipairs(q) do fn() end
+  check(written == 1, what .. " : valeur relue au relâchement")
+  _G.C_Timer = nil
+end
+
+-- le calque reste au-dessus même quand le panneau réapplique sa strate (qui écrase celle des enfants)
+do
+  local EM = run(true)
+  EM._win.frame = _G.CreateFrame("Frame")
+  EM.Enter("test")
+  EM.overlay.strata, EM.overlay.level = "HIGH", 21
+  EM.Set("opacity", 80)
+  check(EM.overlay.strata == "DIALOG" and EM.overlay.level == 150, "calque remonté après un réglage")
+  EM.overlay.strata = "HIGH"
+  EM.Select()
+  check(EM.overlay.strata == "DIALOG", "calque remonté à la sélection")
+end
+
+-- toast d'aperçu : une seule étiquette « glisser »
+do
+  local f = assert(io.open("UI.lua", "rb")) local src = f:read("*a"):gsub("\r", "") f:close()
+  local from = assert(src:find("\nfunction UI:HidePreviewLabels()", 1, true))
+  local to = assert(src:find("\nfunction UI:HideEditPreview()", from, true))
+  local function label() local l = { shown = true } l.Hide = function() l.shown = false end l.Show = function() l.shown = true end return l end
+  local U = { dropsFrame = { editLabel = label(), handle = label() }, SpawnDrop = function() return { Show = function() end } end }
+  local env = setmetatable({ UI = U, ns = {}, Tr = setmetatable({}, { __index = function(_, k) return k end }) }, { __index = _G })
+  assert(load(src:sub(from, to), "ui", "t", env))()
+  U:ShowEditPreview()
+  check(not U.dropsFrame.editLabel.shown and not U.dropsFrame.handle.shown, "aperçu : l'étiquette en double est cachée")
+end
+
 if fail > 0 then os.exit(1) end
 print("edit_dialog : OK")
