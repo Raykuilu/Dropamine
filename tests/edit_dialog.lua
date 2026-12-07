@@ -224,5 +224,20 @@ do
   check(not U.dropsFrame.editLabel.shown and not U.dropsFrame.handle.shown, "aperçu : l'étiquette en double est cachée")
 end
 
+-- étiquette du calque : au centre, écriture du mode édition du jeu ; pas de doublon avec celle du modèle
+do
+  local EM = run(true)
+  EM._win.frame = _G.CreateFrame("Frame")
+  EM.Enter("test")
+  local s = EM.overlay
+  check(s.label.template == "GameFontHighlightHuge" and s.label.text == "Dropamine" and s.label.point[1] == "CENTER", "grand texte centré")
+  local alpha = 1
+  local system = { GetFontObject = function() return "PoliceDuJeu" end, SetAlpha = function(_, a) alpha = a end }
+  check(EM.SystemFont({ Label = system }) == "PoliceDuJeu", "même écriture que le modèle du jeu quand il la donne")
+  rawset(s, "Label", system)
+  EM.Select()
+  check(alpha == 0, "étiquette du modèle invisible")
+end
+
 if fail > 0 then os.exit(1) end
 print("edit_dialog : OK")

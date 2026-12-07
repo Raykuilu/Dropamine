@@ -72,6 +72,25 @@ local function InCombat() return ns.InCombat and ns.InCombat() or false end
 ------------------------------------------------------------------------------
 -- Calque de sélection sur le panneau
 ------------------------------------------------------------------------------
+-- écriture du modèle du jeu (son étiquette) ; nil : GameFontHighlightHuge
+local NAME_LABELS = { "Label", "HorizontalLabel", "VerticalLabel" }
+function EM.SystemFont(s)
+  for _, k in ipairs(NAME_LABELS) do
+    local l = rawget(s, k)
+    if l and l.GetFontObject then
+      local ok, font = pcall(l.GetFontObject, l)
+      if ok and font then return font end
+    end
+  end
+  return nil
+end
+-- l'étiquette du modèle reste invisible : la nôtre est à la même place (sinon deux « Dropamine »)
+function EM.HideSystemLabels(s)
+  for _, k in ipairs(NAME_LABELS) do
+    local l = rawget(s, k)
+    if l and l.SetAlpha then pcall(l.SetAlpha, l, 0) end
+  end
+end
 function EM.Overlay()
   local f = Panel()
   if not f then return nil end
@@ -88,7 +107,11 @@ function EM.Overlay()
     function s:ShowHighlighted() self.fill:SetVertexColor(0.25, 0.55, 1, 0.25) self.isSelected = false self:Show() end
     function s:ShowSelected() self.fill:SetVertexColor(1, 0.82, 0, 0.25) self.isSelected = true self:Show() end
   end
-  s.label = s:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  -- 3.18.1 : même écriture que les noms de systèmes du mode édition (grand, blanc, ombré, au centre)
+  s.label = s:CreateFontString(nil, "OVERLAY", "GameFontHighlightHuge")
+  local font = EM.SystemFont(s)
+  if font and s.label.SetFontObject then pcall(s.label.SetFontObject, s.label, font) end
+  if s.label.SetShadowOffset then s.label:SetShadowOffset(1, -1) s.label:SetShadowColor(0, 0, 0, 1) end
   s.label:SetPoint("CENTER", s, "CENTER", 0, 0)
   s.label:SetText("Dropamine")
   if s.EnableMouse then s:EnableMouse(true) end
@@ -120,6 +143,7 @@ end
 function EM.RaiseOverlay()
   local s = EM.overlay
   if not s then return end
+  EM.HideSystemLabels(s)
   if s.SetFixedFrameStrata then pcall(s.SetFixedFrameStrata, s, false) end
   if s.SetFixedFrameLevel then pcall(s.SetFixedFrameLevel, s, false) end
   pcall(s.SetFrameStrata, s, EM.OVERLAY_STRATA)
