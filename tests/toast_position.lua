@@ -86,5 +86,26 @@ env.ns = { N = tonumber, db = { ui = {} }, Notif = { Mode = function() return "d
 assert(load(align .. "\nUI:AlignDropsToPanel()", "align", "t", env))()
 check(not moved, "position libre : pas de recalage sur le panneau")
 
+-- les vrais gestionnaires : glisser terminé (Toasts.lua) + sauvegarde (UI.lua), puis /reload
+db.ui = {}
+ns, UI = load_notif()
+UI:BuildDrops()
+local handler = assert(toasts:match('\n  f:SetScript%("OnDragStop", (function%(self%).-\n  end)%)'))
+local save = assert(read("UI.lua"):match("\n(local function SaveFramePos%(frame, key%).-\nend)\n"))
+UI.SnapDropsToChat = function(self) self:ApplyDropsLayout() end
+local env2 = setmetatable({ ns = ns, UI = UI }, { __index = _G })
+local stop = assert(load(save .. "\nreturn " .. handler, "drag", "t", env2))()
+local df = UI.dropsFrame
+df._osrsEditMoving = true
+df.GetLeft, df.GetBottom = function() return 420 end, function() return 250 end
+stop(df)
+df._osrsEditMoving = nil
+check(db.ui.notifMode == "detache" and db.ui.dropsPos.x == 420 and db.ui.dropsPos.y == 250, "glisser réel : mode libre et position sauvées")
+ns, UI = load_notif()
+UI:BuildDrops()
+handlers.PLAYER_ENTERING_WORLD()
+check(ns.Notif.Mode() == "detache" and ns.Notif.state.eff == "detache", "après /reload : toujours libre")
+check(db.ui.dropsPos.x == 420 and db.ui.dropsPos.y == 250 and at(UI.dropsFrame, 420, 250), "après /reload : dropsPos intacte")
+
 if fail > 0 then os.exit(1) end
 print("toast_position : OK")
