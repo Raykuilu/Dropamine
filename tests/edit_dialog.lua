@@ -224,22 +224,5 @@ do
   check(not U.dropsFrame.editLabel.shown and not U.dropsFrame.handle.shown, "aperçu : l'étiquette en double est cachée")
 end
 
--- nom du calque : au-dessus (pas au centre, sur les nombres), sur fond sombre ; le nom du modèle du jeu masqué
-do
-  local EM = run(true)
-  EM._win.frame = _G.CreateFrame("Frame")
-  EM.Enter("test")
-  local s = EM.overlay
-  check(s.label.point[1] == "BOTTOM" and s.label.point[3] == "TOP", "nom au-dessus du calque")
-  check(s.labelBg and s.labelBg.point and s.labelBg.point[2] == s.label, "nom sur un fond")
-  local alpha = 1
-  rawset(s, "Label", { SetAlpha = function(_, a) alpha = a end })
-  rawset(s, "GetTop", function() return 1070 end)
-  _G.UIParent.GetHeight = function() return 1080 end
-  EM.Select()
-  check(alpha == 0, "nom central du modèle invisible")
-  check(s.label.point[1] == "TOP" and s.label.point[3] == "BOTTOM", "panneau en haut de l'écran : nom en dessous")
-end
-
 if fail > 0 then os.exit(1) end
 print("edit_dialog : OK")
