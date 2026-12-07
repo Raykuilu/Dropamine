@@ -107,5 +107,17 @@ handlers.PLAYER_ENTERING_WORLD()
 check(ns.Notif.Mode() == "detache" and ns.Notif.state.eff == "detache", "après /reload : toujours libre")
 check(db.ui.dropsPos.x == 420 and db.ui.dropsPos.y == 250 and at(UI.dropsFrame, 420, 250), "après /reload : dropsPos intacte")
 
+-- /drop drops move : un toast d'exemple à glisser, retiré quand on fige
+local toggle = assert(toasts:match("\n(function UI:ToggleDropsMove%(%).-\nend)\n"))
+local shown = false
+local mf = frame()
+local U = { dropsFrame = mf, BuildDrops = function() end, ApplyDropsEnabled = function() end, DropsEnabled = function() return true end,
+  ShowEditPreview = function() shown = true end, HideEditPreview = function() shown = false end }
+local env3 = setmetatable({ UI = U, ns = { db = { ui = {} }, Print = function() end },
+  Tr = setmetatable({}, { __index = function(_, k) return k end }), SaveFramePos = function() end }, { __index = _G })
+assert(load(toggle, "toggle", "t", env3))()
+U:ToggleDropsMove() check(shown and mf._osrsMoving, "move : toast d'exemple affiché")
+U:ToggleDropsMove() check(not shown and not mf._osrsMoving, "figer : toast d'exemple retiré")
+
 if fail > 0 then os.exit(1) end
 print("toast_position : OK")

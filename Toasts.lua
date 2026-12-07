@@ -444,6 +444,12 @@ function UI:ToggleDropsMove()
   if f.handle and not self._inEditMode then
     if f._osrsMoving then f.handle:Show() else f.handle:Hide() end
   end
+  -- 3.18.1 : un toast d'exemple qu'on glisse (avant : un cadre invisible, avec une étiquette non glissable)
+  if not self._inEditMode then
+    if f._osrsMoving then
+      if self.ShowEditPreview then self:ShowEditPreview() end
+    elseif self.HideEditPreview then self:HideEditPreview() end
+  end
   if f._osrsMoving then
     ns.Print(Tr["déplace le cadre des drops, puis /drop drops move pour figer."])
   else

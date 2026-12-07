@@ -3615,7 +3615,7 @@ function UI:ShowEditPreview()
     return
   end
   local book = ns.LEVEL_ICON or "Interface\\Icons\\INV_Misc_Book_11"
-  local f = self:SpawnDrop(book, Tr["+0 XP"], Tr["Aperçu — mode édition"], 1, 1, "", { hint = Tr["Glisser pour déplacer"] })
+  local f = self:SpawnDrop(book, Tr["+0 XP"], Tr["Aperçu — mode édition"], 1, 1, "", { hint = Tr["Glisser pour déplacer"], force = true })
   if f then
     f._editPreview = true
     if f.EnableMouse then pcall(f.EnableMouse, f, true) end   -- glisser l'aperçu = déplacer le support
