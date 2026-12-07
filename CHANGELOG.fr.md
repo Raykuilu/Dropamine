@@ -25,6 +25,9 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 - **Un panneau masqué reste masqué.** Le fermer avec /drop ou le bouton de minicarte était oublié : il revenait après un rechargement. Il reste maintenant comme tu l’as laissé.
 - **« Paramètres complets » fonctionne maintenant en mode édition.** Le bouton de la fenêtre d’édition du panneau ne faisait rien. Il ouvre maintenant tous les réglages par-dessus.
 
+### Changé
+- **La fenêtre du mode édition ressemble maintenant à celle du jeu.** Elle était longue et avait son propre style. Elle reprend le cadre, les curseurs et les boutons du jeu, avec une seule section ouverte à la fois.
+
 ## 3.18.0
 
 > Crafter’s Journal comme guide de métier

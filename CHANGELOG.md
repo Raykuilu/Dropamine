@@ -23,6 +23,9 @@ Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 - **A hidden panel stays hidden.** Closing it with /drop or the minimap button was forgotten, so it came back after a reload. It now stays as you left it.
 - **"Full settings" now works in edit mode.** The button of the panel's edit window did nothing. It now opens the full settings window on top.
 
+### Changed
+- **The edit mode window now looks like the game's own.** It was tall and had its own style. It now uses the game's dialog, sliders and buttons, with one section open at a time.
+
 ## 3.18.0
 
 > Crafter's Journal as a profession guide
