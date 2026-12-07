@@ -119,7 +119,6 @@ function EM.Overlay()
       EM._moving = nil
       pcall(p.StopMovingOrSizing, p)
       if ns.Panel and ns.Panel.SavePos then pcall(ns.Panel.SavePos, p) end
-      if EM.dialog and EM.dialog:IsShown() then EM.Place() end
     end
   end)
   s:Hide()
@@ -361,14 +360,13 @@ local function SliderRow(d, it)
     end)
   end
   r.slider = s
-  -- pendant le glisser : ni relecture de la valeur ni ré-ancrage ; au relâchement, les deux (les clics
-  -- ◀ ▶ ne bougent pas la fenêtre)
+  -- pendant le glisser : pas de relecture de la valeur ; au relâchement, relue
   local thumb = r.native and s.Slider or s
   if thumb and thumb.HookScript then
     thumb:HookScript("OnMouseDown", function() r._dragging = true end)
     thumb:HookScript("OnMouseUp", function()
       r._dragging = nil
-      After(0, function() EM.Sync() if EM.dialog and EM.dialog:IsShown() then EM.Place() end end)
+      After(0, EM.Sync)
     end)
   end
   local okE, e = pcall(CreateFrame, "EditBox", nil, r, "InputBoxTemplate")
@@ -525,6 +523,12 @@ function EM.BuildDialog()
   d:SetSize(EM.W, 200)
   if d.EnableMouse then d:EnableMouse(true) end
   if d.SetClampedToScreen then d:SetClampedToScreen(true) end
+  -- glissable par son titre ou son cadre
+  if d.SetMovable then d:SetMovable(true) end
+  if d.SetDontSavePosition then pcall(d.SetDontSavePosition, d, true) end
+  if d.RegisterForDrag then d:RegisterForDrag("LeftButton") end
+  d:SetScript("OnDragStart", function(self) if self.StartMoving then self:StartMoving() end end)
+  d:SetScript("OnDragStop", function() EM.Dropped() end)
   d.border = DialogBorder(d)
   d.title = d:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
   d.title:SetPoint("TOP", d, "TOP", 0, -15)
@@ -562,7 +566,7 @@ function EM.BuildDialog()
   Tip(d.reset, { label = o.SECTION_RESET or "Réinitialiser", help = "Remet les réglages rapides ci-dessus à leur valeur d'origine" })
   d.reset:SetScript("OnClick", function(self) EM.ResetClick(self) end)
   d.home = Btn(d, Tr["Position par défaut"], EM.W - 2 * EM.PAD, 22)
-  d.home:SetScript("OnClick", function() if UI.ResetPositions then pcall(UI.ResetPositions, UI) end EM.Place() end)
+  d.home:SetScript("OnClick", function() if UI.ResetPositions then pcall(UI.ResetPositions, UI) end end)
   d:Hide()
   EM.dialog = d
   EM.Relayout()
@@ -640,12 +644,32 @@ function EM.Sync()
   for _, r in pairs(d.rows) do if r.Refresh then pcall(r.Refresh, r) end end
 end
 
--- à côté du panneau : à droite s'il y a la place, sinon à gauche. Ancrée à l'écran (pas au panneau) :
--- un changement de taille ou de colonnes du panneau ne la déplace pas.
+-- 3.18.1 : la fenêtre est libre. À la première ouverture elle se pose à côté du panneau, puis elle reste
+-- là (ou là où on la glisse) : elle ne suit plus le panneau quand il bouge ou change de taille.
+local function SetAt(d, x, top)
+  d:ClearAllPoints()
+  d:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, top)
+end
+local function Remember(x, top)
+  if ns.db and ns.db.ui then ns.db.ui.editPos = { x = x, y = top } end
+end
+-- position mémorisée ramenée à l'écran actuel (la valeur gardée n'est pas modifiée)
+function EM.SavedPlace()
+  local p = ns.db and ns.db.ui and ns.db.ui.editPos
+  local x, y = p and N(p.x), p and N(p.y)
+  if not (x and y) then return nil end
+  local sw = UIParent and UIParent.GetWidth and N(UIParent:GetWidth())
+  local sh = UIParent and UIParent.GetHeight and N(UIParent:GetHeight())
+  if sw then x = math.max(0, math.min(x, sw - EM.W)) end
+  if sh then y = math.min(sh, math.max(y, math.min(sh, EM.height or 0))) end
+  return x, y
+end
 function EM.Place()
   local d, f = EM.dialog, Panel()
-  if not (d and f) then return end
-  d:ClearAllPoints()
+  if not d then return end
+  local sx, sy = EM.SavedPlace()
+  if sx then EM.side = "libre" SetAt(d, sx, sy) return end
+  if not f then return end
   local k = 1
   local es = f.GetEffectiveScale and N(f:GetEffectiveScale())
   local us = UIParent and UIParent.GetEffectiveScale and N(UIParent:GetEffectiveScale())
@@ -654,11 +678,23 @@ function EM.Place()
   local sw = UIParent and UIParent.GetWidth and N(UIParent:GetWidth()) or 1920
   EM.side = (r and r * k + 8 + EM.W > sw) and "gauche" or "droite"
   if l and r and t then
-    local x = (EM.side == "gauche") and (l * k - 8 - EM.W) or (r * k + 8)
-    d:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", math.max(0, x), t * k)
-  else   -- panneau pas encore placé : repli à droite au centre
+    local x = math.max(0, (EM.side == "gauche") and (l * k - 8 - EM.W) or (r * k + 8))
+    SetAt(d, x, t * k)
+    Remember(x, t * k)
+  else   -- panneau pas encore placé : au centre, sans rien mémoriser
+    d:ClearAllPoints()
     d:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
   end
+end
+-- fin d'un glisser de la fenêtre : la place choisie est mémorisée
+function EM.Dropped()
+  local d = EM.dialog
+  if not d then return end
+  if d.StopMovingOrSizing then pcall(d.StopMovingOrSizing, d) end
+  local x, top = d.GetLeft and N(d:GetLeft()), d.GetTop and N(d:GetTop())
+  if not (x and top) then return end
+  Remember(x, top)
+  SetAt(d, x, top)
 end
 
 function EM.OpenDialog()

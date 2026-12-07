@@ -27,6 +27,7 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 - **En mode édition, cliquer sur le panneau n’ouvre plus une compétence.** Les clics traversaient jusqu’aux cases et pouvaient ouvrir la boîte d’objectif. Tout le panneau est maintenant couvert, et la fenêtre de réglages reste immobile pendant que tu glisses un curseur.
 
 ### Changé
+- **La fenêtre du mode édition se place où tu veux.** Elle restait collée au panneau et le suivait. Glisse-la par son titre : elle reste là où tu la laisses.
 - **La fenêtre du mode édition ressemble maintenant à celle du jeu.** Elle était longue et avait son propre style. Elle reprend le cadre, les curseurs et les boutons du jeu, avec une seule section ouverte à la fois.
 
 ## 3.18.0

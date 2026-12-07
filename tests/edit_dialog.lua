@@ -21,6 +21,7 @@ local function run(native)
       SetTexture = function(s, t) s.texture = t end, GetFrameLevel = function() return 1 end,
       SetFrameStrata = function(s, v) s.strata = v end, SetFrameLevel = function(s, v) s.level = v end,
       SetAllPoints = function(s, o) s.allPoints = o end, EnableMouse = function(s, v) s.mouse = v end,
+      SetMovable = function(s, v) s.movable = v end, RegisterForDrag = function(s, v) s.drag = v end,
       ShowHighlighted = function(s) s.shown = true end,
     }
     if template == "MinimalSliderWithSteppersTemplate" then
@@ -110,25 +111,38 @@ for _, native in ipairs({ true, false }) do
   end
 end
 
--- glisser Taille / Colonnes : la fenêtre ne bouge pas tant que la souris est enfoncée
+-- fenêtre libre : à côté du panneau la première fois, puis elle reste là ; glissable, position mémorisée
 for _, native in ipairs({ true, false }) do
   local what = native and "natif" or "repli"
   local EM, d = run(native)
+  local db = { ui = {} }
+  EM._ns.db = db
+  _G.UIParent.GetWidth, _G.UIParent.GetHeight = function() return 1920 end, function() return 1080 end
   local box = { l = 400, r = 600, t = 700 }
   EM._win.frame = { GetLeft = function() return box.l end, GetRight = function() return box.r end, GetTop = function() return box.t end }
   EM.OpenDialog()
-  local function pos() return d.point and table.concat({ tostring(d.point[2] == UIParent), d.point[4], d.point[5] }, " ") end
-  check(pos() == "true 608 700", what .. " : ouverte à droite du panneau, ancrée à l'écran")
+  local function pos() return d.point and table.concat({ d.point[4], d.point[5] }, " ") end
+  check(pos() == "608 700", what .. " : première ouverture à droite du panneau")
+  check(d.movable == true and d.drag == "LeftButton" and d.scripts.OnDragStart and d.scripts.OnDragStop, what .. " : fenêtre glissable")
+  box.r, box.t = 900, 900   -- le panneau grandit ou bouge
   for _, key in ipairs({ "scale", "opacity" }) do
     local row = d.rows[key]
     local thumb = native and row.slider.Slider or row.slider
-    local before = pos()
-    box.r, box.t = box.r + 120, box.t + 30   -- le panneau grandit pendant le glisser
+    thumb.hooks.OnMouseDown()
     EM.Set(key, row.value + row.it.step)
-    check(pos() == before, what .. " : " .. key .. " glissé, la fenêtre reste fixe")
     thumb.hooks.OnMouseUp()
-    check(pos() == "true " .. (box.r + 8) .. " " .. box.t, what .. " : " .. key .. " relâché, la fenêtre revient à côté")
+    check(pos() == "608 700", what .. " : " .. key .. " changé, la fenêtre ne suit pas")
   end
+  rawset(d, "GetLeft", function() return 1200 end)
+  rawset(d, "GetTop", function() return 800 end)
+  d.scripts.OnDragStop(d)
+  check(db.ui.editPos.x == 1200 and db.ui.editPos.y == 800 and pos() == "1200 800", what .. " : place choisie mémorisée")
+  d:Hide()
+  EM.OpenDialog()
+  check(pos() == "1200 800", what .. " : rouverte au même endroit")
+  _G.UIParent.GetWidth = function() return 1000 end
+  EM.OpenDialog()
+  check(pos() == "680 800" and db.ui.editPos.x == 1200, what .. " : écran réduit, ramenée à l'écran sans perdre la valeur")
 end
 
 -- calque d'édition : au-dessus des cases et des boutons de métier, sous la fenêtre ; clics des cases coupés
