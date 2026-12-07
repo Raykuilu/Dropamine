@@ -88,9 +88,14 @@ function EM.Overlay()
     function s:ShowHighlighted() self.fill:SetVertexColor(0.25, 0.55, 1, 0.25) self.isSelected = false self:Show() end
     function s:ShowSelected() self.fill:SetVertexColor(1, 0.82, 0, 0.25) self.isSelected = true self:Show() end
   end
+  -- 3.18.1 : nom au-dessus du calque, sur fond sombre (au centre il chevauchait les nombres des cases)
   s.label = s:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  s.label:SetPoint("CENTER", s, "CENTER", 0, 0)
   s.label:SetText("Dropamine")
+  s.labelBg = s:CreateTexture(nil, "ARTWORK")
+  s.labelBg:SetPoint("TOPLEFT", s.label, "TOPLEFT", -8, 4)
+  s.labelBg:SetPoint("BOTTOMRIGHT", s.label, "BOTTOMRIGHT", 8, -4)
+  pcall(s.labelBg.SetTexture, s.labelBg, "Interface\\Buttons\\WHITE8X8")
+  if s.labelBg.SetVertexColor then s.labelBg:SetVertexColor(0, 0, 0, 0.85) end
   if s.EnableMouse then s:EnableMouse(true) end
   if s.RegisterForDrag then pcall(s.RegisterForDrag, s, "LeftButton") end
   s:SetScript("OnMouseDown", function() EM.Select() end)
@@ -120,12 +125,32 @@ end
 function EM.RaiseOverlay()
   local s = EM.overlay
   if not s then return end
+  EM.PlaceLabel(s)
   if s.SetFixedFrameStrata then pcall(s.SetFixedFrameStrata, s, false) end
   if s.SetFixedFrameLevel then pcall(s.SetFixedFrameLevel, s, false) end
   pcall(s.SetFrameStrata, s, EM.OVERLAY_STRATA)
   pcall(s.SetFrameLevel, s, EM.OVERLAY_LEVEL)
   if s.SetFixedFrameStrata then pcall(s.SetFixedFrameStrata, s, true) end
   if s.SetFixedFrameLevel then pcall(s.SetFixedFrameLevel, s, true) end
+end
+
+-- au-dessus du panneau, ou en dessous s'il touche le haut de l'écran ; le nom que le modèle du jeu
+-- met au centre est rendu invisible (il ferait doublon)
+function EM.PlaceLabel(s)
+  for _, k in ipairs({ "Label", "HorizontalLabel", "VerticalLabel" }) do
+    local l = rawget(s, k)
+    if l and l.SetAlpha then pcall(l.SetAlpha, l, 0) end
+  end
+  if not s.label then return end
+  local top = s.GetTop and N(s:GetTop())
+  local sh = UIParent and UIParent.GetHeight and N(UIParent:GetHeight())
+  local k = 1
+  local es = s.GetEffectiveScale and N(s:GetEffectiveScale())
+  local us = UIParent and UIParent.GetEffectiveScale and N(UIParent:GetEffectiveScale())
+  if es and us and us > 0 then k = es / us end
+  s.label:ClearAllPoints()
+  if top and sh and top * k + 26 > sh then s.label:SetPoint("TOP", s, "BOTTOM", 0, -8)
+  else s.label:SetPoint("BOTTOM", s, "TOP", 0, 8) end
 end
 
 function EM.Select()
