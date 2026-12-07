@@ -899,9 +899,7 @@ E["quête"] = "quest"
 E["Niveau %s · %.0f %%"] = "Level %s · %.0f %%"
 E[" par rang (mesuré)"] = " per rank (measured)"
 E["Drops Niveau total"] = "Total level drops"
-E["+0 XP"] = "+0 XP"
-E["Aperçu — mode édition"] = "Preview — edit mode"
-E["Glisser pour déplacer"] = "Drag to move"
+E["Toasts Dropamine"] = "Dropamine Toasts"
 
 -- View.lua
 E["Métier de fabrication : transforme les herbes et autres composants en potions, élixirs et flacons."] = "Crafting profession: turns herbs and other reagents into potions, elixirs and flasks."

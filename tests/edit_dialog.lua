@@ -225,17 +225,51 @@ do
   check(EM.overlay.strata == "DIALOG", "calque remonté à la sélection")
 end
 
--- toast d'aperçu : une seule étiquette « glisser »
+-- toast d'aperçu : sans texte, sans poignée, sous le calque du mode édition
 do
   local f = assert(io.open("UI.lua", "rb")) local src = f:read("*a"):gsub("\r", "") f:close()
-  local from = assert(src:find("\nfunction UI:HidePreviewLabels()", 1, true))
-  local to = assert(src:find("\nfunction UI:HideEditPreview()", from, true))
-  local function label() local l = { shown = true } l.Hide = function() l.shown = false end l.Show = function() l.shown = true end return l end
-  local U = { dropsFrame = { editLabel = label(), handle = label() }, SpawnDrop = function() return { Show = function() end } end }
-  local env = setmetatable({ UI = U, ns = {}, Tr = setmetatable({}, { __index = function(_, k) return k end }) }, { __index = _G })
+  local from = assert(src:find("\nlocal function CoverPreview(ui, toast)", 1, true))
+  local to = assert(src:find("\nfunction UI:EnterEditMode()", from, true))
+  local handle = { shown = true } handle.Hide = function() handle.shown = false end
+  local covered, spawned, hidden
+  local toast = { Show = function() end, Hide = function() end }
+  local U = { dropsFrame = { handle = handle }, SpawnDrop = function(_, _, title, sub, _, _, _, opts) spawned = { title, sub, opts } return toast end }
+  local EMstub = { ToastOverlay = function(d, t) covered = { d, t } end, HideToastOverlay = function() hidden = true end }
+  local env = setmetatable({ UI = U, ns = { EditMode = EMstub } }, { __index = _G })
   assert(load(src:sub(from, to), "ui", "t", env))()
   U:ShowEditPreview()
-  check(not U.dropsFrame.editLabel.shown and not U.dropsFrame.handle.shown, "aperçu : l'étiquette en double est cachée")
+  check(spawned[1] == "" and spawned[2] == "" and not spawned[3].hint and spawned[3].force, "aperçu sans texte")
+  check(covered[1] == U.dropsFrame and covered[2] == toast and not handle.shown, "calque posé sur le toast, poignée cachée")
+  U:HideEditPreview()
+  check(hidden, "calque retiré avec l'aperçu")
+end
+
+-- calque du toast : même modèle, couvre tout le toast, bleu puis jaune, glissable
+do
+  local EM = run(true)
+  EM._win.frame = _G.CreateFrame("Frame")
+  EM.Enter("test")
+  local moved = {}
+  local holder = _G.CreateFrame("Frame")
+  holder:SetScript("OnDragStart", function() moved[#moved + 1] = "start" end)
+  holder:SetScript("OnDragStop", function() moved[#moved + 1] = "stop" end)
+  rawset(holder, "GetScript", function(h, n) return h.scripts[n] end)
+  local toast = _G.CreateFrame("Frame")
+  local s = EM.ToastOverlay(holder, toast)
+  check(s.template == EM.overlay.template and s.allPoints == toast, "même calque que le panneau, sur tout le toast")
+  check(s.label.template == "GameFontHighlightHuge" and s.label.text == "Toasts Dropamine" and s.label.point[1] == "CENTER", "nom centré")
+  check(s.strata == "DIALOG" and s.level == 150, "au-dessus des textes du toast")
+  check(s.mouse == true and s.drag == "LeftButton", "glissable")
+  s.scripts.OnDragStart(s) s.scripts.OnDragStop(s)
+  check(table.concat(moved, " ") == "start stop", "le glisser déplace le cadre des notifications")
+  local state
+  rawset(s, "ShowHighlighted", function() state = "bleu" end)
+  rawset(s, "ShowSelected", function() state = "jaune" end)
+  rawset(s, "IsShown", function() return true end)
+  s.scripts.OnMouseDown(s)
+  check(state == "jaune", "sélectionné : jaune")
+  EM.Select()
+  check(state == "bleu", "panneau sélectionné : le toast repasse en bleu")
 end
 
 -- un seul « Dropamine », grand et centré, calque survolé ou sélectionné : le modèle du jeu n'a rien à écrire
@@ -250,12 +284,6 @@ do
   rawset(s, "Label", { SetAlpha = function(_, v) alpha = v end })
   EM.Select()
   check(alpha == 0 and s.label.shown, "sélectionné : toujours un seul texte, le nôtre")
-end
-
--- le voile du cadre des notifications n'écrit plus rien (doublon gris sous l'aperçu)
-do
-  local f = assert(io.open("Toasts.lua", "rb")) local src = f:read("*a") f:close()
-  check(src:find('ovfs:SetText("")', 1, true), "voile des notifications sans texte")
 end
 
 if fail > 0 then os.exit(1) end

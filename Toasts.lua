@@ -91,8 +91,6 @@ end
 local TOAST_BORDER = { 0.12, 0.10, 0.08, 0.95 }
 local TOAST_YELLOW = { 1.00, 0.82, 0.20 }
 local TOAST_KHAKI = { 0.76, 0.64, 0.30, 1 }
-local EDIT_BG = { 0.45, 0.62, 0.78, 0.32 }
-local EDIT_BORDER = { 0.55, 0.82, 0.95, 0.95 }
 local RING_TEX = {
   "Interface\\Minimap\\MiniMap-TrackingBorder",
   "Interface\\Common\\WhiteIconFrame",
@@ -383,28 +381,6 @@ function UI:BuildDrops()
   hfs:SetText(Tr["Drops  ·  glisser pour déplacer"])
   handle:Hide()
   f.handle = handle
-
-  -- Voile bleu-gris du mode édition uniquement.
-  local ov = CreateFrame("Frame", nil, f)
-  ov:SetAllPoints(f)   -- v2.7.1 : voile = taille exacte du premier drop
-  if ov.SetFrameLevel and f.GetFrameLevel then
-    pcall(ov.SetFrameLevel, ov, (f:GetFrameLevel() or 1) + 1)
-  end
-  if ov.EnableMouse then pcall(ov.EnableMouse, ov, false) end
-  local glow = ov:CreateTexture(nil, "BACKGROUND")
-  glow:SetAllPoints(ov)
-  FillTexture(glow, EDIT_BORDER[1], EDIT_BORDER[2], EDIT_BORDER[3], 0.18)
-  local ovbg = ov:CreateTexture(nil, "ARTWORK")
-  ovbg:SetAllPoints()
-  FillTexture(ovbg, EDIT_BG[1], EDIT_BG[2], EDIT_BG[3], EDIT_BG[4])
-  EnsurePixelBorder(ov, "OVERLAY")
-  ColorPixelBorder(ov, EDIT_BORDER[1], EDIT_BORDER[2], EDIT_BORDER[3], EDIT_BORDER[4])
-  local ovfs = Text(ov, "GameFontNormal", "CENTER")
-  ovfs:SetPoint("CENTER", 0, 0)
-  ovfs:SetTextColor(0.85, 0.95, 1)
-  ovfs:SetText("")   -- 3.18.1 : le toast d'aperçu dit déjà « Glisser pour déplacer » (texte gris en double dessous)
-  ov:Hide()
-  f.editOverlay, f.editLabel = ov, ovfs
 
   local stack = CreateFrame("Frame", nil, f)
   stack:SetPoint("TOPLEFT", 0, 0)

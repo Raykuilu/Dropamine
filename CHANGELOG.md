@@ -25,6 +25,7 @@ Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 - **In edit mode, clicking the panel no longer opens a skill.** Clicks went through to the tiles and could open the goal box. The whole panel is now covered, and the settings window stays still while you drag a slider.
 
 ### Changed
+- **The sample notification now has the same box as the game’s edit mode.** It only had a thin border. A blue box named Dropamine Toasts covers it, turns yellow when selected, and drags the notifications.
 - **The edit mode window can be moved anywhere.** It was stuck to the panel and followed it. Drag it by its title; it stays where you leave it.
 - **The edit mode window now looks like the game's own.** It was tall and had its own style. It now uses the game's dialog, sliders and buttons, with one section open at a time.
 

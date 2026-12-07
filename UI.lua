@@ -3607,38 +3607,38 @@ function UI:HookEditMode()
   return r
 end
 
--- 3.18.1 : l'aperçu porte déjà « Glisser pour déplacer » : pas de seconde étiquette par-dessus
-function UI:HidePreviewLabels()
-  local d = self.dropsFrame
-  if not d then return end
-  if d.editLabel and d.editLabel.Hide then d.editLabel:Hide() end
-  if d.handle and d.handle.Hide then d.handle:Hide() end
+-- 3.18.1 : le toast d'exemple est sous le calque du mode édition (comme les cadres du jeu) : ni textes ni
+-- poignée par-dessus
+local function CoverPreview(ui, toast)
+  local d = ui.dropsFrame
+  if d and d.handle and d.handle.Hide then d.handle:Hide() end
+  if ns.EditMode and ns.EditMode.ToastOverlay then ns.EditMode.ToastOverlay(d, toast) end
 end
 
 function UI:ShowEditPreview()
   if self._editPreviewToast and self._editPreviewToast.Show then
-    self:HidePreviewLabels()
     self._editPreviewToast._editPreview = true
     if self._editPreviewToast.EnableMouse then pcall(self._editPreviewToast.EnableMouse, self._editPreviewToast, true) end
     pcall(self._editPreviewToast.Show, self._editPreviewToast)
     if self._editPreviewToast.SetAlpha then pcall(self._editPreviewToast.SetAlpha, self._editPreviewToast, 1) end
+    CoverPreview(self, self._editPreviewToast)
     return
   end
   local book = ns.LEVEL_ICON or "Interface\\Icons\\INV_Misc_Book_11"
-  local f = self:SpawnDrop(book, Tr["+0 XP"], Tr["Aperçu — mode édition"], 1, 1, "", { hint = Tr["Glisser pour déplacer"], force = true })
+  local f = self:SpawnDrop(book, "", "", 1, 1, "", { force = true })
   if f then
     f._editPreview = true
     if f.EnableMouse then pcall(f.EnableMouse, f, true) end   -- glisser l'aperçu = déplacer le support
     if f.SetAlpha then pcall(f.SetAlpha, f, 1) end
     self._editPreviewToast = f
-    self:HidePreviewLabels()
+    CoverPreview(self, f)
   end
 end
 
 function UI:HideEditPreview()
   local f = self._editPreviewToast
   self._editPreviewToast = nil
-  if self.dropsFrame and self.dropsFrame.editLabel and self.dropsFrame.editLabel.Show then self.dropsFrame.editLabel:Show() end
+  if ns.EditMode and ns.EditMode.HideToastOverlay then ns.EditMode.HideToastOverlay() end
   if not f then return end
   f._editPreview = nil
   if f.Hide then pcall(f.Hide, f) end
@@ -3660,7 +3660,6 @@ function UI:EnterEditMode()
   if f.Show then pcall(f.Show, f) end
   if f.EnableMouse then pcall(f.EnableMouse, f, true) end
   f._osrsEditMoving = true
-  if f.editOverlay then f.editOverlay:Show() end
   if f.handle then f.handle:Hide() end
   self:ShowEditPreview()
 end
@@ -3675,7 +3674,6 @@ function UI:ExitEditMode()
   -- accroché au panneau et pas déplacé : la position libre mémorisée n'est pas écrasée
   if not ns.Notif or ns.Notif.Mode() == "detache" then SaveFramePos(f, "dropsPos") end
   f._osrsEditMoving = false
-  if f.editOverlay then f.editOverlay:Hide() end
   self:HideEditPreview()
   if f.EnableMouse then pcall(f.EnableMouse, f, f._osrsMoving and true or false) end
   if f.handle then

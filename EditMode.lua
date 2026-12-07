@@ -80,18 +80,16 @@ function EM.HideSystemLabels(s)
     if l and l.SetAlpha then pcall(l.SetAlpha, l, 0) end
   end
 end
-function EM.Overlay()
-  local f = Panel()
-  if not f then return nil end
-  if EM.overlay then return EM.overlay end
-  local ok, s = pcall(CreateFrame, "Frame", nil, f, "EditModeSystemSelectionTemplate")
-  if not (ok and s) then s = CreateFrame("Frame", nil, f) EM.overlayKind = "repli" else EM.overlayKind = "EditModeSystemSelectionTemplate" end
+-- calque de sélection comme ceux du jeu : bleu, jaune une fois choisi, grand nom blanc ombré au centre
+function EM.NewSelection(parent, name)
+  local ok, s = pcall(CreateFrame, "Frame", nil, parent, "EditModeSystemSelectionTemplate")
+  local kind = "EditModeSystemSelectionTemplate"
+  if not (ok and s) then s, kind = CreateFrame("Frame", nil, parent), "repli" end
   s._osrsOwn = true
-  s:SetAllPoints(f)
   -- 3.18.1 : nom vide pour le modèle du jeu (il l'écrivait par-dessus le nôtre une fois sélectionné) ;
   -- il lui faut tout de même un « system »
   s.system = { GetSystemName = function() return "" end }
-  if EM.overlayKind == "repli" or not s.ShowHighlighted then
+  if kind == "repli" or not s.ShowHighlighted then
     s.fill = s:CreateTexture(nil, "OVERLAY")
     s.fill:SetAllPoints(s)
     pcall(s.fill.SetTexture, s.fill, "Interface\\Buttons\\WHITE8X8")
@@ -102,7 +100,16 @@ function EM.Overlay()
   s.label = s:CreateFontString(nil, "OVERLAY", "GameFontHighlightHuge")
   if s.label.SetShadowOffset then s.label:SetShadowOffset(1, -1) s.label:SetShadowColor(0, 0, 0, 1) end
   s.label:SetPoint("CENTER", s, "CENTER", 0, 0)
-  s.label:SetText("Dropamine")
+  s.label:SetText(name)
+  return s, kind
+end
+function EM.Overlay()
+  local f = Panel()
+  if not f then return nil end
+  if EM.overlay then return EM.overlay end
+  local s, kind = EM.NewSelection(f, "Dropamine")
+  EM.overlayKind = kind
+  s:SetAllPoints(f)
   if s.EnableMouse then s:EnableMouse(true) end
   if s.RegisterForDrag then pcall(s.RegisterForDrag, s, "LeftButton") end
   s:SetScript("OnMouseDown", function() EM.Select() end)
@@ -128,8 +135,7 @@ function EM.Overlay()
 end
 -- 3.18.1 : au-dessus des icônes des cases. Reposé à chaque fois : le panneau réapplique sa strate, et
 -- celle d'un parent écrase celle de ses enfants (d'où les icônes par-dessus le calque).
-function EM.RaiseOverlay()
-  local s = EM.overlay
+function EM.Raise(s)
   if not s then return end
   EM.HideSystemLabels(s)
   if s.SetFixedFrameStrata then pcall(s.SetFixedFrameStrata, s, false) end
@@ -139,11 +145,57 @@ function EM.RaiseOverlay()
   if s.SetFixedFrameStrata then pcall(s.SetFixedFrameStrata, s, true) end
   if s.SetFixedFrameLevel then pcall(s.SetFixedFrameLevel, s, true) end
 end
+function EM.RaiseOverlay()
+  EM.Raise(EM.overlay)
+  EM.Raise(EM.toast)
+end
+
+-- 3.18.1 : le même calque sur le toast d'exemple ; le glisser déplace le cadre des notifications
+function EM.ToastOverlay(holder, toast)
+  if not (holder and toast) then return nil end
+  local s = EM.toast
+  if not s then
+    s = EM.NewSelection(holder, Tr["Toasts Dropamine"])
+    local function pass(script)
+      local fn = holder.GetScript and holder:GetScript(script)
+      if fn then fn(holder) end
+    end
+    if s.EnableMouse then s:EnableMouse(true) end
+    if s.RegisterForDrag then pcall(s.RegisterForDrag, s, "LeftButton") end
+    s:SetScript("OnMouseDown", function() EM.SelectToast() end)
+    s:SetScript("OnDragStart", function() pass("OnDragStart") end)
+    s:SetScript("OnDragStop", function() pass("OnDragStop") end)
+    EM.toast = s
+  end
+  s:ClearAllPoints()
+  s:SetAllPoints(toast)
+  -- nom long (traductions) sur un toast étroit : une taille en dessous
+  local w, tw = s.label.GetStringWidth and N(s.label:GetStringWidth()), toast.GetWidth and N(toast:GetWidth())
+  if w and tw and tw > 0 and w > tw - 8 then s.label:SetFontObject("GameFontHighlightLarge") end
+  pcall(s.ShowHighlighted, s)
+  EM.Raise(s)
+  return s
+end
+function EM.HideToastOverlay()
+  if EM.toast then EM.toast:Hide() end
+end
+function EM.SelectToast()
+  local s = EM.toast
+  if not s then return end
+  pcall(s.ShowSelected, s, true)
+  EM.Raise(s)
+  if EM.active and EM.overlay then pcall(EM.overlay.ShowHighlighted, EM.overlay) EM.Raise(EM.overlay) end
+end
+local function ToastBlue()
+  local s = EM.toast
+  if s and s.IsShown and s:IsShown() then pcall(s.ShowHighlighted, s) end
+end
 
 function EM.Select()
   local s = EM.Overlay()
   if not s then return end
   pcall(s.ShowSelected, s, true)
+  ToastBlue()
   EM.RaiseOverlay()
   EM.selected = true
   EM.OpenDialog()
@@ -158,6 +210,7 @@ function EM.Deselect()
   EM.selected = nil
   local s = EM.overlay
   if s and EM.active then pcall(s.ShowHighlighted, s) end
+  ToastBlue()
   if EM.dialog then EM.dialog:Hide() end
 end
 
