@@ -573,19 +573,21 @@ H.MakeClickable = MakeClickable
 -- 3.20.0 : partage de chasse. La ligne est posée dans la barre de saisie du chat : c'est le joueur qui
 -- l'envoie, jamais l'addon (ni SendChatMessage ni canal choisi à sa place).
 ------------------------------------------------------------------------------
--- Lien court calculé comme le serveur (server/hunt-share.mjs), sans appel : /h/<objet>.<essais>[.<perso>], en base
--- 36. <perso> = FNV-1a 32 bits de « région/prénom-nom » en minuscules ; l'addon ne parle jamais au site.
-H.SITE = "api.dropamine.app/h/"
+-- Lien court calculé comme le serveur (server/hunt-share.mjs), sans appel : /h/<perso><objet> en un seul bloc,
+-- base 32 de Crockford en minuscules (sans i, l, o, u). <perso> = FNV-1a 32 bits de « région/prénom-nom » en
+-- minuscules, sur 7 caractères ; <objet> sur 4 au plus. Ni essais ni langue : le site les lit lui-même.
+H.SITE = "dropamine.app/h/"
+H.ITEM_MAX = 32 * 32 * 32 * 32 - 1
 local SHARE_REGION = { [1] = "us", [3] = "eu", [4] = "tw" }
-local function Base36(n)
+local function Base32(n, width)
   n = math.max(0, math.floor(N(n)))
-  local digits, out = "0123456789abcdefghijklmnopqrstuvwxyz", ""
+  local digits, out = "0123456789abcdefghjkmnpqrstvwxyz", ""
   repeat
-    local r = n % 36
+    local r = n % 32
     out = digits:sub(r + 1, r + 1) .. out
-    n = (n - r) / 36
+    n = (n - r) / 32
   until n < 1
-  return out
+  return string.rep("0", (width or 0) - #out) .. out
 end
 local function Xor8(a, b)
   local out, bit = 0, 1
@@ -624,13 +626,11 @@ function H.SiteKey()
   local slug = Lower(first .. "-" .. last):gsub("%s+", "-"):gsub("[^%w\128-\255%-]", ""):gsub("%-+", "-"):gsub("^%-", ""):gsub("%-$", "")
   return region .. "/" .. slug
 end
-function H.ShareUrl(itemId, tries)
-  if not itemId then return nil end
-  local url = H.SITE .. Base36(itemId) .. "." .. Base36(math.min(N(tries), 1679615))   -- 4 caractères au plus
+function H.ShareUrl(itemId)
+  local id = math.floor(N(itemId))
+  if id < 1 or id > H.ITEM_MAX then return nil end
   local key = H.SiteKey()
-  if key then url = url .. "." .. Base36(H.Fnv1a(key)) end   -- inconnu du site : carte anonyme
-  if ns.IsFrench and ns.IsFrench() then url = url .. "?l=fr" end
-  return url
+  return H.SITE .. (key and Base32(H.Fnv1a(key), 7) or "") .. Base32(id)   -- sans nom de famille : carte anonyme
 end
 local function ShareLink(id, name)
   local get = _G.GetItemInfo or (type(_G.C_Item) == "table" and _G.C_Item.GetItemInfo)
@@ -647,7 +647,7 @@ H.SHARE_MAX, H.CHAT_MAX = 3, 255
 function H.HuntLine(dungeon, items)
   local tail = ""
   if ns.db and ns.db.ui and ns.db.ui.huntLink == true then
-    local url = items[1] and H.ShareUrl(items[1].id, items[1].attempts)   -- l'objet cliqué, en tête de ligne
+    local url = items[1] and H.ShareUrl(items[1].id)   -- l'objet cliqué, en tête de ligne
     if url then tail = ", " .. url end
   end
   local function compose(links)

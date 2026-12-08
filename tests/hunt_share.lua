@@ -32,23 +32,27 @@ H.ShareItem(3)
 check(opened[2] == "LFG Monastère, need [Marque], " .. link .. ", [Œil], +1", "l'objet cliqué en tête : " .. tostring(opened[2]))
 -- lien au format du serveur (vecteurs donnés par le serveur)
 check(H.Fnv1a("") == 2166136261 and H.Fnv1a("a") == 0xe40c292c, "FNV-1a")
-local who, french = { "A", "B" }, false
+local who = { "Ray", "Kuilu" }
 _G.UnitName = function() return who[1], who[2] end
 _G.GetCurrentRegion = function() return 3 end
-ns.IsFrench = function() return french end
-check(H.SiteKey() == "eu/a-b" and H.ShareUrl(8817, 232) == "api.dropamine.app/h/6sx.6g.4dm2y0", "objet, essais, perso : " .. tostring(H.ShareUrl(8817, 232)))
-check(H.ShareUrl(7756, 99999999) == "api.dropamine.app/h/5zg.zzzz.4dm2y0", "essais plafonnés : " .. tostring(H.ShareUrl(7756, 99999999)))
-who, french = { "Élise", "Moon" }, true
+ns.IsFrench = function() return true end
+-- vecteur du serveur : eu/ray-kuilu (30jehxx) + objet 7756 (7jc) ; ni essais ni langue dans le lien
+check(H.SiteKey() == "eu/ray-kuilu" and H.ShareUrl(7756) == "dropamine.app/h/30jehxx7jc", "vecteur du serveur : " .. tostring(H.ShareUrl(7756)))
+check(H.ShareUrl(1) == "dropamine.app/h/30jehxx1" and H.ShareUrl(H.ITEM_MAX) == "dropamine.app/h/30jehxxzzzz", "objet sur 1 à 4 caractères")
+who = { "A", "B" }
+local url = H.ShareUrl(8817)
+check(url and url:match("^dropamine%.app/h/[0123456789abcdefghjkmnpqrstvwxyz]+$") and #url == #"dropamine.app/h/" + 10, "personnage toujours sur 7 caractères : " .. tostring(url))
+who = { "Élise", "Moon" }
 _G.GetCurrentRegion = function() return 1 end
-check(H.SiteKey() == "us/élise-moon" and H.ShareUrl(7756, 4) == "api.dropamine.app/h/5zg.4.uua0td?l=fr", "accents et français : " .. tostring(H.ShareUrl(7756, 4)))
-who, french = { "A", "B" }, false
+check(H.SiteKey() == "us/élise-moon", "accents : " .. tostring(H.SiteKey()))
+who = { "A", "B" }
 _G.GetCurrentRegion = function() return 3 end
 ui.huntLink = true
 H.ShareItem(1)
-check(opened[3] == opened[1] .. ", api.dropamine.app/h/6sx.6g.4dm2y0", "lien de l'objet cliqué : " .. tostring(opened[3]))
+check(opened[3] == opened[1] .. ", " .. url, "lien de l'objet cliqué : " .. tostring(opened[3]))
 who = { "A" }
-check(H.ShareUrl(8817, 232) == "api.dropamine.app/h/6sx.6g", "sans nom de famille : lien anonyme")
-check(H.ShareUrl(nil, 3) == nil, "sans identifiant : pas de lien")
+check(H.ShareUrl(7756) == "dropamine.app/h/7jc", "sans nom de famille : lien anonyme")
+check(H.ShareUrl(nil) == nil and H.ShareUrl(H.ITEM_MAX + 1) == nil, "sans identifiant valable : pas de lien")
 ui.huntLink = nil
 H.ShareItem(2)
 check(opened[4] == "Need [Sifflet]", "sans donjon : " .. tostring(opened[4]))
