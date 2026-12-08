@@ -573,8 +573,8 @@ H.MakeClickable = MakeClickable
 -- 3.20.0 : partage de chasse. La ligne est posée dans la barre de saisie du chat : c'est le joueur qui
 -- l'envoie, jamais l'addon (ni SendChatMessage ni canal choisi à sa place).
 ------------------------------------------------------------------------------
--- Lien court calculé comme le serveur (server/hunt-share.mjs), sans appel : /h/<perso>-<objet> pour un objet,
--- /h/<perso> pour toute la liste. <perso> = FNV-1a 32 bits de « région/prénom-nom » en minuscules, en base 36.
+-- Lien court calculé comme le serveur (server/hunt-share.mjs), sans appel : /h/<objet>.<essais>[.<perso>], en base
+-- 36. <perso> = FNV-1a 32 bits de « région/prénom-nom » en minuscules ; l'addon ne parle jamais au site.
 H.SITE = "api.dropamine.app/h/"
 local SHARE_REGION = { [1] = "us", [3] = "eu", [4] = "tw" }
 local function Base36(n)
@@ -624,10 +624,11 @@ function H.SiteKey()
   local slug = Lower(first .. "-" .. last):gsub("%s+", "-"):gsub("[^%w\128-\255%-]", ""):gsub("%-+", "-"):gsub("^%-", ""):gsub("%-$", "")
   return region .. "/" .. slug
 end
-function H.ShareUrl(itemId)
+function H.ShareUrl(itemId, tries)
+  if not itemId then return nil end
+  local url = H.SITE .. Base36(itemId) .. "." .. Base36(math.min(N(tries), 1679615))   -- 4 caractères au plus
   local key = H.SiteKey()
-  if not key then return nil end
-  local url = H.SITE .. Base36(H.Fnv1a(key)) .. (itemId and ("-" .. Base36(itemId)) or "")
+  if key then url = url .. "." .. Base36(H.Fnv1a(key)) end   -- inconnu du site : carte anonyme
   if ns.IsFrench and ns.IsFrench() then url = url .. "?l=fr" end
   return url
 end
@@ -646,7 +647,7 @@ H.SHARE_MAX, H.CHAT_MAX = 3, 255
 function H.HuntLine(dungeon, items)
   local tail = ""
   if ns.db and ns.db.ui and ns.db.ui.huntLink == true then
-    local url = H.ShareUrl(#items == 1 and items[1].id or nil)   -- un seul objet : sa page ; plusieurs : toute la liste
+    local url = items[1] and H.ShareUrl(items[1].id, items[1].attempts)   -- l'objet cliqué, en tête de ligne
     if url then tail = ", " .. url end
   end
   local function compose(links)

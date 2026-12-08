@@ -36,18 +36,19 @@ local who, french = { "A", "B" }, false
 _G.UnitName = function() return who[1], who[2] end
 _G.GetCurrentRegion = function() return 3 end
 ns.IsFrench = function() return french end
-check(H.SiteKey() == "eu/a-b" and H.ShareUrl() == "api.dropamine.app/h/4dm2y0", "liste : " .. tostring(H.ShareUrl()))
-check(H.ShareUrl(7756) == "api.dropamine.app/h/4dm2y0-5zg", "objet : " .. tostring(H.ShareUrl(7756)))
+check(H.SiteKey() == "eu/a-b" and H.ShareUrl(8817, 232) == "api.dropamine.app/h/6sx.6g.4dm2y0", "objet, essais, perso : " .. tostring(H.ShareUrl(8817, 232)))
+check(H.ShareUrl(7756, 99999999) == "api.dropamine.app/h/5zg.zzzz.4dm2y0", "essais plafonnés : " .. tostring(H.ShareUrl(7756, 99999999)))
 who, french = { "Élise", "Moon" }, true
 _G.GetCurrentRegion = function() return 1 end
-check(H.SiteKey() == "us/élise-moon" and H.ShareUrl() == "api.dropamine.app/h/uua0td?l=fr", "accents et français : " .. tostring(H.ShareUrl()))
+check(H.SiteKey() == "us/élise-moon" and H.ShareUrl(7756, 4) == "api.dropamine.app/h/5zg.4.uua0td?l=fr", "accents et français : " .. tostring(H.ShareUrl(7756, 4)))
 who, french = { "A", "B" }, false
 _G.GetCurrentRegion = function() return 3 end
 ui.huntLink = true
 H.ShareItem(1)
-check(opened[3] == opened[1] .. ", api.dropamine.app/h/4dm2y0", "plusieurs objets : lien vers la liste : " .. tostring(opened[3]))
+check(opened[3] == opened[1] .. ", api.dropamine.app/h/6sx.6g.4dm2y0", "lien de l'objet cliqué : " .. tostring(opened[3]))
 who = { "A" }
-check(H.ShareUrl() == nil, "sans nom de famille : pas de lien")
+check(H.ShareUrl(8817, 232) == "api.dropamine.app/h/6sx.6g", "sans nom de famille : lien anonyme")
+check(H.ShareUrl(nil, 3) == nil, "sans identifiant : pas de lien")
 ui.huntLink = nil
 H.ShareItem(2)
 check(opened[4] == "Need [Sifflet]", "sans donjon : " .. tostring(opened[4]))
