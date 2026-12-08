@@ -18,7 +18,7 @@ Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 > Share your hunt
 
 ### New
-- **Shift-click a hunted item to look for a group.** The Hunt tab prepares “LFG dungeon, need item” (dungeon names always in English) in your chat box, with the items you hunt there. You pick the channel and press Enter: the addon never sends anything by itself.
+- **Shift-click a hunted item to look for a group.** The Hunt tab prepares “LFG dungeon, need item” (the whole line in English, whatever your game language) in your chat box, with the items you hunt there. You pick the channel and press Enter: the addon never sends anything by itself.
 - **Brag when the item finally drops.** The “wanted item found” notification now says Shift-click to share, and prepares a line with the item and the number of runs.
 - **A dropamine.app link, only if you want it.** A setting in the Hunt section adds it to your hunt line. It is off by default.
 - **Creature icons, one box per profession.** Cooking, First Aid and each other crafting profession can be ticked on its own (Options > Professions > Icons on creatures). What you had ticked stays ticked.
