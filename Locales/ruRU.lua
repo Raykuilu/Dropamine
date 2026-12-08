@@ -2260,8 +2260,6 @@ T["Qui te dit quoi faire ensuite pour monter tes métiers, dans l'infobulle des 
 T["Position par défaut"] = "Положение по умолчанию"
 T["LFG %s, je chasse %s"] = "LFG %s, охочусь за %s"
 T["Je chasse %s"] = "Охочусь за %s"
-T["(%d essais)"] = "(попыток: %d)"
-T["(1 essai)"] = "(1 попытка)"
 T["%s après %d essais !"] = "%s после %d забегов!"
 T["%s au premier essai !"] = "%s с первого раза!"
 T["%s !"] = "%s!"
@@ -2269,4 +2267,7 @@ T["|cffffd100Maj+clic|r : partager"] = "|cffffd100Shift+клик|r: подели
 T["Maj+clic : partager"] = "Shift+клик: поделиться"
 T["Ajouter le lien dropamine.app"] = "Добавлять ссылку dropamine.app"
 T["Maj+clic sur un objet de ta chasse prépare une ligne dans le chat ; coché, elle finit par un lien dropamine.app. C'est toujours toi qui envoies le message."] = "Shift+клик по искомому предмету готовит строку в чате; если включено, она заканчивается ссылкой dropamine.app. Отправляете сообщение всегда вы."
+T["Aucun donjon dans ta liste de chasse."] = "В списке охоты нет подземелий."
+T["/drop chasse partager <numéro> : prépare la ligne du donjon."] = "/drop hunt share <номер>: готовит строку для подземелья."
+T["/drop chasse partager [numéro] : ligne « LFG donjon » à envoyer toi-même"] = "/drop hunt share [номер]: строка «LFG подземелье», отправляете вы"
 end)

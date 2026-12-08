@@ -20,7 +20,7 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 > Partage ta chasse
 
 ### Nouveau
-- **Maj+clic sur un objet chassé pour le partager.** L’onglet Chasse prépare une ligne dans le chat avec le donjon, le lien de l’objet et ton nombre d’essais. Tu choisis le canal et tu valides : l’addon n’envoie jamais rien tout seul.
+- **Maj+clic sur un objet chassé pour chercher un groupe.** L’onglet Chasse prépare une ligne pour son donjon, avec les liens des objets que tu y chasses. Tu choisis le canal et tu valides : l’addon n’envoie jamais rien tout seul. /drop chasse partager liste tes donjons.
 - **Montre-le quand l’objet tombe enfin.** L’alerte « objet recherché trouvé » indique Maj+clic pour partager, et prépare une ligne avec l’objet et le nombre d’essais.
 - **Un lien dropamine.app, seulement si tu veux.** Un réglage de la section Chasse l’ajoute à ta ligne. Il est décoché par défaut.
 

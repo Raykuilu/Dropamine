@@ -18,7 +18,7 @@ Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 > Share your hunt
 
 ### New
-- **Shift-click a hunted item to share it.** The Hunt tab now prepares a chat line with the dungeon, the item link and your number of tries. You pick the channel and press Enter: the addon never sends anything by itself.
+- **Shift-click a hunted item to look for a group.** The Hunt tab prepares one chat line for its dungeon, with links to the items you hunt there. You pick the channel and press Enter: the addon never sends anything by itself. /drop hunt share lists your dungeons.
 - **Brag when the item finally drops.** The “wanted item found” notification now says Shift-click to share, and prepares a line with the item and the number of runs.
 - **A dropamine.app link, only if you want it.** A setting in the Hunt section adds it to your hunt line. It is off by default.
 

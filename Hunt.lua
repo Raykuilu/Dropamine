@@ -597,17 +597,46 @@ local function ShareLink(id, name)
   end
   return "[" .. tostring((id and H.DisplayName(id, name)) or name or id) .. "]"
 end
-function H.HuntLine(it)
-  local link = ShareLink(it.id, it.name)
-  local line = (it.dungeon and it.dungeon ~= "") and string.format(Tr["LFG %s, je chasse %s"], it.dungeon, link)
-    or string.format(Tr["Je chasse %s"], link)
-  local n = N(it.attempts)
-  if n > 1 then line = line .. " " .. string.format(Tr["(%d essais)"], n)
-  elseif n == 1 then line = line .. " " .. Tr["(1 essai)"] end
-  if ns.db and ns.db.ui and ns.db.ui.huntLink == true and it.id then
-    line = line .. ", " .. H.SITE .. H.ShareCode(it.id, n)
+-- En jeu, on cherche un groupe pour un DONJON : une ligne par donjon, avec les objets qu'on y chasse
+-- (3 liens au plus, puis « +N » ; moins si le message dépasserait la limite du chat). Pas d'essais : ils
+-- n'intéressent que le chasseur.
+H.SHARE_MAX, H.CHAT_MAX = 3, 255
+function H.HuntLine(dungeon, items)
+  local tail = ""
+  local first = items[1]
+  if ns.db and ns.db.ui and ns.db.ui.huntLink == true and first and first.id then
+    tail = ", " .. H.SITE .. H.ShareCode(first.id, first.attempts)
   end
-  return line
+  local function compose(links)
+    local list = table.concat(links, ", ")
+    if #items > #links then list = list .. ", +" .. (#items - #links) end
+    return (dungeon and string.format(Tr["LFG %s, je chasse %s"], dungeon, list) or string.format(Tr["Je chasse %s"], list)) .. tail
+  end
+  local links = {}
+  for i = 1, math.min(#items, H.SHARE_MAX) do
+    links[i] = ShareLink(items[i].id, items[i].name)
+    if i > 1 and #compose(links) > H.CHAT_MAX then links[i] = nil break end
+  end
+  return compose(links)
+end
+-- donjons de la liste, ceux qui ont le plus d'objets d'abord ; les objets déjà obtenus ne comptent plus
+function H.ShareDungeons()
+  local by, out = {}, {}
+  for _, it in ipairs(H.List()) do
+    local d = it.dungeon
+    if d and d ~= "" and (it.drops or 0) == 0 then
+      if not by[d] then
+        by[d] = { dungeon = d, items = {} }
+        out[#out + 1] = by[d]
+      end
+      by[d].items[#by[d].items + 1] = it
+    end
+  end
+  table.sort(out, function(a, b)
+    if #a.items ~= #b.items then return #a.items > #b.items end
+    return a.dungeon < b.dungeon
+  end)
+  return out
 end
 function H.FoundLine(id, name, tries)
   local link, n = ShareLink(id, name), N(tries)
@@ -628,13 +657,37 @@ function H.PrepareChat(text)
   if ns.Print then ns.Print(text) end
   return false
 end
--- i : rang dans la liste de chasse
+-- i : rang dans la liste de chasse ; la ligne est celle de son donjon, l'objet cliqué en tête
 function H.ShareItem(i)
-  for _, it in ipairs(H.List()) do
-    if it.i == i then return H.PrepareChat(H.HuntLine(it)) end
+  local list = H.List()
+  for _, it in ipairs(list) do
+    if it.i == i then
+      local dungeon = (it.dungeon and it.dungeon ~= "") and it.dungeon or nil
+      local items = { it }
+      for _, o in ipairs(list) do
+        if dungeon and o.i ~= i and o.dungeon == dungeon and (o.drops or 0) == 0 then items[#items + 1] = o end
+      end
+      return H.PrepareChat(H.HuntLine(dungeon, items))
+    end
   end
   return false
 end
+-- /drop chasse partager [numéro] : choisir le donjon
+function H.ShareCommand(arg)
+  local list = H.ShareDungeons()
+  if #list == 0 then ns.Print(Tr["Aucun donjon dans ta liste de chasse."]) return end
+  local d = list[tonumber(arg) or (#list == 1 and 1) or 0]
+  if not d then
+    for n, e in ipairs(list) do ns.Print(string.format("%d. %s (%d)", n, e.dungeon, #e.items)) end
+    ns.Print(Tr["/drop chasse partager <numéro> : prépare la ligne du donjon."])
+    return
+  end
+  -- après la commande : sinon la barre de saisie, qui se ferme, emporte la ligne
+  local line = H.HuntLine(d.dungeon, d.items)
+  if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After(0, function() H.PrepareChat(line) end)
+  else H.PrepareChat(line) end
+end
+
 -- alerte « Objet recherché trouvé » : mention à droite de la dernière ligne, sans agrandir le toast
 local function MarkShare(f, id, nm, tries)
   if not (f and f.CreateFontString) then return end
@@ -1454,14 +1507,17 @@ ns.SlashExt.chasse = function(rest)
     ns.Print(string.format(Tr["Favoris du Journal : %d ajoutés, %d déjà suivis."], a, d) .. (f and (" " .. Tr["Liste pleine (20 objets maximum)."]) or ""))
     return
   end
+  if sub == "partager" or sub == "share" then H.ShareCommand(arg) return end
   if sub == "test" then
     local P = ns.Progress
     if P and P.Toast then
       -- exemple : le premier objet de la liste de chasse (nom localisé), sinon un nom générique traduit
       local first = H.List()[1]
-      local okT, tf = pcall(P.Toast, Tr["Objet recherché trouvé : "] .. ((first and first.name) or Tr["Sifflet de chien"]), string.format(Tr["Après %d tentatives"], 12),
-        { kind = "achievement", variant = "gold", titleColor = first and H.QualityRGB(first.id) or nil }, "hunt-test", true, (first and first.id) and H.Icon(first.id) or nil)
-      if okT and first and first.id then MakeClickable(tf, first.id, first.name) end
+      pcall(P.Toast, Tr["Objet recherché trouvé : "] .. ((first and first.name) or Tr["Sifflet de chien"]), string.format(Tr["Après %d tentatives"], 12),
+        { kind = "achievement", variant = "gold", titleColor = first and H.QualityRGB(first.id) or nil,
+          after = function(f)
+            if first and first.id then MakeClickable(f, first.id, first.name) MarkShare(f, first.id, first.name, 12) end
+          end }, "hunt-test", true, (first and first.id) and H.Icon(first.id) or nil)
     end
     return
   end
@@ -1512,6 +1568,7 @@ end
 ns.HelpExt = ns.HelpExt or {}
 ns.HelpExt[#ns.HelpExt + 1] = "/drop mode auto|route|endgame : onglets de niveau max (endgame = simulation)"
 ns.HelpExt[#ns.HelpExt + 1] = "/drop chasse [ajouter|retirer|reset|import|on|off] : objets recherchés et tentatives"
+ns.HelpExt[#ns.HelpExt + 1] = "/drop chasse partager [numéro] : ligne « LFG donjon » à envoyer toi-même"
 
 ------------------------------------------------------------------------------
 -- 3.11.1 : sorties de groupe préparées sur dropamine.app, rappelées en jeu
