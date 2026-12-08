@@ -22,6 +22,9 @@ Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 - **Brag when the item finally drops.** The “wanted item found” notification now says Shift-click to share, and prepares a line with the item and the number of runs.
 - **A dropamine.app link, only if you want it.** A setting in the Hunt section adds it to your hunt line. It is off by default.
 
+### Fixed
+- A notification with a very long text (long recipe names, for instance) showed only its icon: the text now scrolls
+
 ## 3.19.0
 
 > An edit mode like the game’s own

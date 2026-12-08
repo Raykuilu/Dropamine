@@ -24,6 +24,9 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 - **Montre-le quand l’objet tombe enfin.** L’alerte « objet recherché trouvé » indique Maj+clic pour partager, et prépare une ligne avec l’objet et le nombre d’essais.
 - **Un lien dropamine.app, seulement si tu veux.** Un réglage de la section Chasse l’ajoute à ta ligne. Il est décoché par défaut.
 
+### Corrigé
+- Une notification au texte très long (recettes aux noms longs, par exemple) n’affichait que son icône : le texte défile
+
 ## 3.19.0
 
 > Un mode édition comme celui du jeu

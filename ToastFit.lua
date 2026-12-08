@@ -45,8 +45,8 @@ local function TextWidth(fs)
 end
 
 -- Place restante à droite de l'icône, à l'intérieur du toast.
--- Après clip, la FontString est dans le ScrollChild : GetLeft n'est plus
--- la colonne de texte. On mesure depuis le clip, et on rejette une valeur aberrante.
+-- On mesure depuis la FontString (jamais pendant qu'elle est dans le cadre de
+-- défilement), et on rejette une valeur aberrante.
 function TF.Avail(f, fs)
   if not f then return 0 end
   local rightPad = (f._light and 6) or 8
@@ -59,7 +59,6 @@ function TF.Avail(f, fs)
   local left = (f._light and (4 + icon + 6)) or (7 + icon + 7)
   local fallback = math.max(8, (tonumber(dw) or 260) - left - rightPad)
   local probe = fs
-  if fs and fs._mq and fs._mq.clip then probe = fs._mq.clip end
   if probe and HasFn(f, "GetRight") and HasFn(probe, "GetLeft") then
     local okR, r = pcall(f.GetRight, f)
     local okL, l = pcall(probe.GetLeft, probe)
@@ -78,8 +77,37 @@ local function SingleLine(fs)
   if HasFn(fs, "SetNonSpaceWrap") then pcall(fs.SetNonSpaceWrap, fs, false) end
 end
 
+local function Clipped(r)
+  return type(r) == "table" and r._mq and r._mq.saved and true or false
+end
+
+local function ReadPoints(r)
+  local pts = {}
+  local n = HasFn(r, "GetNumPoints") and r:GetNumPoints() or 0
+  for i = 1, n do pts[i] = { r:GetPoint(i) } end
+  return pts
+end
+
+local function WritePoints(r, pts)
+  r:ClearAllPoints()
+  for i = 1, #pts do
+    local a = pts[i]
+    r:SetPoint(a[1], a[2], a[3], a[4], a[5])
+  end
+end
+
+-- Une ligne ancrée sous une ligne qui défile suit le CADRE de celle-ci, pas le texte qui bouge.
+local function FollowClips(fs)
+  local pts = ReadPoints(fs)
+  local moved = false
+  for i = 1, #pts do
+    if Clipped(pts[i][2]) then pts[i][2], moved = pts[i][2]._mq.clip, true end
+  end
+  if moved then WritePoints(fs, pts) end
+end
+
 -- Copie les ancres d'une FontString vers le ScrollFrame de clip.
--- Si le référent a déjà été déplacé dans un clip, on ancre sur ce clip.
+-- Si le référent est dans un clip, on ancre sur ce clip.
 local function CopyPoints(src, dst)
   dst:ClearAllPoints()
   local n = HasFn(src, "GetNumPoints") and src:GetNumPoints() or 0
@@ -87,7 +115,7 @@ local function CopyPoints(src, dst)
   local pts = {}
   for i = 1, n do
     local p, rel, rp, x, y = src:GetPoint(i)
-    if type(rel) == "table" and rel._mq and rel._mq.clip then
+    if Clipped(rel) then
       -- BOTTOMLEFT du titre → bas du clip, pas de la FS déplacée.
       if rp == "BOTTOMLEFT" or rp == "BOTTOMRIGHT" or rp == "BOTTOM" then
         rel, rp = rel._mq.clip, (rp == "BOTTOMLEFT" and "BOTTOMLEFT")
@@ -125,8 +153,14 @@ local function AnchorClip(f, fs, clip)
   clip:SetPoint("RIGHT", f, "RIGHT", right, 0)
 end
 
-local function ReparentToToast(f, fs)
-  if f and fs and HasFn(fs, "SetParent") then pcall(fs.SetParent, fs, f) end
+-- Sort la ligne de son cadre de défilement et lui rend ses ancres d'origine.
+local function Unclip(f, fs)
+  local mq = fs and fs._mq
+  if not (f and mq and mq.saved) then return end
+  local pts = mq.saved
+  mq.saved = nil
+  if HasFn(fs, "SetParent") then pcall(fs.SetParent, fs, f) end
+  pcall(WritePoints, fs, pts)
 end
 
 local function HideClip(mq)
@@ -145,10 +179,6 @@ local function EnsureClip(f, fs)
   local okH, child = pcall(CreateFrame, "Frame", nil, clip)
   if not (okH and child) then return nil end
   if HasFn(clip, "SetScrollChild") then pcall(clip.SetScrollChild, clip, child) end
-  AnchorClip(f, fs, clip)
-  fs:SetParent(child)
-  fs:ClearAllPoints()
-  fs:SetPoint("LEFT", child, "LEFT", 0, 0)
   if HasFn(fs, "SetJustifyH") then pcall(fs.SetJustifyH, fs, "LEFT") end
   if HasFn(clip, "SetFrameLevel") and HasFn(f, "GetFrameLevel") then
     local ok, lvl = pcall(f.GetFrameLevel, f)
@@ -174,6 +204,9 @@ end
 
 local function FitLine(f, fs)
   if not fs or (fs.IsShown and not fs:IsShown()) then return end
+  -- toujours repartir des ancres d'origine (second passage, texte raccourci)
+  Unclip(f, fs)
+  pcall(FollowClips, fs)
   local text = (fs.GetText and fs:GetText()) or ""
   local need = (text ~= "" and TextWidth(fs)) or 0
   local room = TF.Avail(f, fs)
@@ -187,7 +220,6 @@ local function FitLine(f, fs)
     if fs._mq then
       fs._mq.need, fs._mq.room, fs._mq.t, fs._mq.off = need, room, 0, 0
       HideClip(fs._mq)
-      ReparentToToast(f, fs)
     end
     -- 3.8.3 : une ligne VIDE ne prend plus de place (avant : hauteur d'une ligne réservée, mais non
     -- comptée dans la hauteur du toast : la ligne suivante débordait sur le bord bas)
@@ -200,7 +232,6 @@ local function FitLine(f, fs)
     if fs._mq then
       fs._mq.need, fs._mq.room, fs._mq.t, fs._mq.off = need, room, 0, 0
       HideClip(fs._mq)
-      ReparentToToast(f, fs)
     end
     SetWrap(fs, true, maxL)
     if HasFn(fs, "SetWidth") then pcall(fs.SetWidth, fs, room) end
@@ -217,17 +248,17 @@ local function FitLine(f, fs)
   end
   -- Repli : une ligne + défilement si le texte dépasse encore 2 lignes.
   SetWrap(fs, false)
-  ReparentToToast(f, fs)
   local mq = EnsureClip(f, fs)
   if not mq then return end
-  if mq.clip then
-    AnchorClip(f, fs, mq.clip)
-    if HasFn(fs, "SetParent") then pcall(fs.SetParent, fs, mq.child) end
-    if HasFn(fs, "ClearAllPoints") then fs:ClearAllPoints() end
-    if HasFn(fs, "SetPoint") then fs:SetPoint("LEFT", mq.child, "LEFT", 0, 0) end
-    if mq.clip.Show then mq.clip:Show() end
-    if mq.child and mq.child.Show then mq.child:Show() end
-  end
+  -- le cadre prend la place du texte AVANT que celui-ci n'y entre : recopiées après, ses ancres
+  -- désignaient son propre contenu (le jeu refuse, et plus aucune ligne n'avait de position)
+  AnchorClip(f, fs, mq.clip)
+  mq.saved = ReadPoints(fs)
+  if HasFn(fs, "SetParent") then pcall(fs.SetParent, fs, mq.child) end
+  if HasFn(fs, "ClearAllPoints") then fs:ClearAllPoints() end
+  if HasFn(fs, "SetPoint") then fs:SetPoint("LEFT", mq.child, "LEFT", 0, 0) end
+  if mq.clip.Show then mq.clip:Show() end
+  if mq.child and mq.child.Show then mq.child:Show() end
   mq.need, mq.room, mq.t, mq.off = need, room, 0, 0
   if HasFn(mq.clip, "SetHeight") then pcall(mq.clip.SetHeight, mq.clip, lh) end
   if HasFn(mq.clip, "SetWidth") then pcall(mq.clip.SetWidth, mq.clip, room) end
@@ -250,7 +281,7 @@ function TF.Reset(f)
     if mq then
       mq.need, mq.room = 0, 0
       HideClip(mq)
-      ReparentToToast(f, mq.fs)
+      Unclip(f, mq.fs)
     end
   end
 end

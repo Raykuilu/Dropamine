@@ -47,6 +47,7 @@ run "$LUA" tests/hunt_import.lua
 run "$LUA" tests/hunt_outing.lua
 run "$LUA" tests/hunt_off.lua
 run "$LUA" tests/hunt_share.lua
+run "$LUA" tests/toast_fit.lua
 run "$LUA" tests/progress_native.lua
 run "$LUA" tests/farm_data.lua
 run "$LUA" tests/app_bridge.lua
