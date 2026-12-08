@@ -573,7 +573,10 @@ H.MakeClickable = MakeClickable
 -- 3.20.0 : partage de chasse. La ligne est posée dans la barre de saisie du chat : c'est le joueur qui
 -- l'envoie, jamais l'addon (ni SendChatMessage ni canal choisi à sa place).
 ------------------------------------------------------------------------------
-H.SITE = "dropamine.app/h/"
+-- Lien court calculé comme le serveur (server/hunt-share.mjs), sans appel : /h/<perso>-<objet> pour un objet,
+-- /h/<perso> pour toute la liste. <perso> = FNV-1a 32 bits de « région/prénom-nom » en minuscules, en base 36.
+H.SITE = "api.dropamine.app/h/"
+local SHARE_REGION = { [1] = "us", [3] = "eu", [4] = "tw" }
 local function Base36(n)
   n = math.max(0, math.floor(N(n)))
   local digits, out = "0123456789abcdefghijklmnopqrstuvwxyz", ""
@@ -584,10 +587,49 @@ local function Base36(n)
   until n < 1
   return out
 end
--- le code porte tout (l'addon ne parle pas au site) : objet et essais, en base 36
-function H.ShareCode(id, tries)
-  if not id then return nil end
-  return Base36(id) .. "." .. Base36(tries)
+local function Xor8(a, b)
+  local out, bit = 0, 1
+  for _ = 1, 8 do
+    if a % 2 ~= b % 2 then out = out + bit end
+    a, b, bit = math.floor(a / 2), math.floor(b / 2), bit * 2
+  end
+  return out
+end
+-- 16777619 = 2^24 + 403 : calcul en deux morceaux, exact avec les nombres de Lua 5.1
+function H.Fnv1a(s)
+  local h = 2166136261
+  for i = 1, #s do
+    local low = h % 256
+    h = h - low + Xor8(low, s:byte(i))
+    h = (h * 403 + (h % 256) * 16777216) % 4294967296
+  end
+  return h
+end
+-- minuscules comme le site : string.lower ignore les accents et le cyrillique (UTF-8)
+local function Lower(s)
+  s = s:gsub("[A-Z]", string.lower)
+  s = s:gsub("\195([\128-\158])", function(c) if c ~= "\151" then return "\195" .. string.char(c:byte() + 32) end end)
+  s = s:gsub("\197\146", "\197\147")
+  s = s:gsub("\208([\144-\159])", function(c) return "\208" .. string.char(c:byte() + 32) end)
+  s = s:gsub("\208([\160-\175])", function(c) return "\209" .. string.char(c:byte() - 32) end)
+  return (s:gsub("\208\129", "\209\145"))
+end
+-- « eu/prénom-nom » : sur Forever, UnitName donne le prénom puis le nom de famille ; nil s'il manque l'un des deux
+function H.SiteKey()
+  local ok, first, last = pcall(_G.UnitName, "player")
+  local okR, region = pcall(_G.GetCurrentRegion)
+  region = okR and SHARE_REGION[N(region)]
+  if not (ok and region and Plain(first) and Plain(last)) then return nil end
+  if type(first) ~= "string" or type(last) ~= "string" or first == "" or last == "" then return nil end
+  local slug = Lower(first .. "-" .. last):gsub("%s+", "-"):gsub("[^%w\128-\255%-]", ""):gsub("%-+", "-"):gsub("^%-", ""):gsub("%-$", "")
+  return region .. "/" .. slug
+end
+function H.ShareUrl(itemId)
+  local key = H.SiteKey()
+  if not key then return nil end
+  local url = H.SITE .. Base36(H.Fnv1a(key)) .. (itemId and ("-" .. Base36(itemId)) or "")
+  if ns.IsFrench and ns.IsFrench() then url = url .. "?l=fr" end
+  return url
 end
 local function ShareLink(id, name)
   local get = _G.GetItemInfo or (type(_G.C_Item) == "table" and _G.C_Item.GetItemInfo)
@@ -603,9 +645,9 @@ end
 H.SHARE_MAX, H.CHAT_MAX = 3, 255
 function H.HuntLine(dungeon, items)
   local tail = ""
-  local first = items[1]
-  if ns.db and ns.db.ui and ns.db.ui.huntLink == true and first and first.id then
-    tail = ", " .. H.SITE .. H.ShareCode(first.id, first.attempts)
+  if ns.db and ns.db.ui and ns.db.ui.huntLink == true then
+    local url = H.ShareUrl(#items == 1 and items[1].id or nil)   -- un seul objet : sa page ; plusieurs : toute la liste
+    if url then tail = ", " .. url end
   end
   local function compose(links)
     local list = table.concat(links, ", ")
