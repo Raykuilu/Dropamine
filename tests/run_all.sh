@@ -7,6 +7,7 @@ run() { echo "== $*"; "$@" || fail=1; }
 run "$LUA" tests/check_syntax.lua
 run "$LUA" tests/load_modules.lua
 run "$LUA" tests/check_options.lua
+run "$LUA" tests/changelog_size.lua
 run "$LUA" tests/check_globals.lua
 run "$LUA" tests/missing_translations.lua
 run "$LUA" tests/hunt_roll.lua
