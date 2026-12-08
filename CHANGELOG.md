@@ -25,6 +25,7 @@ Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 
 ### Fixed
 - A notification with a very long text (long recipe names, for instance) showed only its icon: the text now scrolls
+- Attempts no longer climb outside instances. An item with no known source counted every loot window anywhere (hundreds of “attempts” after a few runs): it now counts once per dungeon run, Brawler’s Leather Helm and Harbinger Boots count only in their dungeons, and the wrong numbers start again from zero
 
 ## 3.19.0
 

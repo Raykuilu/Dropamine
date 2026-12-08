@@ -102,6 +102,12 @@ local ARMOR_OF = {
   WARRIOR = "Plate", PALADIN = "Plate", HUNTER = "Mail", SHAMAN = "Mail", ROGUE = "Leather", DRUID = "Leather",
   PRIEST = "Cloth", MAGE = "Cloth", WARLOCK = "Cloth",
 }
+-- 3.20.0 : objets que le Journal des donjons ne liste pas (butin de monstres, d'après le butin publié sur dropamine.app) :
+-- sans source, leurs essais montaient partout
+H.EXTRA_SOURCES = {
+  [7754] = { name = "Harbinger Boots", slot = "Feet, Leather", q = 3, boss = "Trash",
+    dungeons = { "Scarlet Monastery: Graveyard", "Scarlet Monastery: Library", "Scarlet Monastery: Armory", "Scarlet Monastery: Cathedral" } },
+}
 local idx
 local function BuildIndex()
   local dj = DJ()
@@ -109,29 +115,49 @@ local function BuildIndex()
   local db = DB()
   if not db then return nil end
   idx = { byId = {}, list = {}, dj = dj }
+  -- « late » : source inconnue avant la 3.20.0 (butin partagé du Journal, ou liste ci-dessus)
+  local function addLoot(it, dname, boss, lvl, late)
+    local id, nm, slot, q = it[1], it[2], it[3], tonumber(it[4]) or 1
+    local grp = GROUP[tostring(slot or ""):match("^([^,]+)") or ""]
+    if type(id) ~= "number" or type(nm) ~= "string" then return end
+    local e = idx.byId[id]
+    if grp then
+      if not e then
+        e = { id = id, name = nm, fold = Fold(nm), slot = slot, group = grp, q = q, src = {}, late = late,
+          armor = tostring(slot):match(",%s*(%a+)%s*$") }
+        idx.byId[id] = e
+        idx.list[#idx.list + 1] = e
+      end
+      e.src[#e.src + 1] = { dungeon = dname, boss = boss, level = lvl }
+      if not late then e.late = nil end
+    elseif not e then
+      -- objets hors équipement (matériaux, quêtes…) : utiles pour repérer la mort d'un boss
+      idx.byId[id] = { id = id, name = nm, group = nil, q = q, log = it.log, late = late, src = { { dungeon = dname, boss = boss, level = lvl } } }
+    end
+  end
+  local function levelOf(d) return tonumber(tostring(d and d.level or ""):match("(%d+)%s*$")) or 0 end
+  local shared = {}
   for dname, d in pairs(db) do
     if type(d) == "table" and type(d.bosses) == "table" then
-      local lvl = tonumber(tostring(d.level or ""):match("(%d+)%s*$")) or 0
+      local lvl = levelOf(d)
+      local get = _G.ForeverDungeonJournal_NS and _G.ForeverDungeonJournal_NS.GetBossSharedLoot
       for _, b in ipairs(d.bosses) do
         if type(b) == "table" and type(b.loot) == "table" then
-          for _, it in ipairs(b.loot) do
-            local id, nm, slot, q = it[1], it[2], it[3], tonumber(it[4]) or 1
-            local grp = GROUP[tostring(slot or ""):match("^([^,]+)") or ""]
-            if type(id) == "number" and type(nm) == "string" and grp then
-              local e = idx.byId[id]
-              if not e then
-                e = { id = id, name = nm, fold = Fold(nm), slot = slot, group = grp, q = q, src = {},
-                  armor = tostring(slot):match(",%s*(%a+)%s*$") }
-                idx.byId[id] = e
-                idx.list[#idx.list + 1] = e
-              end
-              e.src[#e.src + 1] = { dungeon = dname, boss = b.name, level = lvl }
-            elseif type(id) == "number" and not idx.byId[id] and type(nm) == "string" then
-              -- objets hors équipement (matériaux, quêtes…) : utiles pour repérer la mort d'un boss
-              idx.byId[id] = { id = id, name = nm, group = nil, q = q, log = it.log, src = { { dungeon = dname, boss = b.name, level = lvl } } }
-            end
-          end
+          for _, it in ipairs(b.loot) do addLoot(it, dname, b.name, lvl) end
         end
+        if type(b) == "table" and type(get) == "function" then
+          local ok, list = pcall(get, dname, b)
+          for _, it in ipairs(ok and type(list) == "table" and list or {}) do shared[#shared + 1] = { it, dname, b.name, lvl } end
+        end
+      end
+    end
+  end
+  -- après tout le butin des boss : « late » ne vaut que pour ce qui n'y figurait pas
+  for _, s in ipairs(shared) do addLoot(s[1], s[2], s[3], s[4], true) end
+  for id, x in pairs(H.EXTRA_SOURCES) do
+    if not idx.byId[id] then
+      for _, dname in ipairs(x.dungeons) do
+        if db[dname] then addLoot({ id, x.name, x.slot, x.q }, dname, x.boss, levelOf(db[dname]), true) end
       end
     end
   end
@@ -150,12 +176,12 @@ function H.CurrentInstance()
   if not ok or not Plain(name) or (kind ~= "party" and kind ~= "raid") then return nil end
   return name
 end
--- un essai compte-t-il ici pour cet objet ? Objet sans source connue (butin du monde) : partout, comme avant.
--- Sinon : seulement dans un de ses donjons (le nom du client, ou son nom traduit ; « Monastère Écarlate » couvre ses ailes).
+-- un essai compte-t-il ici pour cet objet ? Jamais hors instance. Objet sans source connue : dans n'importe quelle
+-- instance (une fois par sortie, comme les autres). Sinon : seulement dans un de ses donjons (le nom du client, ou son nom traduit ; « Monastère Écarlate » couvre ses ailes).
 function H.CountsHere(it, here)
+  if not here then return false end
   local _, e = H.SourceOf(it.id)
   if not (e and e.src and #e.src > 0) then return true end
-  if not here then return false end
   local h = Fold(here)
   for _, src in ipairs(e.src) do
     for _, n in ipairs({ src.dungeon, H.LocDungeon(src.dungeon) }) do
@@ -329,6 +355,21 @@ local function FixAttempts311(s)
     end
   end
 end
+-- 3.20.0 : les objets sans source connue comptaient chaque fenêtre de butin, partout (« 256 essais » après quelques
+-- donjons) : le vrai nombre est perdu, on repart de zéro une fois, et on note leur lieu quand on le connaît maintenant
+local function FixAttempts320(s)
+  if not s or s.attemptsFix320 or not (DJ() and BuildIndex()) then return end
+  s.attemptsFix320 = true
+  for _, it in ipairs(s.items or {}) do
+    if not it.bossKey then
+      local src, e = H.SourceOf(it.id)
+      if not (e and e.src and #e.src > 0) or e.late then
+        it.attempts, it.runInst, it.runAt = 0, nil, nil
+        if src and not it.dungeon then it.dungeon, it.boss = src.dungeon, src.boss end
+      end
+    end
+  end
+end
 -- 3.16.0 : un objet de raid déjà chassé avant cette version se met à compter les morts de son boss, à partir de là
 local function LinkRaidItems(s)
   for _, it in ipairs(s.items) do
@@ -351,6 +392,7 @@ local function Store()
   c.hunt.kills = type(c.hunt.kills) == "table" and c.hunt.kills or {}
   c.hunt.log = type(c.hunt.log) == "table" and c.hunt.log or {}
   FixAttempts311(c.hunt)
+  FixAttempts320(c.hunt)
   LinkRaidItems(c.hunt)
   return c.hunt
 end

@@ -27,6 +27,7 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 
 ### Corrigé
 - Une notification au texte très long (recettes aux noms longs, par exemple) n’affichait que son icône : le texte défile
+- Les essais ne montent plus hors instance. Un objet sans source connue comptait chaque fenêtre de butin, partout (des centaines d’« essais » après quelques donjons) : il compte maintenant une fois par sortie, le casque de bagarreur et les bottes d’annonciateur ne comptent que dans leurs donjons, et les chiffres faussés repartent de zéro
 
 ## 3.19.0
 

@@ -32,4 +32,30 @@ clock = clock + 2 * 3600 fire("LOOT_OPENED")
 assert(tries() == 2, "nouvelle sortie plus tard : un essai de plus")
 where = "Gnomeregan" fire("LOOT_OPENED") where = "Scarlet Monastery" clock = clock + 60 fire("LOOT_OPENED")
 assert(tries() == 2, "un détour ailleurs ne coupe pas la sortie en cours si on revient dans l'heure")
+-- 3.20.0 : jamais hors instance, source inconnue = une fois par sortie, butin partagé et bottes connus, remise à zéro
+local function item(id) for _, it in ipairs(H.List()) do if it.id == id then return it end end end
+local FDJ = _G.ForeverDungeonJournal_NS
+local copy = {}
+for k, v in pairs(FDJ.DB) do copy[k] = v end
+copy["Blackfathom Deeps"] = { level = "22-31", bosses = { { name = "Gelihast", loot = {} } } }
+copy["Scarlet Monastery: Graveyard"] = { level = "26-36", bosses = {} }
+FDJ.DB = copy
+FDJ.GetBossSharedLoot = function(d, b) if d == "Blackfathom Deeps" and b.name == "Gelihast" then return { { 252512, "Brawler's Leather Helm", "Head, Leather", 3 } } end end
+store.hunt = { kills = {}, log = {}, attemptsFix311 = true, items = {
+  { id = 252512, name = "Casque", attempts = 256, drops = 0 }, { id = 7754, name = "Bottes", attempts = 256, drops = 0 },
+  { id = 999999, name = "Inconnu", attempts = 256, drops = 0 }, { id = 2262, name = "Mark of Kern", attempts = 3, drops = 0 } } }
+assert(item(252512).attempts == 0 and item(7754).attempts == 0 and item(999999).attempts == 0, "essais gonflés remis à zéro")
+assert(item(2262).attempts == 3, "un objet déjà bien compté garde ses essais")
+assert(item(252512).dungeon == "Blackfathom Deeps" and item(7754).dungeon:find("Scarlet Monastery", 1, true), "leur lieu est noté")
+where = nil clock = clock + 7200 fire("LOOT_OPENED") fire("LOOT_OPENED")
+assert(item(999999).attempts == 0 and item(7754).attempts == 0, "hors instance : jamais d'essai")
+where = "Gnomeregan" fire("LOOT_OPENED") fire("LOOT_OPENED")
+assert(item(999999).attempts == 1, "source inconnue : un essai par sortie")
+assert(item(252512).attempts == 0 and item(7754).attempts == 0, "source connue : pas ailleurs")
+where = "Blackfathom Deeps" clock = clock + 7200 fire("LOOT_OPENED")
+assert(item(252512).attempts == 1 and item(7754).attempts == 0 and item(999999).attempts == 2, "casque : Brassenoire")
+where = "Scarlet Monastery" clock = clock + 7200 fire("LOOT_OPENED") fire("LOOT_OPENED")
+assert(item(7754).attempts == 1, "bottes : Monastère écarlate, une fois")
+assert(item(252512).attempts == 1, "casque : pas au Monastère dans ce journal d'essai")
+assert(item(7754).attempts == 1 and store.hunt.attemptsFix320, "remise à zéro une seule fois")
 print("OK : essais comptés seulement dans les bons donjons")
