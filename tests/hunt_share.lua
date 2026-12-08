@@ -8,14 +8,18 @@ _G.SendChatMessage = function() sent = sent + 1 end
 _G.GetItemInfo = function(id) if id == 8817 then return "Bottes", "|cff0070dd|Hitem:8817|h[Bottes d'annonciateur]|h|r", 3 end return nil end
 _G.ChatFrame_OpenChat = function(t) opened[#opened + 1] = t end
 local store = { hunt = { items = {
-  { id = 8817, name = "Bottes", attempts = 232, drops = 0, dungeon = "Monastère" },
+  { id = 8817, name = "Bottes", attempts = 232, drops = 0, dungeon = "Scarlet Monastery: Graveyard" },
   { id = 99, name = "Sifflet", attempts = 1, drops = 0 },
-  { id = 2262, name = "Marque", attempts = 4, drops = 0, dungeon = "Monastère" },
-  { id = 5, name = "Œil", attempts = 0, drops = 0, dungeon = "Monastère" },
-  { id = 6, name = "Cape", attempts = 0, drops = 0, dungeon = "Monastère" },
+  { id = 2262, name = "Marque", attempts = 4, drops = 0, dungeon = "Scarlet Monastery: Graveyard" },
+  { id = 5, name = "Œil", attempts = 0, drops = 0, dungeon = "Scarlet Monastery: Graveyard" },
+  { id = 6, name = "Cape", attempts = 0, drops = 0, dungeon = "Scarlet Monastery: Graveyard" },
   { id = 7, name = "Hache", attempts = 0, drops = 0, dungeon = "Gnomeregan" },
   { id = 8, name = "Casque", attempts = 0, drops = 1, dungeon = "Gnomeregan" },
 }, kills = {}, log = {} } }
+-- client français : le Journal affiche les donjons traduits, la ligne de groupe reste en anglais
+_G.ForeverDungeonJournal_NS = { LocalizeDungeonName = function(n)
+  return ({ ["Scarlet Monastery: Graveyard"] = "Monastère écarlate : Cimetière", ["Gnomeregan"] = "Gnomeregan" })[n] or n
+end }
 local ui = {}
 local Tr = setmetatable({}, { __index = function(_, k) return k end })
 local ns; ns = { db = { ui = ui }, L = Tr, N = tonumber, On = function() end, Print = function() end, CharDB = function() return store end,
@@ -25,11 +29,13 @@ assert(loadfile("Hunt.lua"))("Dropamine", ns)
 local H = ns.Hunt
 local link = "|cff0070dd|Hitem:8817|h[Bottes d'annonciateur]|h|r"
 
-check(H.ShareItem(1) and opened[1] == "LFG Monastère, need " .. link .. ", [Marque], [Œil], +1", "une ligne par donjon, 3 liens puis +N : " .. tostring(opened[1]))
+check(H.ShareItem(1) and opened[1] == "LFG SM Graveyard, need " .. link .. ", [Marque], [Œil], +1", "une ligne par donjon, 3 liens puis +N : " .. tostring(opened[1]))
+check(H.List()[1].dungeon == "Monastère écarlate : Cimetière" and not tostring(opened[1]):find("Monast", 1, true) and not tostring(opened[1]):find("Cimeti", 1, true), "aucun nom de donjon en français dans la ligne")
+check(H.LfgName("Dire Maul: East") == "Dire Maul East" and H.LfgName("The Deadmines") == "The Deadmines" and H.LfgName(nil) == nil, "noms anglais courts")
 check(not tostring(opened[1]):find("dropamine.app", 1, true), "pas de lien par défaut")
 check(not tostring(opened[1]):find("essai", 1, true) and not tostring(opened[1]):find("232", 1, true), "pas d'essais dans la ligne")
 H.ShareItem(3)
-check(opened[2] == "LFG Monastère, need [Marque], " .. link .. ", [Œil], +1", "l'objet cliqué en tête : " .. tostring(opened[2]))
+check(opened[2] == "LFG SM Graveyard, need [Marque], " .. link .. ", [Œil], +1", "l'objet cliqué en tête : " .. tostring(opened[2]))
 -- lien au format du serveur (vecteurs donnés par le serveur)
 check(H.Fnv1a("") == 2166136261 and H.Fnv1a("a") == 0xe40c292c, "FNV-1a")
 local who = { "Ray", "Kuilu" }
@@ -59,7 +65,7 @@ H.ShareItem(2)
 check(opened[4] == "Need [Sifflet]", "sans donjon : " .. tostring(opened[4]))
 H.CHAT_MAX = #link + 34
 H.ShareItem(1)
-check(opened[5] == "LFG Monastère, need " .. link .. ", +3", "chat plein : moins de liens, jamais coupé : " .. tostring(opened[5]))
+check(opened[5] == "LFG SM Graveyard, need " .. link .. ", +3", "chat plein : moins de liens, jamais coupé : " .. tostring(opened[5]))
 H.CHAT_MAX = 255
 check(H.ShareCommand == nil and H.ShareDungeons == nil, "pas de sélecteur ni de commande")
 check(H.FoundLine(8817, "Bottes", 12) == link .. " après 12 essais !", "trouvé après 12")

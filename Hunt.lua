@@ -412,7 +412,7 @@ function H.List()
     if loc and loc ~= it.name then it.name = loc end
     out[#out + 1] = { i = i, id = it.id, name = it.name or ("#" .. tostring(it.id)), rate = it.rate,
       attempts = Attempts(s, it), drops = N(it.drops), last = it.last, tile = it.tile, group = it.group,
-      dungeon = H.LocDungeon(it.dungeon), boss = H.LocBoss(it.boss),
+      dungeon = H.LocDungeon(it.dungeon), dungeonEN = it.dungeon, boss = H.LocBoss(it.boss),
       raid = it.bossKey ~= nil and H.IsRaid(it.dungeon) }
   end
   return out
@@ -725,14 +725,19 @@ function H.PrepareChat(text)
   return false
 end
 -- i : rang dans la liste de chasse ; la ligne est celle de son donjon, l'objet cliqué en tête
+-- recherche de groupe : le donjon toujours en anglais (nom du Journal), ailes du Monastère en « SM <aile> »
+function H.LfgName(n)
+  if type(n) ~= "string" or n == "" then return nil end
+  return (n:gsub("^Scarlet Monastery: ", "SM "):gsub(": ", " "))
+end
 function H.ShareItem(i)
   local list = H.List()
   for _, it in ipairs(list) do
     if it.i == i then
-      local dungeon = (it.dungeon and it.dungeon ~= "") and it.dungeon or nil
+      local dungeon = H.LfgName(it.dungeonEN)
       local items = { it }
       for _, o in ipairs(list) do
-        if dungeon and o.i ~= i and o.dungeon == dungeon and (o.drops or 0) == 0 then items[#items + 1] = o end
+        if dungeon and o.i ~= i and H.LfgName(o.dungeonEN) == dungeon and (o.drops or 0) == 0 then items[#items + 1] = o end
       end
       return H.PrepareChat(H.HuntLine(dungeon, items))
     end
