@@ -686,14 +686,6 @@ end
 -- (3 liens au plus, puis « +N » ; moins si le message dépasserait la limite du chat). Pas d'essais : ils
 -- n'intéressent que le chasseur.
 H.SHARE_MAX, H.CHAT_MAX = 3, 255
--- 3.20.0 : la ligne de groupe est entièrement en anglais. Un lien d'objet garde la langue de l'envoyeur : on écrit
--- le nom anglais (données du Journal ou de nos raids) ; objet inconnu : son lien du jeu, pour lui seul.
-function H.EnglishName(id)
-  if not id then return nil end
-  local _, e = H.SourceOf(id)
-  local x = e or H.EXTRA_SOURCES[id]
-  return x and x.name or nil
-end
 function H.HuntLine(dungeon, items)
   local tail = ""
   if ns.db and ns.db.ui and ns.db.ui.huntLink == true then
@@ -703,12 +695,12 @@ function H.HuntLine(dungeon, items)
   local function compose(links)
     local list = table.concat(links, ", ")
     if #items > #links then list = list .. ", +" .. (#items - #links) end
-    -- jargon de Classic, le même dans toutes les langues : « LFG <donjon>, need <objet> »
+    -- jargon de Classic, le même dans toutes les langues : « LFG <donjon>, need [objet] »
     return (dungeon and ("LFG " .. dungeon .. ", need ") or "Need ") .. list .. tail
   end
   local links = {}
   for i = 1, math.min(#items, H.SHARE_MAX) do
-    links[i] = H.EnglishName(items[i].id) or ShareLink(items[i].id, items[i].name)
+    links[i] = ShareLink(items[i].id, items[i].name)
     if i > 1 and #compose(links) > H.CHAT_MAX then links[i] = nil break end
   end
   return compose(links)
