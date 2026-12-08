@@ -569,6 +569,87 @@ local function MakeClickable(f, id, nm)
   pcall(f.EnableMouse, f, true)
 end
 H.MakeClickable = MakeClickable
+------------------------------------------------------------------------------
+-- 3.20.0 : partage de chasse. La ligne est posée dans la barre de saisie du chat : c'est le joueur qui
+-- l'envoie, jamais l'addon (ni SendChatMessage ni canal choisi à sa place).
+------------------------------------------------------------------------------
+H.SITE = "dropamine.app/h/"
+local function Base36(n)
+  n = math.max(0, math.floor(N(n)))
+  local digits, out = "0123456789abcdefghijklmnopqrstuvwxyz", ""
+  repeat
+    local r = n % 36
+    out = digits:sub(r + 1, r + 1) .. out
+    n = (n - r) / 36
+  until n < 1
+  return out
+end
+-- le code porte tout (l'addon ne parle pas au site) : objet et essais, en base 36
+function H.ShareCode(id, tries)
+  if not id then return nil end
+  return Base36(id) .. "." .. Base36(tries)
+end
+local function ShareLink(id, name)
+  local get = _G.GetItemInfo or (type(_G.C_Item) == "table" and _G.C_Item.GetItemInfo)
+  if id and type(get) == "function" then
+    local ok, _, link = pcall(get, id)
+    if ok and type(link) == "string" then return link end
+  end
+  return "[" .. tostring((id and H.DisplayName(id, name)) or name or id) .. "]"
+end
+function H.HuntLine(it)
+  local link = ShareLink(it.id, it.name)
+  local line = (it.dungeon and it.dungeon ~= "") and string.format(Tr["LFG %s, je chasse %s"], it.dungeon, link)
+    or string.format(Tr["Je chasse %s"], link)
+  local n = N(it.attempts)
+  if n > 1 then line = line .. " " .. string.format(Tr["(%d essais)"], n)
+  elseif n == 1 then line = line .. " " .. Tr["(1 essai)"] end
+  if ns.db and ns.db.ui and ns.db.ui.huntLink == true and it.id then
+    line = line .. ", " .. H.SITE .. H.ShareCode(it.id, n)
+  end
+  return line
+end
+function H.FoundLine(id, name, tries)
+  local link, n = ShareLink(id, name), N(tries)
+  if n > 1 then return string.format(Tr["%s après %d essais !"], link, n) end
+  if n == 1 then return string.format(Tr["%s au premier essai !"], link) end
+  return string.format(Tr["%s !"], link)
+end
+function H.PrepareChat(text)
+  local util = rawget(_G, "ChatFrameUtil")
+  util = type(util) == "table" and util or {}
+  local active = _G.ChatEdit_GetActiveWindow or util.GetActiveWindow
+  if type(active) == "function" then
+    local ok, eb = pcall(active)
+    if ok and type(eb) == "table" and eb.Insert then pcall(eb.Insert, eb, text) return true end
+  end
+  local open = _G.ChatFrame_OpenChat or util.OpenChat
+  if type(open) == "function" and pcall(open, text) then return true end
+  if ns.Print then ns.Print(text) end
+  return false
+end
+-- i : rang dans la liste de chasse
+function H.ShareItem(i)
+  for _, it in ipairs(H.List()) do
+    if it.i == i then return H.PrepareChat(H.HuntLine(it)) end
+  end
+  return false
+end
+-- alerte « Objet recherché trouvé » : mention à droite de la dernière ligne, sans agrandir le toast
+local function MarkShare(f, id, nm, tries)
+  if not (f and f.CreateFontString) then return end
+  f._huntShare = { id = id, nm = nm, tries = tries }
+  local fs = f.shareFS
+  if not fs then
+    fs = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    fs:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 7)
+    f.shareFS = fs
+  end
+  fs:SetText(Tr["|cffffd100Maj+clic|r : partager"])
+  fs:Show()
+  if f.EnableMouse then pcall(f.EnableMouse, f, true) end
+end
+
 local function Found(s, it)
   local stamp = (type(time) == "function" and time()) or 0
   if it.last and stamp - it.last <= 2 then return end
@@ -585,10 +666,12 @@ local function Found(s, it)
     end)
   end
   if P and P.Toast and ns.Opt("huntAlert") then
-    local okT, tf = pcall(P.Toast, Tr["Objet recherché trouvé : "] .. tostring(H.DisplayName(it.id, it.name) or it.id),
-      string.format(Tr["Après %d tentatives"], Attempts(s, it)), { kind = "achievement", variant = "gold", titleColor = H.QualityRGB(it.id) },
-      "hunt-" .. tostring(it.id or it.name), true, it.id and H.Icon(it.id) or nil)
-    if okT then MakeClickable(tf, it.id, it.name) end
+    local id, nm, tries = it.id, it.name, Attempts(s, it)
+    -- after : posé quand le toast s'affiche, même différé à la fin du combat
+    pcall(P.Toast, Tr["Objet recherché trouvé : "] .. tostring(H.DisplayName(id, nm) or id),
+      string.format(Tr["Après %d tentatives"], tries), { kind = "achievement", variant = "gold", titleColor = H.QualityRGB(id),
+        after = function(f) MakeClickable(f, id, nm) MarkShare(f, id, nm, tries) end },
+      "hunt-" .. tostring(id or nm), true, id and H.Icon(id) or nil)
   end
 end
 local function Refresh()

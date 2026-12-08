@@ -15,6 +15,15 @@ Exemple :
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
+## 3.20.0
+
+> Partage ta chasse
+
+### Nouveau
+- **Maj+clic sur un objet chassé pour le partager.** L’onglet Chasse prépare une ligne dans le chat avec le donjon, le lien de l’objet et ton nombre d’essais. Tu choisis le canal et tu valides : l’addon n’envoie jamais rien tout seul.
+- **Montre-le quand l’objet tombe enfin.** L’alerte « objet recherché trouvé » indique Maj+clic pour partager, et prépare une ligne avec l’objet et le nombre d’essais.
+- **Un lien dropamine.app, seulement si tu veux.** Un réglage de la section Chasse l’ajoute à ta ligne. Il est décoché par défaut.
+
 ## 3.19.0
 
 > Un mode édition comme celui du jeu

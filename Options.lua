@@ -127,6 +127,9 @@ Options.SECTIONS = {
     -- 3.13.0 : chasse partagée avec le groupe (GroupHunt.lua)
     { type = "check", key = "huntShare", label = "Partager ma chasse avec mon groupe", default = true, cmd = "Réglage de ce panneau",
       help = "Les addons Dropamine de ton groupe s'échangent les objets recherchés (numéros seulement, rien hors du groupe) : au jet de groupe et dans l'infobulle, tu vois qui chasse l'objet." },
+    -- 3.20.0 : partage de chasse (Maj+clic) : le lien vers le site est un choix, coupé par défaut
+    { type = "check", key = "huntLink", label = "Ajouter le lien dropamine.app", default = false, cmd = "Réglage de ce panneau",
+      help = "Maj+clic sur un objet de ta chasse prépare une ligne dans le chat ; coché, elle finit par un lien dropamine.app. C'est toujours toi qui envoies le message." },
     { type = "slider", key = "dropWidth", label = "Largeur des notifs", default = 0, min = 0, max = 480, step = 10, unit = "pxauto",
       help = "Auto : suit la largeur du panneau, avec un minimum lisible (260 px à l'échelle). Une valeur fixe impose la largeur. Si le toast est plus large que le panneau, il s'aligne sur le bord du panneau du côté de l'écran, sans dépasser." },
     { type = "slider", key = "dropDuration", label = "Durée d'affichage", default = 2.6, min = 1, max = 10, step = 0.5, cmd = "/drop drops duree <1-10>", unit = "s",
@@ -294,7 +297,7 @@ Options.MAP = {
     { "Fenêtre et infobulles", { "styleMetiers", "openProf", "grpTips" } },
   },
   hunt = {
-    { "Chasse", { "huntOn", "huntAlert", "huntRoll", "huntShare", "lootAlerts" } },
+    { "Chasse", { "huntOn", "huntAlert", "huntRoll", "huntShare", "huntLink", "lootAlerts" } },
     { "Découvertes", { "collection" } },
   },
   progress = {

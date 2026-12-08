@@ -1013,6 +1013,7 @@ function P.Toast(title, sub, opts, key, sound, icon)
     if not (ui and ui.SpawnDrop) then return nil end
     opts = opts or { kind = "progress" }
     local f = ui:SpawnDrop(icon or P.ICON, title, sub, nil, nil, nil, opts)
+    if f and opts.after then pcall(opts.after, f) end
     if sound and ns.Dopamine and ns.Dopamine.Play then ns.Dopamine.Play("soundRecord") end
     return f
   end

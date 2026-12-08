@@ -2186,7 +2186,10 @@ function PU.BuildHunt(f)
     b.ok:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2)
     b.tile = t
     if b.RegisterForClicks then b:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
-    b:SetScript("OnClick", function(self, btn) PU.HuntTileClick(self.tile[1], btn) end)
+    b:SetScript("OnClick", function(self, btn)
+      if btn ~= "RightButton" and self.item and PU.HuntShareClick(self.item.i) then return end
+      PU.HuntTileClick(self.tile[1], btn)
+    end)
     b:SetScript("OnEnter", function(self)
       local tt = _G.GameTooltip
       if not tt then return end
@@ -2196,6 +2199,7 @@ function PU.BuildHunt(f)
         tt:AddLine(tostring(it.name), 1, 0.82, 0)
         if it.boss then tt:AddLine(tostring(it.boss) .. " · " .. tostring(it.dungeon or ""), 1, 1, 1) end
         tt:AddLine(PU.DryStreak(it) or PU.Tries(it.attempts, it.drops), 0.8, 0.8, 0.8)
+        tt:AddLine(Tr["Maj+clic : partager"], 0.6, 0.6, 0.6)
         tt:AddLine(Tr["Clic droit : retirer"], 0.6, 0.6, 0.6)
       else
         tt:AddLine(ns.Hunt.TileLabel(self.tile), 1, 0.82, 0)
@@ -2243,6 +2247,22 @@ function PU.BuildHunt(f)
     e.del:ClearAllPoints()
     e.del:SetPoint("TOPRIGHT", c, "TOPRIGHT", -10, -(y + 1))
     e.bar = PU.NewBar(c, HX, y + 17, HW - 22, 4)
+    -- 3.20.0 : Maj+clic sur la ligne = partager (la croix reste libre)
+    e.hit = CreateFrame("Button", nil, c)
+    e.hit:SetSize(HW - 26, 26)
+    e.hit:SetPoint("TOPLEFT", c, "TOPLEFT", HX, -(y - 2))
+    if e.hit.RegisterForClicks then pcall(e.hit.RegisterForClicks, e.hit, "LeftButtonUp") end
+    e.hit:SetScript("OnClick", function() if e.idx then PU.HuntShareClick(e.idx) end end)
+    e.hit:SetScript("OnEnter", function(self)
+      local tt = _G.GameTooltip
+      if not (tt and e.idx) then return end
+      if tt.SetOwner then pcall(tt.SetOwner, tt, self, "ANCHOR_RIGHT") end
+      tt:AddLine(tostring(e.full or ""), 1, 0.82, 0)
+      tt:AddLine(Tr["Maj+clic : partager"], 0.6, 0.6, 0.6)
+      tt:Show()
+    end)
+    e.hit:SetScript("OnLeave", function() if _G.GameTooltip then _G.GameTooltip:Hide() end end)
+    e.hit:Hide()
     c.rows[i] = e
   end
   c.empty = FS(c, "GameFontDisableSmall", "sub")
@@ -2445,6 +2465,12 @@ function PU.ConfirmArm(key)
   return false
 end
 function PU.IsArmed(key) return armed[key] ~= nil end
+-- 3.20.0 : Maj+clic sur un objet suivi : la ligne de chasse dans la barre de saisie
+function PU.HuntShareClick(idx)
+  if not (type(_G.IsShiftKeyDown) == "function" and _G.IsShiftKeyDown()) then return false end
+  if ns.Hunt and ns.Hunt.ShareItem then ns.Hunt.ShareItem(idx) end
+  return true
+end
 function PU.HuntTileClick(tileId, btn)
   local pg = PU.frame and PU.frame.pages.hunt
   local c = pg and pg.card
@@ -2511,7 +2537,7 @@ function PU.RefreshHunt(p)
     local tile
     for _, t in ipairs(H.TILES) do if t[1] == c.ui.tile then tile = t end end
     c.hint:Hide() c.empty:Hide()
-    for _, e in ipairs(c.rows) do e.name:Hide() e.info:Hide() e.del:Hide() e.bar.track:Hide() e.bar.fill:Hide() end
+    for _, e in ipairs(c.rows) do e.name:Hide() e.info:Hide() e.del:Hide() e.bar.track:Hide() e.bar.fill:Hide() e.hit:Hide() end
     if tile then
       c.pickTitle:SetText(Tr["Choisir : "] .. H.TileLabel(tile))
       c.pickTitle:Show() c.search:Show() c.mineBtn:Show() c.backBtn:Show()
@@ -2596,10 +2622,11 @@ function PU.RefreshHunt(p)
         e.name:SetText(base)
       end
       PU.SetBar(e.bar, ch or (it.drops > 0 and 1 or 0), it.drops > 0 and pal.good or pal.bar)
-      e.name:Show() e.info:Show() e.del:Show() e.bar.track:Show()
+      e.full = tostring(it.name)
+      e.name:Show() e.info:Show() e.del:Show() e.bar.track:Show() e.hit:Show()
       if e.del.fs then e.del.fs:SetText(PU.IsArmed("row:" .. tostring(e.idx)) and "?" or "x") end
     else
-      e.name:Hide() e.info:Hide() e.bar.track:Hide() e.bar.fill:Hide() e.del:Hide()
+      e.name:Hide() e.info:Hide() e.bar.track:Hide() e.bar.fill:Hide() e.del:Hide() e.hit:Hide()
     end
   end
 end

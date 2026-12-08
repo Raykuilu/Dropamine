@@ -1101,6 +1101,9 @@ function UI:WireDropMouse(f)
       if wc and wc.org and button == "LeftButton" and now <= (wc.till or 0) and not shift then
         if ns.Hunt and ns.Hunt.OpenWhisper then pcall(ns.Hunt.OpenWhisper, wc.org) end
         UI:DismissDrop(self)
+      elseif shift and button == "LeftButton" and self._huntShare then
+        local hs = self._huntShare
+        if ns.Hunt and ns.Hunt.PrepareChat then pcall(ns.Hunt.PrepareChat, ns.Hunt.FoundLine(hs.id, hs.nm, hs.tries)) end
       elseif ic and ic.id and button == "LeftButton" and now <= (ic.till or 0) and not shift then
         local name = tostring((ns.Hunt and ns.Hunt.DisplayName and ns.Hunt.DisplayName(ic.id, ic.nm)) or ic.nm or ic.id)
         local link = "|Hitem:" .. ic.id .. "::::::::::::|h[" .. name .. "]|h"
@@ -1645,6 +1648,8 @@ function UI:SpawnDrop(iconPath, title, subtitle, barCur, barMax, rightValue, opt
   f._quest = opts.accumulate and opts.accumulate.quest or nil
   f._target = { kind = opts.kind, skillId = opts.skillId, skillName = opts.skillName }
   f._itemClick = nil  -- cadre recyclé : jamais le lien d'objet d'un ancien toast
+  f._huntShare = nil
+  if f.shareFS then f.shareFS:Hide() end
   f._whisperClick = nil
   if not f._restart then
     f._restart = function() UI.ToastRestart(f) end
