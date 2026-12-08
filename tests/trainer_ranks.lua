@@ -1,8 +1,8 @@
 -- Maîtres Expert / Artisan de Core.lua (ns.PROF_TIERS) comparés aux données de SkillUp Forever.
 -- Usage, depuis la racine de l'addon : lua tests/trainer_ranks.lua   (code de retour 1 en cas d'échec)
 -- 1) Partout : les maîtres nommés dans nos textes sont exactement ceux listés ci-dessous.
--- 2) Si SkillUp Forever est installé (ou SKILLUP_DIR) : chacun enseigne bien ce rang chez eux, et leur liste de
---    maîtres par rang n'a pas changé depuis la 1.15.6. Leurs données ne sont pas recopiées dans l'addon.
+-- 2) Si SkillUp Forever est installé (ou SKILLUP_DIR) : chacun enseigne bien ce rang chez eux. Leurs données ne
+--    sont ni recopiées ni lues par l'addon : leur mise à jour ne peut pas le faire planter.
 local fail = 0
 local function check(ok, what) if not ok then fail = fail + 1 print("ÉCHEC :", what) end end
 local function read(p) local f = io.open(p, "rb") if not f then return nil end local s = f:read("*a") f:close() return s end
@@ -87,18 +87,13 @@ else
       end
     end
   end
-  -- maîtres par rang dans la 1.15.6 : tout changement doit être revu
-  local SEEN = {
-    [164] = { [225] = "2836 3355 4258", [300] = "2836" }, [165] = { [225] = "3007 4212 7870", [300] = "7870 11097 11098" },
-    [171] = { [225] = "1386 4160 4611 7948", [300] = "1386 7948" }, [197] = { [225] = "1346 2399 4576 11052 11557", [300] = "2399 11052 11557" },
-    [202] = { [225] = "5174 8736 11017", [300] = "8736" }, [333] = { [225] = "11072 11073 11074", [300] = "11073" },
-  }
-  for line, ranks in pairs(SEEN) do
-    for cap, ids in pairs(ranks) do
-      local got = {}
-      for npc, c in pairs(theirs[line] or {}) do if c[cap] then got[#got + 1] = npc end end
-      table.sort(got)
-      check(table.concat(got, " ") == ids, "SkillUp a changé : métier " .. line .. " rang " .. cap .. " : " .. table.concat(got, " ") .. " (avant : " .. ids .. ")")
+  -- Pas de liste figée de leurs maîtres : elle changeait à chaque mise à jour de SkillUp sans que nos textes
+  -- soient faux. Seul compte ce qui précède (nos maîtres nommés enseignent le rang), et que chaque rang en ait un.
+  for prof, line in pairs(LINES) do
+    for _, cap in pairs(RANKS) do
+      local n = 0
+      for _, c in pairs(theirs[line] or {}) do if c[cap] then n = n + 1 end end
+      check(n > 0, "SkillUp : aucun maître pour " .. prof .. " rang " .. cap .. " (format ou données changés)")
     end
   end
   -- récolte : tous leurs maîtres enseignent Expert et Artisan ; cuisine, secourisme, pêche : pas d'Expert chez un maître
