@@ -301,6 +301,7 @@ function G.PlateEntries(unit)
   -- 3.8.2 : « Recettes sur les créatures » (scannerIcons) fait partie de la clé : décocher vide le cache
   local key = tostring(npc or name) .. "#" .. tostring(level) .. "#" .. tostring(ns.Craft and ns.Craft._ver) .. "#" .. tostring(S._learnVer)
     .. "#" .. tostring(ns.Opt("scannerIcons")) .. "#" .. tostring(ns.Opt("links")) .. "#" .. tostring(ns.Opt("plateSkin"))
+    .. "#" .. tostring(ns.PlateRecipeState and ns.PlateRecipeState())
   local hit = G._plateCache[key]
   if hit then G.stats.evalCached = G.stats.evalCached + 1 return hit end
   local out = {}
@@ -313,7 +314,7 @@ function G.PlateEntries(unit)
   if c then
     for _, sk in ipairs({ "cooking", "firstaid" }) do
       local rank = S.RankOf(sk)
-      if rank and rank > 0 then
+      if rank and rank > 0 and (not ns.PlateRecipeOn or ns.PlateRecipeOn(sk)) then
         local diff, recipe = S.CreatureDiff(c, sk)
         local mx = S.MaxOf and S.MaxOf(sk)
         if diff and diff ~= "trivial" and not (mx and mx > 0 and rank >= mx) then
@@ -333,7 +334,7 @@ function G.PlateEntries(unit)
     local okL, _, all = pcall(L.Lines, L.CreatureItems(c), { cap = 999 })
     local by, order = {}, {}
     for _, e in ipairs(okL and all or {}) do
-      if e.skill and e.learned == true then
+      if e.skill and e.learned == true and (not ns.PlateRecipeOn or ns.PlateRecipeOn(e.skill)) then
         local b = by[e.skill]
         if not b then b = { green = false } by[e.skill] = b order[#order + 1] = e.skill end
         if G.GAIN_DIFF[e.diff] and not b.green then b.green, b.name = true, e.name end

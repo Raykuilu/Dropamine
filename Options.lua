@@ -220,6 +220,82 @@ Options.SECTIONS = {
       help = "Sur les cases d'arme et de Défense pas au maximum : les niveaux de monstres qui font monter (arme : sous 5 × le niveau du monstre ; Défense : monstre non gris)." },
   } },
 }
+-- 3.20.0 : « Icônes sur les créatures » : une case par métier de fabrication qui se sert du butin des créatures
+-- (avant : une seule case « Recettes »). scannerIcons reste l'interrupteur « au moins un métier » : un joueur qui
+-- l'avait coché a tout coché, un joueur qui l'avait décoché n'a rien. Les métiers sans case (Minage, Herboristerie,
+-- Pêche) le suivent.
+Options.PLATE_RECIPES = {
+  { "cooking", "plateCooking", "Cuisine" }, { "firstaid", "plateFirstaid", "Secourisme" },
+  { "leatherworking", "plateLeather", "Travail du cuir" }, { "tailoring", "plateTailoring", "Couture" },
+  { "alchemy", "plateAlchemy", "Alchimie" }, { "blacksmithing", "plateSmithing", "Forge" },
+  { "engineering", "plateEngineering", "Ingénierie" }, { "enchanting", "plateEnchanting", "Enchantement" },
+}
+local PLATE_KEY = {}
+for _, e in ipairs(Options.PLATE_RECIPES) do PLATE_KEY[e[1]] = e[2] end
+
+function ns.PlateRecipeOn(skill)
+  if not ns.Opt("scannerIcons") then return false end
+  local k = PLATE_KEY[skill]
+  return not k or ns.Opt(k)
+end
+
+-- état des cases, pour le cache des icônes
+function ns.PlateRecipeState()
+  local s = {}
+  for i, e in ipairs(Options.PLATE_RECIPES) do s[i] = ns.PlateRecipeOn(e[1]) and "1" or "0" end
+  return table.concat(s)
+end
+
+function Options.SetPlateRecipe(skill, on)
+  local key = PLATE_KEY[skill]
+  if not key then return end
+  if on then
+    if not ns.Opt("scannerIcons") then   -- tout était décoché : seul ce métier se coche
+      for _, e in ipairs(Options.PLATE_RECIPES) do ns.SetOpt(e[2], false) end
+      ns.SetOpt("scannerIcons", true)
+    end
+    ns.SetOpt(key, true)
+  elseif ns.Opt("scannerIcons") then
+    ns.SetOpt(key, false)
+    local any = false
+    for _, e in ipairs(Options.PLATE_RECIPES) do any = any or ns.Opt(e[2]) end
+    if not any then   -- dernier métier décoché : interrupteur coupé, et « /drop scanner icones on » les rendra tous
+      ns.SetOpt("scannerIcons", false)
+      for _, e in ipairs(Options.PLATE_RECIPES) do ns.SetOpt(e[2], true) end
+    end
+  end
+  if Options.RefreshPlates then Options.RefreshPlates() end
+end
+
+do
+  local sec
+  for _, s in ipairs(Options.SECTIONS) do if s.id == "prof" then sec = s break end end
+  for _, e in ipairs(Options.PLATE_RECIPES) do
+    local skill = e[1]
+    sec.items[#sec.items + 1] = { type = "check", key = e[2], label = e[3], default = true, cmd = "Réglage de ce panneau",
+      help = "Icône au-dessus du nom des créatures dont le butin sert à une recette de ce métier.",
+      get = function() return ns.PlateRecipeOn(skill) end,
+      set = function(v) Options.SetPlateRecipe(skill, v and true or false) end }
+  end
+end
+
+-- résumé de la liste : les noms cochés des métiers du personnage (« Dépeçage, Cuisine, Secourisme »)
+local function PlateSummary(choices, has)
+  local mine, all = {}, {}
+  for _, ch in ipairs(choices) do
+    if has(ch[1]) then
+      all[#all + 1] = Tr[ch[2]]
+      local rank = ns.Scanner and ns.Scanner.RankOf and ns.Scanner.RankOf(ch[3])
+      if rank and rank > 0 then mine[#mine + 1] = Tr[ch[2]] end
+    end
+  end
+  if #all == 0 then return Tr["Aucun"] end
+  if #mine > 0 then return table.concat(mine, ", ") end
+  if #all == #choices then return Tr["Tout"] end
+  return table.concat(all, ", ")
+end
+Options.PlateSummary = PlateSummary
+
 -- Lignes ajoutées par d'autres modules (QoL, Dopamine) : rangées dans le bon groupe,
 -- libellés courts, une phrase d'aide chacune.
 Options.EXTRA = Options.EXTRA or {}
@@ -334,7 +410,7 @@ Options.GROUPS = {
   grpTiles = { label = "Sur les cases", help = "Ce que les cases de métier montrent d'elles-mêmes.",
     items = { { "activity", "Vert pour le métier en cours" }, { "craftNotify", "Pastille « N prêts »" } } },
   grpPlates = { label = "Icônes sur les créatures", help = "Au-dessus du nom des créatures : vert = +1 possible.",
-    items = { { "plateSkin", "Dépeçage" }, { "scannerIcons", "Recettes (Cuisine, Secourisme…)" } } },
+    items = { { "plateSkin", "Dépeçage", "skinning" } }, summary = PlateSummary },
   grpTips = { label = "Infobulles", help = "Ce que les infobulles ajoutent.",
     items = { { "gatherAlerts", "Récolte (dépeçage, minage, herboristerie)" }, { "nextBest", "Prochain +1 conseillé" }, { "links", "Liens entre métiers (« Utilisé par »)" }, { "unlearned", "Recettes pas encore apprises" },
       { "tipCompact", "Créatures : version courte (Maj : détail)" } } },
@@ -347,14 +423,19 @@ Options.GROUPS = {
     items = { { "rappel", "Arme en retard" }, { "weaponLevels", "Niveaux de monstres conseillés" }, { "defense", "Défense (ennemis gris)" }, { "maitreArmes", "Arme pas apprise" }, { "armePrincipale", "Remettre l'arme principale" } } },
 }
 -- lignes rangées ailleurs (bouton de test seul, joué par la liste « Gains »)
-Options.HIDDEN = { weaponTest = true, quietAuto = true }   -- quietAuto : fondu dans la liste « Mode calme » (3.9.0)
+-- scannerIcons : remplacé à l'écran par une case par métier (3.20.0)
+Options.HIDDEN = { weaponTest = true, quietAuto = true, scannerIcons = true }   -- quietAuto : fondu dans la liste « Mode calme » (3.9.0)
+for _, e in ipairs(Options.PLATE_RECIPES) do
+  local items = Options.GROUPS.grpPlates.items
+  items[#items + 1] = { e[2], e[3], e[1] }
+end
 Options._groupItems = {}
 function Options.GroupItem(k)
   local g = Options.GROUPS[k]
   if not g then return nil end
   local it = Options._groupItems[k]
   if not it then
-    it = { type = "radio", multi = true, checklist = true, key = k, label = g.label, help = g.help, choices = g.items, noReset = true }
+    it = { type = "radio", multi = true, checklist = true, key = k, label = g.label, help = g.help, choices = g.items, noReset = true, summary = g.summary }
     Options._groupItems[k] = it
   end
   return it
@@ -664,6 +745,7 @@ local function MakeDropdown(box, it, x, y)
     return string.format("|cff%02x%02x%02x", math.floor(rgb[1] * 255 + 0.5), math.floor(rgb[2] * 255 + 0.5), math.floor(rgb[3] * 255 + 0.5))
   end
   local function label(v)
+    if it.summary then return it.summary(it.choices, function(c) return has(v, c) end) end
     if it.multi then
       local parts = {}
       for _, ch in ipairs(it.choices) do

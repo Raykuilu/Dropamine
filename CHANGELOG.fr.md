@@ -23,6 +23,7 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 - **Maj+clic sur un objet chassé pour chercher un groupe.** L’onglet Chasse prépare « LFG donjon, need objet » dans la barre de discussion, avec les objets que tu y chasses. Tu choisis le canal et tu valides : l’addon n’envoie jamais rien tout seul.
 - **Montre-le quand l’objet tombe enfin.** L’alerte « objet recherché trouvé » indique Maj+clic pour partager, et prépare une ligne avec l’objet et le nombre d’essais.
 - **Un lien dropamine.app, seulement si tu veux.** Un réglage de la section Chasse l’ajoute à ta ligne. Il est décoché par défaut.
+- **Icônes sur les créatures : une case par métier.** Cuisine, Secourisme et chaque autre métier de fabrication se cochent à part (Réglages > Métiers). Ce que tu avais coché le reste.
 
 ### Corrigé
 - Une notification au texte très long (recettes aux noms longs, par exemple) n’affichait que son icône : le texte défile
