@@ -610,7 +610,8 @@ function H.HuntLine(dungeon, items)
   local function compose(links)
     local list = table.concat(links, ", ")
     if #items > #links then list = list .. ", +" .. (#items - #links) end
-    return (dungeon and string.format(Tr["LFG %s, je chasse %s"], dungeon, list) or string.format(Tr["Je chasse %s"], list)) .. tail
+    -- jargon de Classic, le même dans toutes les langues : « LFG <donjon>, need [objet] »
+    return (dungeon and ("LFG " .. dungeon .. ", need ") or "Need ") .. list .. tail
   end
   local links = {}
   for i = 1, math.min(#items, H.SHARE_MAX) do
@@ -618,25 +619,6 @@ function H.HuntLine(dungeon, items)
     if i > 1 and #compose(links) > H.CHAT_MAX then links[i] = nil break end
   end
   return compose(links)
-end
--- donjons de la liste, ceux qui ont le plus d'objets d'abord ; les objets déjà obtenus ne comptent plus
-function H.ShareDungeons()
-  local by, out = {}, {}
-  for _, it in ipairs(H.List()) do
-    local d = it.dungeon
-    if d and d ~= "" and (it.drops or 0) == 0 then
-      if not by[d] then
-        by[d] = { dungeon = d, items = {} }
-        out[#out + 1] = by[d]
-      end
-      by[d].items[#by[d].items + 1] = it
-    end
-  end
-  table.sort(out, function(a, b)
-    if #a.items ~= #b.items then return #a.items > #b.items end
-    return a.dungeon < b.dungeon
-  end)
-  return out
 end
 function H.FoundLine(id, name, tries)
   local link, n = ShareLink(id, name), N(tries)
@@ -672,22 +654,6 @@ function H.ShareItem(i)
   end
   return false
 end
--- /drop chasse partager [numéro] : choisir le donjon
-function H.ShareCommand(arg)
-  local list = H.ShareDungeons()
-  if #list == 0 then ns.Print(Tr["Aucun donjon dans ta liste de chasse."]) return end
-  local d = list[tonumber(arg) or (#list == 1 and 1) or 0]
-  if not d then
-    for n, e in ipairs(list) do ns.Print(string.format("%d. %s (%d)", n, e.dungeon, #e.items)) end
-    ns.Print(Tr["/drop chasse partager <numéro> : prépare la ligne du donjon."])
-    return
-  end
-  -- après la commande : sinon la barre de saisie, qui se ferme, emporte la ligne
-  local line = H.HuntLine(d.dungeon, d.items)
-  if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After(0, function() H.PrepareChat(line) end)
-  else H.PrepareChat(line) end
-end
-
 -- alerte « Objet recherché trouvé » : mention à droite de la dernière ligne, sans agrandir le toast
 local function MarkShare(f, id, nm, tries)
   if not (f and f.CreateFontString) then return end
@@ -1507,7 +1473,6 @@ ns.SlashExt.chasse = function(rest)
     ns.Print(string.format(Tr["Favoris du Journal : %d ajoutés, %d déjà suivis."], a, d) .. (f and (" " .. Tr["Liste pleine (20 objets maximum)."]) or ""))
     return
   end
-  if sub == "partager" or sub == "share" then H.ShareCommand(arg) return end
   if sub == "test" then
     local P = ns.Progress
     if P and P.Toast then
@@ -1568,7 +1533,6 @@ end
 ns.HelpExt = ns.HelpExt or {}
 ns.HelpExt[#ns.HelpExt + 1] = "/drop mode auto|route|endgame : onglets de niveau max (endgame = simulation)"
 ns.HelpExt[#ns.HelpExt + 1] = "/drop chasse [ajouter|retirer|reset|import|on|off] : objets recherchés et tentatives"
-ns.HelpExt[#ns.HelpExt + 1] = "/drop chasse partager [numéro] : ligne « LFG donjon » à envoyer toi-même"
 
 ------------------------------------------------------------------------------
 -- 3.11.1 : sorties de groupe préparées sur dropamine.app, rappelées en jeu

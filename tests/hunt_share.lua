@@ -25,36 +25,29 @@ assert(loadfile("Hunt.lua"))("Dropamine", ns)
 local H = ns.Hunt
 local link = "|cff0070dd|Hitem:8817|h[Bottes d'annonciateur]|h|r"
 
-check(H.ShareItem(1) and opened[1] == "LFG Monastère, je chasse " .. link .. ", [Marque], [Œil], +1", "une ligne par donjon, 3 liens puis +N : " .. tostring(opened[1]))
+check(H.ShareItem(1) and opened[1] == "LFG Monastère, need " .. link .. ", [Marque], [Œil], +1", "une ligne par donjon, 3 liens puis +N : " .. tostring(opened[1]))
 check(not tostring(opened[1]):find("dropamine.app", 1, true), "pas de lien par défaut")
 check(not tostring(opened[1]):find("essai", 1, true) and not tostring(opened[1]):find("232", 1, true), "pas d'essais dans la ligne")
 H.ShareItem(3)
-check(opened[2] == "LFG Monastère, je chasse [Marque], " .. link .. ", [Œil], +1", "l'objet cliqué en tête : " .. tostring(opened[2]))
+check(opened[2] == "LFG Monastère, need [Marque], " .. link .. ", [Œil], +1", "l'objet cliqué en tête : " .. tostring(opened[2]))
 ui.huntLink = true
 H.ShareItem(1)
 check(opened[3] == opened[1] .. ", dropamine.app/h/6sx.6g", "lien coché : " .. tostring(opened[3]))
 ui.huntLink = nil
 H.ShareItem(2)
-check(opened[4] == "Je chasse [Sifflet]", "sans donjon : " .. tostring(opened[4]))
+check(opened[4] == "Need [Sifflet]", "sans donjon : " .. tostring(opened[4]))
 H.CHAT_MAX = #link + 34
 H.ShareItem(1)
-check(opened[5] == "LFG Monastère, je chasse " .. link .. ", +3", "chat plein : moins de liens, jamais coupé : " .. tostring(opened[5]))
+check(opened[5] == "LFG Monastère, need " .. link .. ", +3", "chat plein : moins de liens, jamais coupé : " .. tostring(opened[5]))
 H.CHAT_MAX = 255
-local d = H.ShareDungeons()
-check(#d == 2 and d[1].dungeon == "Monastère" and #d[1].items == 4 and #d[2].items == 1, "donjons triés par nombre d'objets, obtenus écartés")
-local said = {}
-ns.Print = function(m) said[#said + 1] = m end
-ns.SlashExt.chasse("partager")
-check(said[1] == "1. Monastère (4)" and said[2] == "2. Gnomeregan (1)" and #opened == 5, "commande : liste des donjons")
-ns.SlashExt.chasse("share 2")
-check(opened[6] == "LFG Gnomeregan, je chasse [Hache]", "commande : ligne du donjon choisi : " .. tostring(opened[6]))
+check(H.ShareCommand == nil and H.ShareDungeons == nil, "pas de sélecteur ni de commande")
 check(H.FoundLine(8817, "Bottes", 12) == link .. " après 12 essais !", "trouvé après 12")
 check(H.FoundLine(8817, "Bottes", 1) == link .. " au premier essai !", "premier essai")
 
 -- barre de saisie déjà ouverte : la ligne s'y insère
 _G.ChatEdit_GetActiveWindow = function() return { Insert = function(_, t) typed[#typed + 1] = t end } end
 H.ShareItem(1)
-check(typed[1] and #opened == 6, "insérée dans la barre ouverte")
+check(typed[1] and #opened == 5, "insérée dans la barre ouverte")
 _G.ChatEdit_GetActiveWindow = nil
 check(sent == 0, "jamais envoyé par l'addon")
 
