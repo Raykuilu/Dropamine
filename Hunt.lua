@@ -576,7 +576,7 @@ H.MakeClickable = MakeClickable
 -- Lien court calculé comme le serveur (server/hunt-share.mjs), sans appel : /h/<perso><objet> en un seul bloc,
 -- base 32 de Crockford en minuscules (sans i, l, o, u). <perso> = FNV-1a 32 bits de « région/prénom-nom » en
 -- minuscules, sur 7 caractères ; <objet> sur 4 au plus. Ni essais ni langue : le site les lit lui-même.
-H.SITE = "dropamine.app/h/"
+H.SITE = "https://dropamine.app/h/"   -- avec le schéma : sinon Discord n'affiche pas la carte
 H.ITEM_MAX = 32 * 32 * 32 * 32 - 1
 local SHARE_REGION = { [1] = "us", [3] = "eu", [4] = "tw" }
 local function Base32(n, width)

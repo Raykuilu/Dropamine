@@ -37,21 +37,22 @@ _G.UnitName = function() return who[1], who[2] end
 _G.GetCurrentRegion = function() return 3 end
 ns.IsFrench = function() return true end
 -- vecteur du serveur : eu/ray-kuilu (30jehxx) + objet 7756 (7jc) ; ni essais ni langue dans le lien
-check(H.SiteKey() == "eu/ray-kuilu" and H.ShareUrl(7756) == "dropamine.app/h/30jehxx7jc", "vecteur du serveur : " .. tostring(H.ShareUrl(7756)))
-check(H.ShareUrl(1) == "dropamine.app/h/30jehxx1" and H.ShareUrl(H.ITEM_MAX) == "dropamine.app/h/30jehxxzzzz", "objet sur 1 à 4 caractères")
+check(H.SiteKey() == "eu/ray-kuilu" and H.ShareUrl(7756) == "https://dropamine.app/h/30jehxx7jc", "vecteur du serveur : " .. tostring(H.ShareUrl(7756)))
+check(H.ShareUrl(1) == "https://dropamine.app/h/30jehxx1" and H.ShareUrl(H.ITEM_MAX) == "https://dropamine.app/h/30jehxxzzzz", "objet sur 1 à 4 caractères")
 who = { "A", "B" }
 local url = H.ShareUrl(8817)
-check(url and url:match("^dropamine%.app/h/[0123456789abcdefghjkmnpqrstvwxyz]+$") and #url == #"dropamine.app/h/" + 10, "personnage toujours sur 7 caractères : " .. tostring(url))
+check(url and url:find("/h/07wexb8", 1, true), "eu/a-b : zéro à gauche (07wexb8)")
+check(url and url:match("^https://dropamine%.app/h/[0123456789abcdefghjkmnpqrstvwxyz]+$") and #url == #"https://dropamine.app/h/" + 10, "personnage toujours sur 7 caractères : " .. tostring(url))
 who = { "Élise", "Moon" }
 _G.GetCurrentRegion = function() return 1 end
-check(H.SiteKey() == "us/élise-moon", "accents : " .. tostring(H.SiteKey()))
+check(H.SiteKey() == "us/élise-moon" and H.ShareUrl(7756) == "https://dropamine.app/h/1qjee517jc", "accents, octets UTF-8 : " .. tostring(H.ShareUrl(7756)))
 who = { "A", "B" }
 _G.GetCurrentRegion = function() return 3 end
 ui.huntLink = true
 H.ShareItem(1)
 check(opened[3] == opened[1] .. ", " .. url, "lien de l'objet cliqué : " .. tostring(opened[3]))
 who = { "A" }
-check(H.ShareUrl(7756) == "dropamine.app/h/7jc", "sans nom de famille : lien anonyme")
+check(H.ShareUrl(7756) == "https://dropamine.app/h/7jc", "sans nom de famille : lien anonyme")
 check(H.ShareUrl(nil) == nil and H.ShareUrl(H.ITEM_MAX + 1) == nil, "sans identifiant valable : pas de lien")
 ui.huntLink = nil
 H.ShareItem(2)
