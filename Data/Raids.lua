@@ -8,10 +8,15 @@
 -- laissés de côté (douteux sur Forever). Aucun taux de butin.
 -- log = true : objet hors équipement montré quand même dans le Collection log. faction : réservé à ce camp.
 --
--- Après l'ouverture : remplir Barrow Deeps et Hyjal Summit (instanceID, boss, encounterID relevés en jeu avec
--- /drop boss, butin), corriger Onyxia, retirer « provisional ».
+-- 3.21.0 : structure prête pour l'ouverture (9 décembre 2026). Par raid : instanceID (numéro d'instance du jeu),
+-- bosses dans l'ordre de la rencontre, chacun avec son encounterID (celui des événements ENCOUNTER_END / BOSS_KILL,
+-- pas l'ID de créature), names = { frFR = "…" } pour les autres langues, loot ; « provisional » reste tant que le
+-- raid n'est pas confirmé. Aucun ID n'est connu avant les premiers kills : ne rien deviner, le remplir avec
+--   lua docs/dev/raids_fill.lua   (voir docs/dev/RAIDS-OUVERTURE.md ; il réécrit le bloc entre les deux marqueurs).
+-- Onyxia : l'encounterID est laissé vide, le premier kill l'inscrit ; npcID 10184 vient de Classic Era.
 local ADDON, ns = ...
 
+-- BEGIN RAID-DATA
 ns.RaidData = {
   ["Onyxia's Lair"] = { level = "60", raid = true, provisional = true, instanceID = 249,
     bosses = {
@@ -31,6 +36,7 @@ ns.RaidData = {
   ["Barrow Deeps"] = { level = "60", raid = true, provisional = true, bosses = {} },
   ["Hyjal Summit"] = { level = "60", raid = true, provisional = true, bosses = {} },
 }
+-- END RAID-DATA
 
 -- 3.16.2 : noms des raids dans les langues du client (le Journal des donjons ne les connaît pas). Barrow Deeps : nom propre
 -- à Forever, sans traduction connue : il reste en anglais.

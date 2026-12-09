@@ -206,13 +206,27 @@ function H.LocDungeon(n)
   end
   return n
 end
+-- 3.21.0 : boss de raid : nom dans la langue de l'addon (names = { frFR = "…" } dans Data/Raids.lua)
+local function RaidBossName(n)
+  local raids = ns.RaidData
+  if type(raids) ~= "table" or type(n) ~= "string" then return nil end
+  local code = ns.LangCode and ns.LangCode() or "en"
+  local loc = ns.LOCALE_OF and ns.LOCALE_OF[code]
+  if not loc then return nil end
+  for _, d in pairs(raids) do
+    for _, b in ipairs(type(d) == "table" and d.bosses or {}) do
+      if b.name == n and type(b.names) == "table" and b.names[loc] then return b.names[loc] end
+    end
+  end
+  return nil
+end
 function H.LocBoss(n)
   local f = FDJ()
   if f and f.LocalizeBossName and type(n) == "string" then
     local ok, r = pcall(f.LocalizeBossName, n)
     if ok and type(r) == "string" and r ~= "" then return r end
   end
-  return n
+  return RaidBossName(n) or n
 end
 local asked, nameCache, scanTip = {}, {}, nil
 -- nom localisé lu dans le vrai tooltip de l'objet (même source que le Journal des donjons)

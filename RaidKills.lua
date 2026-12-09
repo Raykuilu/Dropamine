@@ -150,6 +150,15 @@ local function SameDungeon(dname, here)
   return false
 end
 
+-- 3.21.0 : le nom reçu est celui du boss en anglais, dans la langue de l'addon, ou dans une des langues de la table (names)
+local function NamedLike(b, want)
+  if Fold(b.name) == want or Fold(ns.Hunt.LocBoss(b.name)) == want then return true end
+  for _, n in pairs(type(b.names) == "table" and b.names or {}) do
+    if Fold(n) == want then return true end
+  end
+  return false
+end
+
 -- Rend le donjon et le boss (noms anglais de la table) d'un combat, ou nil si on ne le reconnaît pas.
 function RK.Resolve(encounterID, name, here, instanceID)
   local H = ns.Hunt
@@ -164,7 +173,7 @@ function RK.Resolve(encounterID, name, here, instanceID)
         home = dname
         for _, b in ipairs(d.bosses) do
           if (encounterID and b.encounterID == encounterID)
-            or (want and (Fold(b.name) == want or Fold(H.LocBoss(b.name)) == want)) then
+            or (want and NamedLike(b, want)) then
             return dname, b.name
           end
         end
