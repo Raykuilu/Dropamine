@@ -13,6 +13,17 @@ Example:
 Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 -->
 
+## 3.21.0
+
+> The first raids
+
+### New
+- **Onyxia’s Lair, Barrow Deeps and Hyjal Summit are known to the addon.** Their bosses are listed in the order of the encounter and each kill is recognised by the game itself, whatever language your client uses. Before, a raid boss kill was never counted by its own number.
+- **Raid kills count in your hunt.** Every boss kill is counted for its raid and a first kill is celebrated, even for a boss the addon does not describe yet (it is counted under its number until it is).
+
+### Changed
+- Raid loot lists for Barrow Deeps and Hyjal Summit are still empty: they will be filled as the drops are confirmed. Onyxia’s list is still the Classic one and may be corrected
+
 ## 3.20.0
 
 > Share your hunt

@@ -75,6 +75,7 @@ assert(store.hunt.kills[KEY] == 26 and store.hunt.raidKills[KEY] == 26, "secours
 clock = clock + 5 fire("ENCOUNTER_END", 1084, "Ониксия", 9, 40, 1)
 assert(store.hunt.kills[KEY] == 26)
 
+ns.RaidData["Barrow Deeps"].bosses = {}  -- les vrais boss sont maintenant dans Data/Raids.lua : on rejoue le cas « pas encore décrit »
 -- raid pas encore décrit : compté et fêté sous son numéro ; une fois décrit, les compteurs suivent
 where = { "Barrow Deeps", "raid", 9999 }
 clock = clock + 100 fire("ENCOUNTER_END", 4001, "Amethrax", 9, 10, 1)

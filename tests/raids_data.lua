@@ -45,12 +45,17 @@ for rname, r in pairs(data) do
   end
 end
 check(data["Barrow Deeps"] and data["Hyjal Summit"] and data["Onyxia's Lair"], "les trois raids sont dans la table")
+check(#data["Onyxia's Lair"].bosses == 1 and data["Onyxia's Lair"].bosses[1].encounterID == 1084 and #data["Barrow Deeps"].bosses == 8 and #data["Hyjal Summit"].bosses == 13,
+  "boss d'ouverture : Onyxia 1, Barrow Deeps 8, Hyjal Summit 13, avec leur encounterID")
 
 ------------------------------------------------------------------------------
 -- 2. le script, sur une copie
 ------------------------------------------------------------------------------
 local dataPath, svPath, svFr, paste = os.tmpname(), os.tmpname(), os.tmpname(), os.tmpname()
-write(dataPath, text)
+-- les scénarios partent de raids sans boss : on vide Barrow Deeps et Hyjal Summit dans la copie (les vrais boss sont dans Data/Raids.lua)
+local fixture = select(2, R.Load("Data/Raids.lua"))
+for _, n in ipairs({ "Barrow Deeps", "Hyjal Summit" }) do fixture[n].bosses = {} fixture[n].provisional = true fixture[n].instanceID = nil end
+write(dataPath, R.Replace(text, fixture))
 local function run(args)
   local out = {}
   local code = R.Main(args, function(m) out[#out + 1] = m end)

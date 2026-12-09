@@ -15,6 +15,17 @@ Exemple :
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
+## 3.21.0
+
+> Les premiers raids
+
+### Nouveau
+- **L’antre d’Onyxia, Barrow Deeps et le sommet d’Hyjal sont connus de l’addon.** Leurs boss sont listés dans l’ordre de la rencontre et chaque kill est reconnu par le jeu lui-même, quelle que soit la langue de ton client. Avant, un kill de boss de raid n’était jamais compté avec son propre numéro.
+- **Les kills de raid comptent dans ta chasse.** Chaque kill de boss est compté pour son raid et un premier kill est fêté, même pour un boss que l’addon ne décrit pas encore (il est compté sous son numéro en attendant).
+
+### Changé
+- Les listes de butin de Barrow Deeps et du sommet d’Hyjal sont encore vides : elles se rempliront au fil des objets confirmés. Celle d’Onyxia est encore celle de Classic et pourra être corrigée
+
 ## 3.20.0
 
 > Partage ta chasse
