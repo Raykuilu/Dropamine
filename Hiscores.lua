@@ -197,6 +197,11 @@ function HS.Build()
     "w=" .. table.concat(wlist, ","), "p=" .. table.concat(plist, ","),
     "v=" .. tostring(ns.VERSION or ""), "t=" .. tostring(N(Call(_G.time)) or 0), "lc=" .. tostring(Call(_G.GetLocale) or ""),
   }
+  -- 3.22.2 : cadeaux de Noël offerts (nombre seulement), si « Me montrer » est coché avec le texte qui parle du site
+  if ns.Noel and ns.Noel.ExportField then
+    local okN, nl = pcall(ns.Noel.ExportField)
+    if okN and type(nl) == "string" and nl:match("^nl=%d+~%d+$") then fields[#fields + 1] = nl end
+  end
   -- 3.16.4 : compétence de mêlée comptée par l'addon (canne à pêche en main : la dernière arme portée avant la canne ;
   -- rien d'équipé : unarmed). Absent si l'addon n'en choisit pas (meilleure mêlée) : le site garde alors son calcul.
   if ns.CountedMelee and ns.GetEquippedItemInfo and ns.GetInventorySlot then

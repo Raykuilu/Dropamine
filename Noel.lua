@@ -138,6 +138,16 @@ function NO.Visible()
   end
   return NO._season
 end
+-- champ « nl » de la ligne d'export du site (Hiscores.lua) : « nl=<cadeaux>~<joueurs différents> » de CE personnage.
+-- Seulement si « Me montrer » est coché avec le texte qui parle du site, pendant la saison. Jamais à qui, de qui, ni quoi.
+function NO.ExportField()
+  local ui = UI()
+  if not (ui and ui.noelShare == true and ui.noelConsent == NO.CONSENT and NO.Visible()) then return nil end
+  local g, d = NO.MyCounts()
+  g = math.max(0, math.min(math.floor(g), 5 * 20))
+  d = math.max(0, math.min(math.floor(d), g))
+  return string.format("nl=%d~%d", g, d)
+end
 -- fin de saison : plus de partage ni de canal ; la saison suivante redemande l'accord du joueur
 function NO.EndSeason()
   local ui = UI()
@@ -151,10 +161,14 @@ function NO.Share() local ui = UI() return ui and ui.noelShare == true or false 
 function NO.RosterSoon()
   if type(_G.C_Timer) == "table" and type(_G.C_Timer.After) == "function" then _G.C_Timer.After(4, function() pcall(NO.RequestRoster) end) end
 end
+-- Version du texte de « Me montrer » : la 2 ajoute que le nom et le nombre de cadeaux peuvent paraître sur dropamine.app.
+-- Un accord donné avec une version plus ancienne ne vaut pas pour le site : il est remis à « non » à la connexion (voir PLAYER_ENTERING_WORLD).
+NO.CONSENT = 2
 function NO.SetShare(on)
   local ui = UI()
   if not ui then return false end
   ui.noelShare = on and true or false
+  ui.noelConsent = on and NO.CONSENT or nil
   if on then
     NO.Join()
     NO.RosterSoon()
@@ -328,6 +342,16 @@ function NO.List()
     if x ~= y then return x end   -- un joueur vu en train de faire un métier passe avant les autres
     return a.name < b.name
   end)
+  return out
+end
+-- joueurs connus de la liste déjà gâtés (24 h) : ils n'ont pas disparu, ils reviennent demain
+function NO.Served()
+  local s = Store()
+  local given, out = {}, {}
+  if s then for _, e in ipairs(s.sent) do if e.t and Now() - e.t < 86400 then given[e.n] = true end end end
+  NO.Prune()
+  for _, c in pairs(NO.cands) do if given[c.name] then out[#out + 1] = c.name end end
+  table.sort(out)
   return out
 end
 -- Ceux qui montent encore passent avant les niveaux 60, quelle que soit la source (décision de l'utilisateur, 14/12).
@@ -1447,6 +1471,9 @@ if ns.On then
   ns.On("MAIL_SEND_SUCCESS", function() pcall(NO.OnSendSuccess) end)
   ns.On("MAIL_INBOX_UPDATE", function() if NO.Visible() then pcall(NO.ScanInbox) end end)
   ns.On("PLAYER_ENTERING_WORLD", function()
+    -- accord donné avec l'ancien texte (sans le site) : il faut le redonner avec le nouveau
+    local u = UI()
+    if u and u.noelShare == true and u.noelConsent ~= NO.CONSENT then u.noelShare = false NO.Leave() end
     local function later(fn, d) if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After(d, fn) else fn() end end
     if not NO._ticker and _G.C_Timer and _G.C_Timer.NewTicker then NO._ticker = _G.C_Timer.NewTicker(15, function() pcall(NO.Tick) end) end
     later(function() if select(2, pcall(NO.Join)) == true then NO.RosterSoon() end end, 30)   -- laisse les canaux du joueur se remettre en place d'abord

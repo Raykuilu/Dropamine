@@ -128,7 +128,7 @@ do
   ray.NO._replied = { ["Lia Brindille"] = clock - 15 }   -- il lui a répondu il y a 15 s
   local peers = tao.store.noel.peers
   tao = client("Lia Brindille", tao.store.sheet)
-  tao.ns.db.ui.noelShare = true
+  tao.ns.db.ui.noelShare = true tao.ns.db.ui.noelConsent = 2
   tao.inChan = true
   tao.fire("PLAYER_ENTERING_WORLD")
   run(50)
@@ -139,7 +139,7 @@ do
 end
 -- un joueur que je cible, avec l'addon
 local eve = client("Eve Vale", card(20, "cooking", 50))
-eve.ns.db.ui.noelShare = true
+eve.ns.db.ui.noelShare = true eve.ns.db.ui.noelConsent = 2
 ray.target = "Eve Vale"
 ray.fire("PLAYER_TARGET_CHANGED")
 run(1)
@@ -162,7 +162,7 @@ do
   for i, n in ipairs(members) do if n == "Bao Tournesol" then table.remove(members, i) break end end
   clients["Bao Tournesol"] = nil
   local mo = client("Ava Dubois", card(10, "enchanting", 30))
-  mo.ns.db.ui.noelShare = true
+  mo.ns.db.ui.noelShare = true mo.ns.db.ui.noelConsent = 2
   mo.ns.ProgressUI = nil
   mo.fire("PLAYER_ENTERING_WORLD")
   run(40)

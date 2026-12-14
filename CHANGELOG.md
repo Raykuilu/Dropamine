@@ -13,6 +13,14 @@ Example:
 Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 -->
 
+## 3.22.2
+
+> Elves on the website
+
+### New
+- **Your number of Christmas gifts can appear on dropamine.app.** If you tick “Show myself to other Dropamine users”, your name and number of gifts are added to the website export line, with a text that says so. If you had already ticked it with the old text, the box goes back to “no” once: tick it again to give your agreement anew. Never to whom, from whom, or what.
+- **The Christmas tab tells you who you already gave to today.** A small “Already given today” line reminds you they are not lost: they will be back tomorrow.
+
 ## 3.22.1
 
 > A little festive cheer

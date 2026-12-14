@@ -52,6 +52,18 @@ check(HS.FormatPlayed(300000) == "3 j 11 h", "format 3 j 11 h")
 ns.db.ui.hsPlayed = false
 check(not HS.Build():find(";tp=", 1, true), "case décochée : pas de /played dans la ligne")
 
+-- 3.22.2 : champ « nl » de Noël (accord : le module Noël ne le donne qu'avec l'accord, seulement le nombre)
+ns.Noel = { ExportField = function() return "nl=7~5" end }
+local ln = HS.Build()
+check(ln:find(";nl=7~5;", 1, true), "Noël : champ nl dans la ligne")
+local bn, sn = ln:sub(#HS.PREFIX + 1):match("^(.*);c=(%x+)$")
+check(bn and HS.Checksum(bn) == sn, "Noël : somme de contrôle couvre nl")
+ns.Noel = { ExportField = function() return nil end }
+check(not HS.Build():find(";nl=", 1, true), "Noël : sans accord, aucun champ nl")
+ns.Noel = { ExportField = function() return "nl=x~y;n=Autre" end }
+check(not HS.Build():find(";nl=", 1, true) and not HS.Build():find("Autre", 1, true), "Noël : valeur mal formée refusée")
+ns.Noel = nil
+
 -- 3.11.1 : les autres groupes (collection, succès, records, chasse, JcJ)
 ns.Hunt = {
   LogSections = function() return {

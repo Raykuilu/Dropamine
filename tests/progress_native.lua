@@ -315,6 +315,16 @@ do
   -- le guerrier de niveau 12 : étoffe de son niveau
   if p.current ~= "Max Aron" then click(p.btnNext) end
   assert(p.sub._t == "Guerrier niv. 12 · près de toi" and p.gifts[1].id == 2589, "guerrier 12 : étoffe de lin : " .. tostring(p.gifts[1].id))
+  -- 3.22.2 : « Déjà gâtés aujourd'hui », une seule ligne (deux noms au plus), vide s'il n'y en a pas
+  cap(p.served)
+  local oldServed = NO.Served
+  NO.Served = function() return { "Tao Vale", "Eve Kerr", "Zed Lang" } end
+  PU8.Refresh()
+  assert(p.served._t == "Déjà gâtés aujourd'hui : Tao Vale, Eve Kerr (+1). Ils reviendront demain.", "déjà gâtés : " .. tostring(p.served._t))
+  NO.Served = function() return {} end
+  PU8.Refresh()
+  assert(p.served._t == "", "personne de gâté : ligne vide")
+  NO.Served = oldServed
   -- sans l'addon, vu en train de fabriquer : la ligne le dit et les idées suivent la recette
   cap(p.profs)
   NO.cands = {}

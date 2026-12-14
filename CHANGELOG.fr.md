@@ -15,6 +15,14 @@ Exemple :
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
+## 3.22.2
+
+> Les lutins sur le site
+
+### Nouveau
+- **Ton nombre de cadeaux de Noël peut apparaître sur dropamine.app.** Si tu coches « Me montrer aux autres », ton nom et ton nombre de cadeaux sont ajoutés à la ligne d’export du site, avec le texte qui le dit. Si tu avais déjà coché avec l’ancien texte, la case repasse à « non » une fois : recoche-la pour donner ton accord à nouveau. Jamais à qui, ni de qui, ni quoi.
+- **L’onglet Noël dit qui tu as déjà gâté aujourd’hui.** Une petite ligne « Déjà gâtés aujourd’hui » rappelle qu’ils ne sont pas perdus : ils reviendront demain.
+
 ## 3.22.1
 
 > Un peu de fête

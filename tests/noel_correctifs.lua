@@ -212,5 +212,71 @@ do
   NO.List, NO.Activity, NO.cands = oldList, oldAct, keep
 end
 
+-- 3.22.2 : accord pour le site, champ « nl », « déjà gâtés »
+do
+  ui.noelShare = false ui.noelConsent = nil store.noel = nil NO._seasonAt = nil clock = clock + 1000 day = os.time({ year = 2026, month = 12, day = 16, hour = 12 })
+  check(NO.ExportField() == nil, "champ nl : absent si « Me montrer » est éteint")
+  ui.noelShare = true
+  check(NO.ExportField() == nil, "champ nl : absent avec un accord donné avant le texte du site")
+  NO.SetShare(true)
+  check(ui.noelConsent == NO.CONSENT, "accord : enregistré avec la version du texte")
+  store.noel = { gifts = 7, to = { ["Ann Vale"] = true, ["Bob Vale"] = true, ["Cyd Vale"] = true, ["Dan Vale"] = true, ["Eve Vale"] = true } }
+  local f = NO.ExportField()
+  check(f == "nl=7~5", "champ nl : cadeaux ~ joueurs différents (" .. tostring(f) .. ")")
+  check(not f:find("Vale"), "champ nl : jamais un nom")
+  store.noel.gifts = 3
+  check(NO.ExportField() == "nl=3~3", "champ nl : joueurs différents <= cadeaux")
+  store.noel.gifts = 99999
+  check(NO.ExportField() == "nl=100~5", "champ nl : jamais plus que la saison ne permet")
+  day = os.time({ year = 2027, month = 1, day = 3, hour = 12 }) clock = clock + 1000
+  check(NO.ExportField() == nil, "champ nl : absent hors saison")
+  ui.noelShare = true ui.noelConsent = NO.CONSENT
+  day = os.time({ year = 2026, month = 12, day = 16, hour = 12 }) clock = clock + 1000
+  NO.SetShare(false)
+  check(ui.noelConsent == nil and NO.ExportField() == nil, "décoché : l'accord est retiré, plus de champ")
+  -- première connexion en 3.22.2 avec l'ancien accord : remis sur « non »
+  ui.noelShare = true ui.noelConsent = nil
+  fire("PLAYER_ENTERING_WORLD")
+  check(ui.noelShare == false, "ancien accord : remis sur « non » à la connexion")
+  ui.noelShare = true ui.noelConsent = NO.CONSENT
+  fire("PLAYER_ENTERING_WORLD")
+  check(ui.noelShare == true, "accord donné avec le nouveau texte : conservé")
+  ui.noelShare = false ui.noelConsent = nil
+  -- déjà gâtés
+  store.noel = { sent = { { n = "Tao Vale", t = day - 3600 }, { n = "Eve Kerr", t = day - 90000 } }, gifts = 2, to = {} }
+  NO.cands = {} clock = clock + 10
+  NO.Add("Tao Vale", 4, nil, "Tao Vale", { level = 20 }) NO.Add("Eve Kerr", 4, nil, "Eve Kerr", { level = 20 }) NO.Add("Zed Lang", 4, nil, "Zed Lang", { level = 20 })
+  local sv = NO.Served()
+  check(#sv == 1 and sv[1] == "Tao Vale", "déjà gâtés : seulement ceux de moins de 24 h et encore connus (" .. #sv .. ")")
+  NO.cands = {}
+end
+
+-- les textes de « Me montrer » tiennent dans leur cadre (4 lignes de 382 px au plus) en 7 langues, et disent le site
+do
+  local function loc(file, tag, key)
+    local fh = assert(io.open(file, "rb")) local src = fh:read("*a"):gsub("\r", "") fh:close()
+    return src:match("\n" .. tag .. '%["' .. key:gsub("%p", "%%%0") .. '"%] = "(.-)"\n')
+  end
+  local keys = {
+    "Les autres Dropamine voient ton nom, ton niveau, tes métiers et tes cadeaux, ainsi que le nom et les cadeaux de tes autres personnages qui en ont offert. Nom et cadeaux peuvent aussi paraître sur dropamine.app.",
+    "Éteint : personne ne te voit, et rien n'est envoyé. Coche pour apparaître dans la liste des autres joueurs Dropamine ; ton nom et ton nombre de cadeaux peuvent alors aussi paraître sur dropamine.app.",
+    "Déjà gâtés aujourd'hui : %s. Ils reviendront demain." }
+  local function len(s) local n = 0 for _ in s:gmatch("[%z\1-\127\194-\244][\128-\191]*") do n = n + 1 end return n end
+  for _, l in ipairs({ { "Locales/enUS.lua", "E", 5.3 }, { "Locales/deDE.lua", "T", 5.5 }, { "Locales/esES.lua", "T", 5.3 }, { "Locales/itIT.lua", "T", 5.3 }, { "Locales/ptBR.lua", "T", 5.3 }, { "Locales/ruRU.lua", "T", 6.2 } }) do
+    for i, k in ipairs(keys) do
+      local v = loc(l[1], l[2], k)
+      check(v ~= nil, l[1] .. " : texte " .. i .. " traduit")
+      if v and i < 3 then
+        check(v:find("dropamine.app", 1, true), l[1] .. " : le site est nommé (" .. i .. ")")
+        check(math.ceil(len(v) * l[3] * 1.1 / 382) <= 4, l[1] .. " : texte " .. i .. " tient en 4 lignes (" .. len(v) .. " signes)")
+      end
+      if v and i == 3 then check(len(v:gsub("%%s", "Tao Vale, Eve Kerr (+9)")) * l[3] <= 382, l[1] .. " : « déjà gâtés » sur une ligne") end
+    end
+  end
+  for i, k in ipairs(keys) do
+    if i < 3 then check(math.ceil(len(k) * 5.6 * 1.1 / 382) <= 4, "français : texte " .. i .. " tient en 4 lignes (" .. len(k) .. " signes)") end
+  end
+end
+
 print(fail == 0 and "OK : correctifs 3.22.1" or (fail .. " échec(s)"))
 os.exit(fail == 0 and 0 or 1)

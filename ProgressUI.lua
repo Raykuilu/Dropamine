@@ -4675,13 +4675,17 @@ function PU.BuildNoel(f)
   Place(p.btnNext, left, 178, 172)
   p.status = Wrap(FS(left, "GameFontNormalSmall", "title"), 256)
   p.status:SetPoint("TOPLEFT", left, "TOPLEFT", 14, -204)
-  p.note = Wrap(FS(left, "GameFontDisableSmall", "sub"), LW - 28)   -- sous le sapin : toute la largeur
-  p.note:SetPoint("TOPLEFT", left, "TOPLEFT", 14, -230)
-  p.note:SetText(Tr["Tu poses l'objet toi-même et tu cliques sur Envoyer : l'addon n'envoie jamais rien. Jamais d'argent, ni de contre-remboursement."])
-  p.share = PU.Button(left, 250, 24, "", "tab", function() PU.NoelShare() end)
-  Place(p.share, left, 14, H - 54)
-  p.shareNote = Wrap(FS(left, "GameFontDisableSmall", "sub"), LW - 28)
-  p.shareNote:SetPoint("TOPLEFT", left, "TOPLEFT", 14, -(H - 26))
+  -- sous le sapin : « Déjà gâtés aujourd'hui », une seule ligne (au plus deux noms et « +N »)
+  p.served = FS(left, "GameFontDisableSmall", "sub")
+  p.served:SetPoint("TOPLEFT", left, "TOPLEFT", 14, -230)
+  p.served:SetWidth(LW - 28)
+  if p.served.SetWordWrap then pcall(p.served.SetWordWrap, p.served, false) end
+  -- ce que dit l'ancienne note (« tu poses l'objet toi-même… ») est dans l'infobulle du bouton, pour laisser la place au texte de « Me montrer »
+  TipOn(p.btnPrepare, Tr["Préparer le courrier"], Tr["Tu poses l'objet toi-même et tu cliques sur Envoyer : l'addon n'envoie jamais rien. Jamais d'argent, ni de contre-remboursement."])
+  p.share = PU.Button(left, 250, 20, "", "tab", function() PU.NoelShare() end)
+  Place(p.share, left, 14, 246)
+  p.shareNote = Wrap(FS(left, "GameFontDisableSmall", "sub"), LW - 28)   -- jusqu'à 4 lignes, jusqu'au bas du cadre
+  p.shareNote:SetPoint("TOPLEFT", left, "TOPLEFT", 14, -269)
   -- ensemble : total vu par mon addon, lutins du moment, puis mon carnet
   local RW = W - LW - 8 - 24
   p.total = FS(right, "GameFontNormalLarge", "title")
@@ -4870,10 +4874,20 @@ function PU.RefreshNoel(p)
       "", Tr["Cette page se remplit toute seule."] }
     p.empty:SetText(table.concat(lines, "\n"))
   end
+  do   -- déjà gâtés (24 h) : ils ne sont pas perdus, ils reviennent
+    local sv = NO.Served()
+    if #sv == 0 then p.served:SetText("")
+    else
+      local shown = {}
+      for i = 1, math.min(2, #sv) do shown[i] = sv[i] end
+      local names = table.concat(shown, ", ") .. (#sv > 2 and string.format(" (+%d)", #sv - 2) or "")
+      p.served:SetText(string.format(Tr["Déjà gâtés aujourd'hui : %s. Ils reviendront demain."], names))
+    end
+  end
   local on = NO.Share()
   p.share.fs:SetText(on and Tr["Me montrer aux autres : oui"] or Tr["Me montrer aux autres : non"])
-  p.shareNote:SetText(on and Tr["Les autres Dropamine voient ton nom, ton niveau, tes métiers, tes cadeaux et tes autres personnages qui en ont offert."]
-    or Tr["Éteint : personne ne te voit. Coche pour apparaître dans la liste des autres joueurs Dropamine."])
+  p.shareNote:SetText(on and Tr["Les autres Dropamine voient ton nom, ton niveau, tes métiers et tes cadeaux, ainsi que le nom et les cadeaux de tes autres personnages qui en ont offert. Nom et cadeaux peuvent aussi paraître sur dropamine.app."]
+    or Tr["Éteint : personne ne te voit, et rien n'est envoyé. Coche pour apparaître dans la liste des autres joueurs Dropamine ; ton nom et ton nombre de cadeaux peuvent alors aussi paraître sur dropamine.app."])
   local total, who = NO.Common()
   p.total:SetText(string.format(PU.Plural(total) and Tr["%d cadeau offert"] or Tr["%d cadeaux offerts"], total))
   p.totalSub:SetText(string.format(PU.Plural(who) and Tr["vus par ton addon, chez %d joueur qui se montre"] or Tr["vus par ton addon, chez %d joueurs qui se montrent"], who))

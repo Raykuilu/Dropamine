@@ -547,7 +547,10 @@ end
 
 -- rien de tout ça ne sort vers le site
 local hs = assert(io.open("Hiscores.lua", "rb")):read("*a")
-check(not hs:lower():find("noel") and not hs:find("Noel"), "Hiscores (ligne d'export) ne connaît pas Noël")
+-- depuis la 3.22.2 la ligne porte seulement le champ « nl » (nombre de cadeaux et de joueurs, avec accord), rien d'autre de Noël
+local onlyField = hs:find("Noel.ExportField", 1, true) ~= nil
+for w in hs:gmatch("Noel%.(%w+)") do if w ~= "ExportField" then onlyField = false end end
+check(onlyField and not hs:find("noelShare", 1, true), "Hiscores ne lit de Noël que ExportField")
 local nsrc = assert(io.open("Noel.lua", "rb")):read("*a")
 -- le jeu tourne en Lua 5.1 : un zéro dans un motif le coupe (erreur vue en jeu le 14/12) ; ici, Lua 5.4 ne le verrait pas
 for line in assert(io.open("Dropamine.toc", "rb")):read("*a"):gmatch("[^\r\n]+") do
