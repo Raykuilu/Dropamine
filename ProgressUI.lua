@@ -4786,14 +4786,8 @@ function PU.NoelPrepare()
   local p, NO = PU.frame and PU.frame.pages.noel, ns.Noel
   if not (p and NO) then return end
   local ok, why = NO.Prepare(p.current)
-  if ok then
-    local c = NO.cands[p.current]
-    local need = c and NO.Need(c.profs)
-    p.status:SetText(Tr["Courrier prêt : pose ton objet, puis clique sur Envoyer."]
-      .. (need and ("\n" .. string.format(Tr["Idée : un objet utile pour %s."], NO.ProfName(need.id))) or ""))
-  else
-    p.status:SetText(why or "")
-  end
+  p.picked, p.statusFor = p.current, p.current   -- le courrier est à son nom : on ne change pas de joueur pendant qu'il se prépare
+  p.status:SetText(ok and Tr["Courrier prêt : pose ton objet, puis clique sur Envoyer."] or why or "")   -- les idées sont déjà juste au-dessus
 end
 function PU.NoelNext()
   local p, NO = PU.frame and PU.frame.pages.noel, ns.Noel
@@ -4802,6 +4796,7 @@ function PU.NoelNext()
   local same = (not c) or c.name == p.current
   p.current = c and c.name or p.current
   p.picked = p.current   -- choisi par le joueur : on ne le remplace pas
+  p.statusFor = p.current
   p.status:SetText(same and #NO.List() <= 1 and Tr["Un seul joueur pour l'instant. Survole ceux qui t'entourent."] or "")
   PU.Refresh()
 end
@@ -4833,6 +4828,7 @@ function PU.RefreshNoel(p)
     p.current = cur and cur.name or nil
     if not cur then p.status:SetText("") end
   end
+  if p.statusFor ~= p.current then p.status:SetText("") p.statusFor = p.current end   -- le message parlait d'un autre joueur
   local SRC = { Tr["via le canal Dropamine"], Tr["via ta guilde"], Tr["via ton groupe"], Tr["près de toi"] }
   if cur then
     p.empty:SetText("")

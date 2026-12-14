@@ -17,18 +17,11 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 
 ## 3.22.2
 
-> Les lutins sur le site
-
-### Nouveau
-- **Ton nombre de cadeaux de Noël peut apparaître sur dropamine.app.** Si tu coches « Me montrer aux autres », ton nom et ton nombre de cadeaux sont ajoutés à la ligne d’export du site, avec le texte qui le dit. Si tu avais déjà coché avec l’ancien texte, la case repasse à « non » une fois : recoche-la pour donner ton accord à nouveau. Jamais à qui, ni de qui, ni quoi.
-- **L’onglet Noël dit qui tu as déjà gâté aujourd’hui.** Une petite ligne « Déjà gâtés aujourd’hui » rappelle qu’ils ne sont pas perdus : ils reviendront demain.
-
-## 3.22.1
-
 > Un peu de fête
 
 ### Nouveau
-- **L’Illustre Inconnu : un événement de Noël, du 15 décembre au 2 janvier.** Offre une ressource utile à un joueur de ta faction : Dropamine te propose quelqu’un et une idée d’après ses métiers, tu poses l’objet toi-même dans le courrier et tu cliques sur Envoyer. Un nouvel onglet Noël garde ton carnet, et se montrer aux autres joueurs Dropamine est un choix, jamais coché d’avance.
+- **L’Illustre Inconnu : un événement de Noël, du 15 décembre au 2 janvier.** Offre une ressource utile à un joueur de ta faction : Dropamine te propose quelqu’un et une idée d’après ses métiers, en commençant par ceux qui montent encore de niveau, tu poses l’objet toi-même dans le courrier et tu cliques sur Envoyer. Un nouvel onglet Noël garde ton carnet, et se montrer aux autres joueurs Dropamine est un choix, jamais coché d’avance.
+- **Ton nombre de cadeaux peut aussi apparaître sur dropamine.app.** Seulement si tu coches « Me montrer aux autres » : ton nom et ton nombre de cadeaux sont alors ajoutés à la ligne d’export du site. Jamais à qui, ni de qui, ni quoi.
 
 ### Corrigé
 - **Cliquer sur l’alerte d’une recette n’affiche plus l’avertissement « script personnalisé » du jeu.** Le clic passait par une commande « /run », que le jeu peut signaler. Cette macro est maintenant désactivée par défaut ; tape /drop toast on pour la réactiver.

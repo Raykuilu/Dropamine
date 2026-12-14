@@ -278,5 +278,38 @@ do
   end
 end
 
+-- relecture du 14/12 : courrier renvoyé, lettre vide, accord d'un autre Noël
+do
+  local oldN, oldH, oldI = _G.GetInboxNumItems, _G.GetInboxHeaderInfo, _G.GetSendMailItem
+  store.noel = nil day = os.time({ year = 2026, month = 12, day = 16, hour = 12 }) clock = clock + 1000 NO._seasonAt = nil
+  local back = true
+  _G.GetInboxNumItems = function() return 1 end
+  _G.GetInboxHeaderInfo = function() return nil, nil, "Ann Vale", "Merry Christmas!", 0, 0, 29, 1, false, back end
+  NO.ScanInbox()
+  local _, r = NO.Book() check(r == 0, "mon cadeau renvoyé n'est pas un cadeau reçu")
+  back = false NO.ScanInbox()
+  _, r = NO.Book() check(r == 1, "un vrai cadeau reçu est toujours compté")
+  _G.GetInboxNumItems, _G.GetInboxHeaderInfo = oldN, oldH
+  -- l'événement des objets n'a jamais eu lieu : la préparation compte elle-même
+  local oldOpen = NO.MailOpen NO.MailOpen = function() return true end
+  NO._items = nil _G.GetSendMailItem = function() return nil end
+  local before = NO.MyCounts()
+  check(NO.Prepare("Zed Vale") == true, "courrier préparé")
+  NO.OnSendMail("Zed Vale", "Merry Christmas!") NO.OnSendSuccess()
+  check(NO.MyCounts() == before, "lettre vide sans événement du jeu : pas comptée")
+  NO.Prepare("Zed Vale") _G.GetSendMailItem = function(i) if i == 1 then return "Étoffe de lin" end end NO.OnMailItems()
+  NO.OnSendMail("Zed Vale", "Merry Christmas!") NO.OnSendSuccess()
+  check(NO.MyCounts() == before + 1, "avec un objet : comptée")
+  NO.MailOpen, _G.GetSendMailItem = oldOpen, oldI
+  -- d'un Noël à l'autre
+  NO.SetShare(true) fire("PLAYER_ENTERING_WORLD")
+  check(NO.Share() and ui.noelYear == 2026 and store.noel.year == 2026, "même Noël : accord gardé")
+  day = os.time({ year = 2027, month = 1, day = 1, hour = 12 }) clock = clock + 1000 fire("PLAYER_ENTERING_WORLD")
+  check(NO.Share() and NO.MyCounts() == before + 1, "1er janvier : toujours le même Noël")
+  day = os.time({ year = 2027, month = 12, day = 16, hour = 12 }) clock = clock + 1000 fire("PLAYER_ENTERING_WORLD")
+  check(not NO.Share() and NO.MyCounts() == 0, "Noël suivant : l'accord est redemandé, le compteur repart de zéro")
+  day = os.time({ year = 2026, month = 12, day = 16, hour = 12 }) clock = clock + 1000 store.noel = nil ui.noelShare = false ui.noelConsent = nil ui.noelYear = nil NO._seasonAt = nil
+end
+
 print(fail == 0 and "OK : correctifs 3.22.1" or (fail .. " échec(s)"))
 os.exit(fail == 0 and 0 or 1)

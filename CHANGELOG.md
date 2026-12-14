@@ -15,18 +15,11 @@ Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 
 ## 3.22.2
 
-> Elves on the website
-
-### New
-- **Your number of Christmas gifts can appear on dropamine.app.** If you tick “Show myself to other Dropamine users”, your name and number of gifts are added to the website export line, with a text that says so. If you had already ticked it with the old text, the box goes back to “no” once: tick it again to give your agreement anew. Never to whom, from whom, or what.
-- **The Christmas tab tells you who you already gave to today.** A small “Already given today” line reminds you they are not lost: they will be back tomorrow.
-
-## 3.22.1
-
 > A little festive cheer
 
 ### New
-- **Secret Stranger: a Christmas event, from December 15 to January 2.** Give a useful resource to a player of your faction: Dropamine suggests someone and an idea based on their professions, you put the item in the mail yourself and click Send. A new Christmas tab keeps your notebook, and showing yourself to other Dropamine players is a choice, never ticked by default.
+- **Secret Stranger: a Christmas event, from December 15 to January 2.** Give a useful resource to a player of your faction: Dropamine suggests someone and an idea based on their professions, starting with players who are still leveling, you put the item in the mail yourself and click Send. A new Christmas tab keeps your notebook, and showing yourself to other Dropamine players is a choice, never ticked by default.
+- **Your number of gifts can also appear on dropamine.app.** Only if you tick “Show myself to other Dropamine users”: your name and number of gifts are then added to the website export line. Never to whom, from whom, or what.
 
 ### Fixed
 - **Clicking a recipe alert no longer shows the game’s “custom script” warning.** The click went through a “/run” command, which the game can flag. That macro is now off by default; type /drop toast on to turn it back on.

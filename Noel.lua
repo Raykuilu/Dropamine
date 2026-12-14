@@ -124,6 +124,11 @@ function NO.InSeason(t)
   return (d.month == 12 and d.day >= NO.SEASON_START.day)   -- ouverture : voir NO.SEASON_START
     or (d.month == 1 and d.day <= 2)
 end
+-- année de la fête en cours (janvier appartient à celle de décembre)
+function NO.SeasonYear(t)
+  local d = (_G.date or os.date)("*t", t or Now())
+  return d.month == 1 and d.year - 1 or d.year
+end
 local function UI() return ns.db and ns.db.ui end
 -- plus de mode d'essai pour le joueur (demande du 14/12) : seuls nos tests automatiques forcent l'affichage hors saison
 function NO.Test() return ns.noelForce == true end
@@ -169,6 +174,7 @@ function NO.SetShare(on)
   if not ui then return false end
   ui.noelShare = on and true or false
   ui.noelConsent = on and NO.CONSENT or nil
+  ui.noelYear = on and NO.SeasonYear() or nil
   if on then
     NO.Join()
     NO.RosterSoon()
@@ -195,6 +201,15 @@ local function Store()
     end
   end
   return s
+end
+-- un nouveau Noël : les compteurs repartent de zéro (le carnet, lui, reste)
+function NO.NewSeason()
+  if not NO.InSeason() then return end
+  local s = Store()
+  if not s then return end
+  local y = NO.SeasonYear()
+  if s.year and s.year ~= y then s.gifts, s.to = 0, {} end
+  s.year = y
 end
 local function Today() return (_G.date or os.date)("%Y-%m-%d", Now()) end
 function NO.PreparedToday()
@@ -775,6 +790,7 @@ function NO.Prepare(name)
   local cod = rawget(_G, "SendMailCODButton")
   if type(cod) == "table" and cod.SetChecked then pcall(cod.SetChecked, cod, false) end
   NO.pending = { name = name, at = Clock() }
+  NO.OnMailItems()   -- compte les objets déjà posés : sans ça, une lettre envoyée vide pouvait passer pour un cadeau
   return true
 end
 
@@ -1276,9 +1292,10 @@ function NO.ScanInbox()
   local used = {}
   local n = select(1, _G.GetInboxNumItems())
   for i = 1, tonumber(n) or 0 do
-    local ok, _, _, sender, subject, money, cod, daysLeft, itemCount = pcall(_G.GetInboxHeaderInfo, i)
+    local ok, _, _, sender, subject, money, cod, daysLeft, itemCount, _, wasReturned = pcall(_G.GetInboxHeaderInfo, i)
     sender, subject = Plain(sender), Plain(subject)
-    if ok and type(sender) == "string" and type(subject) == "string" and subjects[subject] and ((tonumber(itemCount) or 0) > 0 or itemCount == true)
+    if ok and not wasReturned   -- mon propre cadeau qui me revient n'est pas un cadeau reçu
+      and type(sender) == "string" and type(subject) == "string" and subjects[subject] and ((tonumber(itemCount) or 0) > 0 or itemCount == true)
       and (tonumber(money) or 0) == 0 and (tonumber(cod) or 0) == 0 then
       -- clé = l'ÉCHÉANCE du courrier (maintenant + jours restants), qui ne bouge pas, et pas daysLeft, qui baisse sans cesse.
       -- Chaque courrier de la boîte est rapproché d'une marque différente (±0,1 jour) : deux vrais courriers du même joueur comptent deux fois.
@@ -1473,7 +1490,8 @@ if ns.On then
   ns.On("PLAYER_ENTERING_WORLD", function()
     -- accord donné avec l'ancien texte (sans le site) : il faut le redonner avec le nouveau
     local u = UI()
-    if u and u.noelShare == true and u.noelConsent ~= NO.CONSENT then u.noelShare = false NO.Leave() end
+    if u and u.noelShare == true and (u.noelConsent ~= NO.CONSENT or (u.noelYear and u.noelYear ~= NO.SeasonYear())) then u.noelShare = false NO.Leave() end   -- ou donné pour un Noël passé
+    pcall(NO.NewSeason)
     local function later(fn, d) if _G.C_Timer and _G.C_Timer.After then _G.C_Timer.After(d, fn) else fn() end end
     if not NO._ticker and _G.C_Timer and _G.C_Timer.NewTicker then NO._ticker = _G.C_Timer.NewTicker(15, function() pcall(NO.Tick) end) end
     later(function() if select(2, pcall(NO.Join)) == true then NO.RosterSoon() end end, 30)   -- laisse les canaux du joueur se remettre en place d'abord
