@@ -72,7 +72,8 @@ end
 function L.TileCount()
   local skills = (UI.snapshot and UI.snapshot.tiles and #UI.snapshot.tiles) or 9
   local totalOn = ns.Wide and ns.Wide.Shown and ns.Wide.Shown() and true or false
-  return skills + (totalOn and 1 or 0), skills, totalOn
+  -- 3.22 : la goutte occupe toujours une case ; totalOn = barre affichée.
+  return skills + 1, skills, totalOn
 end
 function L.Rows(cols)
   local n = L.TileCount()
@@ -102,6 +103,8 @@ function L.GridSize(cols, rows)
   end
   rows = rows or L.Rows(cols)
   local gh = rows * tile + math.max(0, rows - 1) * vg
+  -- 3.22 : goutte seule sur la dernière rangée : rangée fine, comme avec la barre
+  if rows > 1 and Wd and Wd.BareRow and Wd.BareRow(cols) then gh = gh - tile + Wd.RowHeight(tile) end
   return gw, gh, cols, rows
 end
 function L.ListW(cols)
@@ -160,6 +163,7 @@ function L.MinContentSize(cols)
   else
     rows = L.Rows(cols)
     gh = rows * tile + math.max(0, rows - 1) * vg
+    if rows > 1 and Wd and Wd.BareRow and Wd.BareRow(cols) then gh = gh - tile + Wd.RowHeight(tile) end
   end
   local pad = L.MARGIN or 12
   return gw + 2 * pad, gh + 2 * pad, pad, gw, gh, cols, rows

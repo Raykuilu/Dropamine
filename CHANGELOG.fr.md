@@ -15,6 +15,20 @@ Exemple :
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
+## 3.22.0
+
+> Un peu de fête
+
+### Nouveau
+- **L’Illustre Inconnu : un événement de Noël, du 15 décembre au 2 janvier.** Offre une ressource utile à un joueur de ta faction : Dropamine te propose quelqu’un et une idée d’après ses métiers, tu poses l’objet toi-même dans le courrier et tu cliques sur Envoyer. Un nouvel onglet Noël garde ton carnet, et se montrer aux autres joueurs Dropamine est un choix, jamais coché d’avance.
+
+### Corrigé
+- **Cliquer sur l’alerte d’une recette n’affiche plus l’avertissement « script personnalisé » du jeu.** Le clic passait par une commande « /run », que le jeu peut signaler. Cette macro est maintenant désactivée par défaut ; tape /drop toast on pour la réactiver.
+- **Le choix de la flèche, dans la visite, ne déborde plus.** Avec EZpex et Polestar chargés, cinq aperçus tenaient sur une ligne et dépassaient de la fenêtre. Ils sont maintenant trois par rangée, l’aperçu de Polestar 3D est dessiné, et EZpex ou Polestar n’apparaissent que si l’addon est bien chargé.
+
+### Changé
+- **La goutte reste affichée, et cliquable, même quand la barre Niveau total est masquée.** Avant, la masquer faisait disparaître aussi la goutte. Maintenant seuls le nombre et la barre disparaissent : la goutte (ou la flèche) reste seule à sa place, sans fond gris ni cadre, avec son infobulle, son clic et ses états. Si tu avais décoché la barre (c’est le réglage par défaut), tu vas la voir apparaître.
+
 ## 3.21.0
 
 > Les premiers raids
@@ -22,6 +36,7 @@ Version française du journal (le journal de référence est CHANGELOG.md, en an
 ### Nouveau
 - **L’antre d’Onyxia, Barrow Deeps et le sommet d’Hyjal sont connus de l’addon.** Leurs boss sont listés dans l’ordre de la rencontre et chaque kill est reconnu par le jeu lui-même, quelle que soit la langue de ton client. Avant, un kill de boss de raid n’était jamais compté avec son propre numéro.
 - **Les kills de raid comptent dans ta chasse.** Chaque kill de boss est compté pour son raid et un premier kill est fêté, même pour un boss que l’addon ne décrit pas encore (il est compté sous son numéro en attendant).
+- **Une flèche 3D, comme celle de Polestar.** Réglages > Affichage > Flèche de guidage propose un nouveau thème, « Polestar 3D », quand Polestar est installé. C’est la flèche pré-calculée de Polestar, lue dans son dossier : rien n’est copié.
 
 ### Changé
 - Les listes de butin de Barrow Deeps et du sommet d’Hyjal sont encore vides : elles se rempliront au fil des objets confirmés. Celle d’Onyxia est encore celle de Classic et pourra être corrigée

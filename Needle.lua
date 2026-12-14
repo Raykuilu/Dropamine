@@ -434,10 +434,16 @@ Nd.THEMES = {
   -- couleurs (turquoise devant, orange derrière, entre les deux sur le côté). Proposé seulement quand EZpex est chargé.
   ezpex = { label = "EZpex", tile = true, needs = "EZpex", tints = { ahead = { 0.36, 0.93, 1 }, side = { 0.68, 0.78, 0.63 }, behind = { 1, 0.62, 0.25 } }, layers = {
     { tex = "Interface\\AddOns\\EZpex\\media\\arrow", rot = true, tint = true } } },
+  -- 3.21.0 : la flèche « 3D » de Polestar (sa feuille d'images pré-calculées : 100 caps, un tous les 3,6°, plus la feuille de
+  -- reflets), lue dans le dossier de Polestar comme celle d'EZpex : Polestar est sous GPL-3, rien n'est copié dans Dropamine
+  -- (MIT). Entre deux images on fond les deux voisines, comme chez lui, pour que la flèche tourne sans à-coup.
+  polestar3d = { label = "Polestar 3D", tile = true, needs = "Polestar", layers = {},
+    sheet = { body = "Interface\\AddOns\\Polestar\\Media\\Nav\\arrow3d", spec = "Interface\\AddOns\\Polestar\\Media\\Nav\\arrow3d-spec",
+      frames = 100, cols = 10, cell = 102, size = 1024, scale = 1.4 } },
 }
 -- Couleurs d'état des couches teintées (fournies par le graphiste)
 Nd.TINT = { ahead = { 0.37, 0.83, 0.37 }, side = { 0.95, 0.79, 0.30 }, behind = { 0.90, 0.33, 0.29 } }
-Nd.THEME_ORDER = { "chevrons", "tuile", "biseau", "ezpex" }
+Nd.THEME_ORDER = { "chevrons", "tuile", "biseau", "ezpex", "polestar3d" }
 -- couleur d'un état pour un thème (palette propre au thème, sinon celle du graphiste)
 function Nd.TintOf(def, side)
   local t = def and def.tints
@@ -569,6 +575,7 @@ function Nd.TileTick(tile, dt)
   if not facing then return end
   local rel = Norm(cap - facing)
   local c = Nd.TintOf(def, select(2, Nd.ColorFor(rel)))
+  if def.sheet then Nd.SheetTurn(tile, def.sheet, rel, c) end
   for i, L in ipairs(def.layers) do
     local tx = tile.layers[i]
     if tx then
@@ -576,6 +583,63 @@ function Nd.TileTick(tile, dt)
       if L.tint and tx.SetVertexColor then tx:SetVertexColor(c[1], c[2], c[3], 1) end
     end
   end
+end
+
+-- Feuille d'images (Polestar 3D) : image la plus proche du cap, la voisine et sa part de fondu (0 sur une image, 0,5 à mi-chemin)
+function Nd.SheetBlend(sh, angle)
+  local twoPi = 2 * math.pi
+  local u = ((angle % twoPi) / twoPi) * sh.frames
+  local f = math.floor(u + 0.5)
+  local d = u - f
+  return f % sh.frames, (d < 0 and f - 1 or f + 1) % sh.frames, math.abs(d)
+end
+local function SheetCoords(sh, i)
+  local col = i % sh.cols
+  local row = (i - col) / sh.cols
+  return col * sh.cell / sh.size, (col + 1) * sh.cell / sh.size, row * sh.cell / sh.size, (row + 1) * sh.cell / sh.size
+end
+Nd.SheetCoords = SheetCoords   -- aussi pour les aperçus du setup
+function Nd.SheetTurn(tile, sh, rel, c)
+  local x = tile.sheet
+  if not x then return end
+  local f, g, w = Nd.SheetBlend(sh, rel)
+  if f ~= x.f then
+    x.f = f
+    local l, r, t, b = SheetCoords(sh, f)
+    x.body:SetTexCoord(l, r, t, b) x.spec:SetTexCoord(l, r, t, b)
+  end
+  if g ~= x.g then
+    x.g = g
+    local l, r, t, b = SheetCoords(sh, g)
+    x.body2:SetTexCoord(l, r, t, b) x.spec2:SetTexCoord(l, r, t, b)
+  end
+  x.body:SetVertexColor(c[1], c[2], c[3], 1)
+  x.body2:SetVertexColor(c[1], c[2], c[3], w)
+  x.spec:SetVertexColor(1, 1, 1, 1 - w)
+  x.spec2:SetVertexColor(1, 1, 1, w)
+end
+local function SheetSetup(tile, sh)
+  local x = tile.sheet
+  if not x then
+    x = {}
+    local f = tile.f
+    local function tex(path, sub, add)
+      local tx = f:CreateTexture(nil, "ARTWORK", nil, sub)
+      tx:SetTexture(path)
+      if add then tx:SetBlendMode("ADD") end
+      return tx
+    end
+    x.body, x.body2 = tex(sh.body, 0), tex(sh.body, 1)
+    x.spec, x.spec2 = tex(sh.spec, 2, true), tex(sh.spec, 2, true)
+    tile.sheet = x
+  end
+  local size = TileSize() * sh.scale
+  for _, k in ipairs({ "body", "body2", "spec", "spec2" }) do
+    local tx = x[k]
+    tx:ClearAllPoints() tx:SetSize(size, size) tx:SetPoint("CENTER", tile.f, "CENTER", 0, 0)
+    tx:Show()
+  end
+  x.f, x.g = nil, nil
 end
 
 -- Flèche de la taille d'une tuile (thèmes à textures)
@@ -607,6 +671,12 @@ function Nd.ApplyTile(t, st, def)
     tx:Show()
   end
   for i = #def.layers + 1, #tile.layers do tile.layers[i]:Hide() end   -- reste d'un thème à plus de couches
+  if def.sheet then
+    SheetSetup(tile, def.sheet)
+    Nd.SheetTurn(tile, def.sheet, st.rel or 0, c)
+  elseif tile.sheet then
+    for _, k in ipairs({ "body", "body2", "spec", "spec2" }) do tile.sheet[k]:Hide() end
+  end
   tile.def, tile.cap = def, st.cap
   tile.text:ClearAllPoints()
   tile.text:SetPoint("BOTTOMRIGHT", tile.f, "BOTTOMRIGHT", -3, 3)

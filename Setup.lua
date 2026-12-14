@@ -60,6 +60,27 @@ local ARROW_STEP = { title = "Flèche de guidage", icon = ICONS .. "INV_Misc_Map
 local GUIDE_STEP = { title = "Guide de métier", icon = ICONS .. "INV_Misc_Book_09", guides = true, since = 2,
   text = "Qui te dit quoi faire ensuite pour monter tes métiers, dans l'infobulle des cases et au Alt+clic ? SkillUp Forever, Crafter's Journal (avec une route commencée), le premier des deux qui est là, ou personne. Choisis :",
   checks = { { "skillupToasts", true, "Toast quand il faut se déplacer" } } }
+-- 3.22.0 : l'événement de Noël (du 15 décembre au 2 janvier). Une seule fenêtre : explication et participation, jamais cochée d'avance.
+-- Absente de la visite et des nouveautés hors saison (S.Active).
+local NOEL_STEP = { title = "L'Illustre Inconnu", icon = ICONS .. "INV_Holiday_Christmas_Present_01", noel = true, since = 3, tall = 470,
+  text = "Du 15 décembre au 2 janvier, offre une ressource utile à un joueur de ta faction. Dropamine te propose quelqu'un et une idée d'après ses métiers : tu poses l'objet toi-même dans le courrier, puis tu cliques sur Envoyer.",
+  checks = { { "noelShare", false, "Me montrer aux autres Dropamine",
+    get = function() return ns.Noel and ns.Noel.Share and ns.Noel.Share() or false end,
+    set = function(v) if ns.Noel and ns.Noel.SetShare then ns.Noel.SetShare(v and true or false) end end } },
+  note = "Les autres Dropamine voient ton nom, ton niveau, tes métiers et ton nombre de cadeaux. Tu peux changer d'avis à tout moment dans l'onglet Noël.",
+  actions = { { "Ouvrir l'onglet Noël", function() OpenProgress("noel") end } } }
+S.NOEL_STEP = NOEL_STEP
+-- l'étape de Noël n'existe que pendant l'événement (ou si on la demande : /drop setup noel)
+function S.Active(st)
+  if not (st and st.noel) then return true end
+  if S.forceNoel then return true end
+  return ns.Noel and ns.Noel.Visible and ns.Noel.Visible() and true or false
+end
+local function Filter(list)
+  local out = {}
+  for _, st in ipairs(list) do if S.Active(st) then out[#out + 1] = st end end
+  return out
+end
 S.STEPS = {
   { title = "Bienvenue dans Dropamine", icon = "logo",
     text = "Dropamine rend ta progression visible : chaque compétence, chaque métier et ton niveau total, avec de petites récompenses à chaque pas. Cette visite dure une minute, tu peux tout essayer et couper ce qui ne te plaît pas." },
@@ -97,6 +118,7 @@ S.STEPS = {
   -- 3.17.0 : la flèche de guidage (aussi proposée seule aux joueurs qui ont déjà validé la visite, voir S.NEWS_VERSION)
   ARROW_STEP,
   GUIDE_STEP,
+  NOEL_STEP,
   { title = "C'est prêt !", icon = ICONS .. "INV_Misc_Note_01", recap = true,
     -- 3.10.0 : les deux addons qui complètent Dropamine (facultatifs)
     text = "Tout se règle dans les Options. Commandes utiles : /drop (panneau), /drop progression, /drop chasse, /drop setup (rouvrir cette visite).\n\nPour aller plus loin (facultatif) : Dungeon Journal complète la Chasse et le collection log, SkillUp Forever ajoute son trajet de métier dans les cases. Bon jeu !",
@@ -219,13 +241,65 @@ local function ArrowPreview(card, id, w)
       if L.rot and tx.SetRotation then pcall(tx.SetRotation, tx, S.ARROW_ROT[k]) end
       if L.tint and tx.SetVertexColor then tx:SetVertexColor(c[1], c[2], c[3], 1) end
     end
+    -- feuille d'images (Polestar 3D) : l'image du cap, puis son reflet
+    local sh = def.sheet
+    if sh and Nd.SheetBlend and Nd.SheetCoords then
+      local l, r, t, b = Nd.SheetCoords(sh, (Nd.SheetBlend(sh, S.ARROW_ROT[k])))
+      for i, path in ipairs({ sh.body, sh.spec }) do
+        local tx = box:CreateTexture(nil, "ARTWORK", nil, i)
+        tx:SetSize(T + 8, T + 8)   -- le dessin a de la marge dans son image
+        tx:SetPoint("CENTER", box, "CENTER", 0, 0)
+        tx:SetTexture(path)
+        tx:SetTexCoord(l, r, t, b)
+        if i == 1 then tx:SetVertexColor(c[1], c[2], c[3], 1) else tx:SetBlendMode("ADD") end
+      end
+    end
   end
+end
+
+local function ArrowCard(f, id)
+  local def, PU = ArrowDef(id), ns.ProgressUI
+  local c = PU.Card(f, 0, 0, f.arrowW, f.arrowH)
+  c.id = id
+  c.name = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  c.name:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -9)
+  c.name:SetWidth(f.arrowW - 10 - 24)   -- le nom ne sort jamais de sa case, la coche garde sa place
+  if c.name.SetJustifyH then c.name:SetJustifyH("LEFT") end
+  if c.name.SetWordWrap then c.name:SetWordWrap(false) end
+  c.name:SetText(Tr[def.label])
+  c.check = c:CreateTexture(nil, "OVERLAY")
+  c.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+  c.check:SetSize(20, 20)
+  c.check:SetPoint("TOPRIGHT", c, "TOPRIGHT", -4, -4)
+  ArrowPreview(c, id, f.arrowW - 16)
+  c:EnableMouse(true)
+  c:SetScript("OnMouseUp", function()
+    if ns.SetOpt then pcall(ns.SetOpt, "arrowTheme", id) end
+    local SL = ns.Slot
+    if SL and SL.ApplyTotal then pcall(SL.ApplyTotal) end
+    if ns.Options and ns.Options.Sync then pcall(ns.Options.Sync) end
+    PaintArrowCards(f)
+  end)
+  c:Hide()
+  return c
+end
+-- les flèches d'EZpex et de Polestar ne sont proposées que si l'addon est chargé : relu à chaque affichage
+local function SyncArrowCards(f)
+  for _, c in pairs(f.arrowBuilt) do c:Hide() end
+  local Nd, list = ns.Needle, {}
+  for _, id in ipairs((Nd and Nd.ThemeIds and Nd.ThemeIds()) or {}) do
+    if ArrowDef(id) then
+      f.arrowBuilt[id] = f.arrowBuilt[id] or ArrowCard(f, id)
+      list[#list + 1] = f.arrowBuilt[id]
+    end
+  end
+  f.arrowCards, f.arrowRows = list, math.max(1, math.ceil(#list / 3))
 end
 
 local frame
 local step = 1
 -- étapes affichées : la visite complète, ou la nouveauté seule (S.mode == "news")
-local function Cur() return S.mode == "news" and (S.newsList or S.NEWS_STEPS) or S.STEPS end
+local function Cur() return S.mode == "news" and (S.newsList or Filter(S.NEWS_STEPS)) or Filter(S.STEPS) end
 S.MAX_CHECKS, S.MAX_ACTIONS = 5, 3
 
 -- récap de la dernière page : ce qui est activé ou coupé, et le thème
@@ -262,7 +336,12 @@ function S.Show(i)
   frame.iconFrame:Hide()
   frame.title:ClearAllPoints()
   frame.title:SetPoint("TOPLEFT", frame, "TOPLEFT", 20, -66)
+  SyncArrowCards(frame)
   -- texte, puis tout s'empile dessous selon sa hauteur
+  -- Noël : le sapin à droite, le texte et la note à sa gauche ; la fenêtre est plus haute
+  frame.tree:SetShown(st.noel and true or false)
+  frame.text:SetWidth(st.noel and 380 or 500)
+  if frame.SetHeight then frame:SetHeight(st.tall or (st.arrows and 420 + (frame.arrowRows - 1) * (frame.arrowH + 8)) or 420) end
   frame.text:SetText(Tr[st.text])
   local y = 108 + math.floor((frame.text.GetStringHeight and tonumber(frame.text:GetStringHeight()) or 40) + 0.5) + 14
   if st.recap then
@@ -286,9 +365,9 @@ function S.Show(i)
   for _, c in ipairs(frame.arrowCards) do c:SetShown(ar) end
   if ar then
     Pos(frame.arrowLabel, 22, y)
-    for k, c in ipairs(frame.arrowCards) do Pos(c, 18 + (k - 1) * (frame.arrowW + 8), y + 16) end
+    for k, c in ipairs(frame.arrowCards) do Pos(c, 18 + ((k - 1) % 3) * (frame.arrowW + 8), y + 16 + math.floor((k - 1) / 3) * (frame.arrowH + 8)) end
     PaintArrowCards(frame)
-    y = y + 16 + frame.arrowH + 10
+    y = y + 16 + frame.arrowRows * (frame.arrowH + 8) + 2
   end
   -- choix du guide de métier (3.18.0)
   local gd = st.guides and true or false
@@ -317,6 +396,12 @@ function S.Show(i)
     end
   end
   if nc > 0 then y = y + (nc > 2 and math.ceil(nc / 2) or nc) * 26 + 8 end
+  if st.note then
+    frame.note:SetWidth(380)
+    frame.note:SetText(Tr[st.note])
+    Pos(frame.note, 22, y) frame.note:Show()
+    y = y + math.floor((frame.note.GetStringHeight and tonumber(frame.note:GetStringHeight()) or 40) + 0.5) + 14
+  else frame.note:Hide() end
   -- boutons d'essai, sur une ligne
   local x = 20
   for k, b in ipairs(frame.actions) do
@@ -356,26 +441,34 @@ S.TOUR_VERSION = 2
 -- 3.17.0 : nouveautés. Les joueurs qui ont déjà validé la visite ne la repassent pas : une visite rapide d'une seule
 -- étape (S.NEWS_STEPS) s'ouvre une fois, tant que leur ui.newsVersion est plus ancien. À relever à chaque nouveauté
 -- (et y ajouter l'étape). Validée ou passée, ou la visite complète faite, elle ne revient plus.
-S.NEWS_VERSION = 2
-S.NEWS_STEPS = { ARROW_STEP, GUIDE_STEP }
+S.NEWS_VERSION = 3
+S.NEWS_STEPS = { ARROW_STEP, GUIDE_STEP, NOEL_STEP }
 -- seulement les étapes que le joueur n'a pas encore vues (ui.newsVersion plus ancien que leur `since`) ;
 -- rejouée (/drop setup news) alors qu'il a tout vu : la dernière nouveauté
-function S.NewsList()
+-- strict : rien si tout est vu (ouverture automatique) ; hors saison, l'étape de Noël n'y est pas
+function S.NewsList(strict)
   local seen = tonumber(UIDB().newsVersion) or 0
-  local list, last = {}, {}
-  for _, st in ipairs(S.NEWS_STEPS) do
+  local list, last, top = {}, {}, 0
+  local act = Filter(S.NEWS_STEPS)
+  for _, st in ipairs(act) do top = math.max(top, st.since or 1) end
+  for _, st in ipairs(act) do
     if (st.since or 1) > seen then list[#list + 1] = st end
-    if (st.since or 1) == S.NEWS_VERSION then last[#last + 1] = st end
+    if (st.since or 1) == top then last[#last + 1] = st end   -- la dernière nouveauté montrable
   end
-  if #list == 0 then list = #last > 0 and last or S.NEWS_STEPS end
+  if strict then return list end
+  if #list == 0 then list = #last > 0 and last or act end
   return list
 end
+function S.Current() return Cur() end
 function S.Close(done)
-  if done then
+  local replay = S.forceList ~= nil   -- /drop setup noel : une relecture ne compte pas comme « vu »
+  S.forceNoel, S.forceList = nil, nil
+  if done and not replay then
     local ui = UIDB()
     ui.setupDone = true
     ui.tourVersion = S.TOUR_VERSION
-    ui.newsVersion = S.NEWS_VERSION
+    -- hors saison, Noël n'a pas été montrée : elle reste à voir quand l'événement commence
+    ui.newsVersion = S.Active(NOEL_STEP) and S.NEWS_VERSION or math.min(S.NEWS_VERSION, NOEL_STEP.since - 1)
   end
   if frame then frame:Hide() end
 end
@@ -404,7 +497,7 @@ function S.Open(mode)
   local PU = ns.ProgressUI
   if not (PU and PU.Card and PU.Button and _G.UIParent) then return end
   S.mode = mode == "news" and "news" or "tour"
-  S.newsList = S.mode == "news" and S.NewsList() or nil
+  S.newsList = S.mode == "news" and (S.forceList or S.NewsList()) or nil
   if frame then frame:Show() S.Show(1) return end
   -- les registres de widgets n'existent qu'après la première ouverture de la fenêtre Progression
   PU.cards, PU.buttons, PU.texts, PU.pillGroups = PU.cards or {}, PU.buttons or {}, PU.texts or {}, PU.pillGroups or {}
@@ -450,6 +543,16 @@ function S.Open(mode)
   f.recap:SetJustifyH("LEFT")
   if f.recap.SetWordWrap then f.recap:SetWordWrap(true) end
   f.recap:Hide()
+  f.note = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  f.note:SetJustifyH("LEFT")
+  if f.note.SetWordWrap then f.note:SetWordWrap(true) end
+  f.note:Hide()
+  -- sapin de l'onglet Noël (dessin de Dropamine), page de Noël seulement
+  f.tree = f:CreateTexture(nil, "ARTWORK")
+  f.tree:SetSize(110, 110)
+  f.tree:SetPoint("TOPRIGHT", f, "TOPRIGHT", -24, -112)
+  f.tree:SetTexture(PU.MEDIA .. "Noel-Sapin")
+  f.tree:Hide()
   -- cases à cocher (5 maximum par page, sur deux colonnes au-delà de deux)
   f.checks = {}
   for k = 1, S.MAX_CHECKS do
@@ -503,36 +606,9 @@ function S.Open(mode)
   f.arrowLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   f.arrowLabel:SetText(Tr["Thème de la flèche"])
   f.arrowH = 30 + 32 + 8
-  f.arrowCards = {}
-  local Nd = ns.Needle
-  local arrowIds = (Nd and Nd.ThemeIds and Nd.ThemeIds()) or {}
-  local nA = math.max(3, #arrowIds)
-  f.arrowW = math.floor((W - 36 - 8 * (nA - 1)) / nA)      -- une rangée : 3 ou 4 aperçus selon les thèmes
-  for k, id in ipairs(arrowIds) do
-    local def = ArrowDef(id)
-    if def then
-      local c = PU.Card(f, 0, 0, f.arrowW, f.arrowH)
-      c.id = id
-      c.name = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-      c.name:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -9)
-      c.name:SetText(Tr[def.label])
-      c.check = c:CreateTexture(nil, "OVERLAY")
-      c.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
-      c.check:SetSize(20, 20)
-      c.check:SetPoint("TOPRIGHT", c, "TOPRIGHT", -4, -4)
-      ArrowPreview(c, id, f.arrowW - 16)
-      c:EnableMouse(true)
-      c:SetScript("OnMouseUp", function()
-        if ns.SetOpt then pcall(ns.SetOpt, "arrowTheme", id) end
-        local SL = ns.Slot
-        if SL and SL.ApplyTotal then pcall(SL.ApplyTotal) end
-        if ns.Options and ns.Options.Sync then pcall(ns.Options.Sync) end
-        PaintArrowCards(f)
-      end)
-      c:Hide()
-      f.arrowCards[#f.arrowCards + 1] = c
-    end
-  end
+  f.arrowCards, f.arrowBuilt = {}, {}
+  f.arrowW = math.floor((W - 36 - 8 * 2) / 3)      -- trois par rangée : avec EZpex et Polestar il y en a cinq, une seule rangée débordait
+  SyncArrowCards(f)
   -- choix du guide de métier : quatre cartes cliquables (3.18.0)
   f.guideLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   f.guideLabel:SetText(Tr["Guide de métier"])
@@ -603,6 +679,8 @@ end)
 ns.On("PLAYER_ENTERING_WORLD", function()
   if not (S.pending or S.pendingNews) then return end
   local mode = S.pending and "tour" or "news"
+  -- nouveautés : rien à montrer (Noël hors saison) = pas de fenêtre
+  if mode == "news" and #S.NewsList(true) == 0 then S.pendingNews = false return end
   S.pending, S.pendingNews = false, false
   if _G.C_Timer and _G.C_Timer.After then
     local function try()
@@ -620,9 +698,19 @@ ns.On("PLAYER_ENTERING_WORLD", function()
 end)
 
 ns.SlashExt = ns.SlashExt or {}
-ns.SlashExt.setup = function(rest) S.Open((rest or ""):lower():find("^news") and "news" or "tour") end
+ns.SlashExt.setup = function(rest)
+  local r = (rest or ""):lower()
+  S.forceNoel, S.forceList = nil, nil
+  if r:find("^noel") or r:find("^noël") then
+    -- la fenêtre de Noël seule, même hors saison (pour la revoir)
+    S.forceNoel, S.forceList = true, { NOEL_STEP }
+    S.Open("news")
+    return
+  end
+  S.Open(r:find("^news") and "news" or "tour")
+end
 ns.HelpExt = ns.HelpExt or {}
-ns.HelpExt[#ns.HelpExt + 1] = "/drop setup : assistant de configuration et de test (/drop setup news : la dernière nouveauté seule)"
+ns.HelpExt[#ns.HelpExt + 1] = "/drop setup : assistant de configuration et de test (/drop setup news : la dernière nouveauté seule ; /drop setup noel : la fenêtre de Noël)"
 
 -- Page « À propos » (bouton « ? » de la fenêtre Progression, /drop about) --------------------
 -- Les adresses s'affichent dans des zones copiables (le jeu n'ouvre pas de lien). Une entrée

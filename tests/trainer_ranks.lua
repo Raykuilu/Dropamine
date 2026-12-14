@@ -59,7 +59,7 @@ for prof, tiers in pairs(OURS) do
 end
 
 -- données de SkillUp installées
-local dir = os.getenv("SKILLUP_DIR") or "C:/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns/SkillUpForever"
+local dir = os.getenv("SKILLUP_DIR") or "D:/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns/SkillUpForever"
 local data = read(dir .. "/Data/Sources.lua")
 if not data then
   print("(SkillUp Forever absent : comparaison avec ses données non faite)")

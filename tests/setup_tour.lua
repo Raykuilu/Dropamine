@@ -63,13 +63,13 @@ assert(loadfile("DebugWindow.lua"))("Dropamine", ns)
 assert(loadfile("ProgressUI.lua"))("Dropamine", ns)
 assert(loadfile("Setup.lua"))("Dropamine", ns)
 local S = ns.Setup
-assert(#S.STEPS == 10, "10 pages : " .. #S.STEPS)
+assert(#S.STEPS == 11 and #S.Current() == 10, "10 pages hors saison, 11 avec Noël : " .. #S.STEPS)
 local ok, err = pcall(S.Open)
 assert(ok, "ouverture : " .. tostring(err))
 local f = _G.DropamineSetupFrame
 assert(f and f._tpl == "PortraitFrameTemplate", "cadre du jeu à portrait")
-assert(#f.dots == 10 and #f.themeCards == 3, "points et aperçus")
-for i = 1, #S.STEPS do
+assert(#f.dots == 11 and #f.themeCards == 3, "points et aperçus")
+for i = 1, #S.Current() do
   local okS, e = pcall(S.Show, i) assert(okS, "page " .. i .. " : " .. tostring(e))
 end
 -- Récompenses : 5 cases, 3 boutons d'essai

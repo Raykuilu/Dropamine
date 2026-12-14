@@ -40,6 +40,10 @@ run "$LUA" tests/pvp_week.lua
 run "$LUA" tests/group_hunt.lua
 run "$LUA" tests/raids.lua
 run "$LUA" tests/raids_data.lua
+run "$LUA" tests/noel.lua
+run "$LUA" tests/drop_alone.lua
+run "$LUA" tests/noel_deux.lua
+run "$LUA" tests/toast_macro.lua
 run "$LUA" tests/needle.lua
 run "$LUA" tests/hiscores.lua
 run "$LUA" tests/melee_pole.lua
@@ -56,6 +60,7 @@ run "$LUA" tests/farm_data.lua
 run "$LUA" tests/app_bridge.lua
 run "$LUA" tests/setup_tour.lua
 run "$LUA" tests/setup_news.lua
+run "$LUA" tests/setup_noel.lua
 for t in hunt_autotile hunt_loot_kc hunt_rare_alert hunt_missing progress_run collection_home recap_table; do
   run "$LUA" tests/$t.lua >/dev/null
 done

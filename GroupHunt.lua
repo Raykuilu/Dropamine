@@ -12,8 +12,35 @@ GH.stats = { sent = 0, got = 0, asked = 0 }
 
 local function N(v) return (ns.N and ns.N(v)) or tonumber(v) end
 local function Now() return (type(_G.GetTime) == "function" and _G.GetTime()) or os.time() end
-local function Short(name) return type(name) == "string" and (name:match("^([^%-]+)") or name) or nil end
-local function Me() local ok, n = pcall(_G.UnitName or function() end, "player") return ok and n or nil end
+-- Forever : UnitName donne le prénom puis le nom de famille ; deux joueurs de même prénom ne doivent pas se mélanger.
+-- Clé = « Prénom Nom » (« Prénom-Nom » et « Prénom Nom-Royaume » ramenés à cette forme, le royaume n'est retiré que s'il est le nôtre).
+local function Fold(v) return (tostring(v):gsub("[%s%-']", ""):lower()) end
+local function IsRealm(x)
+  for _, fn in ipairs({ "GetRealmName", "GetNormalizedRealmName" }) do
+    local g = rawget(_G, fn)
+    if type(g) == "function" then
+      local ok, r = pcall(g)
+      if ok and type(r) == "string" and r ~= "" and type(x) == "string" and Fold(r) == Fold(x) then return true end
+    end
+  end
+  return false
+end
+local function Key(name)
+  if type(name) ~= "string" then return nil end
+  name = name:gsub("^%s+", ""):gsub("%s+$", "")
+  if name == "" then return nil end
+  local base, suf = name:match("^(.-)%-([^%- ]+)$")
+  if base and base ~= "" and IsRealm(suf) then name = base end
+  if not name:find(" ", 1, true) then name = name:gsub("%-", " ", 1) end
+  return name
+end
+local function UnitKey(unit)
+  local ok, first, last = pcall(_G.UnitName or function() end, unit)
+  if not ok or type(first) ~= "string" or first == "" then return nil end
+  if type(last) == "string" and last ~= "" and not IsRealm(last) then return first .. " " .. last end
+  return Key(first)
+end
+local function Me() return UnitKey("player") end
 function GH.On() return not (ns.Opt and ns.Opt("huntShare") == false) and not (ns.Hunt and ns.Hunt.On and not ns.Hunt.On()) end
 
 local function CI() local c = rawget(_G, "C_ChatInfo") return type(c) == "table" and c or nil end
@@ -71,7 +98,7 @@ function GH.Ask()
 end
 function GH.OnMessage(prefix, msg, _, sender)
   if prefix ~= GH.PREFIX then return end
-  local who = Short(sender)
+  local who = Key(sender)
   if not who or who == Me() then return end
   if msg == "Q" then GH.Send(true) return end
   local set = GH.Decode(msg)
@@ -84,8 +111,8 @@ function GH.Prune()
   local raid = type(_G.IsInRaid) == "function" and _G.IsInRaid()
   for i = 1, n do
     local unit = raid and ("raid" .. i) or (i == 1 and "player" or ("party" .. (i - 1)))
-    local ok, nm = pcall(_G.UnitName, unit)
-    if ok and nm then keep[Short(nm)] = true end
+    local k = UnitKey(unit)
+    if k then keep[k] = true end
   end
   for who in pairs(GH.lists) do if not keep[who] then GH.lists[who] = nil end end
 end

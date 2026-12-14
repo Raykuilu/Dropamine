@@ -536,8 +536,8 @@ function CO.ResolveToastID(c)
   return nil, "introuvable"
 end
 function CO.SecureToastOn()
-  if not (ns.db and ns.db.ui) then return true end
-  return ns.db.ui.toastSecure ~= false   -- 3.5.17 : actif par défaut (version de test)
+  if not (ns.db and ns.db.ui) then return false end
+  return ns.db.ui.toastSecure == true   -- 3.22.0 : /run fait afficher par le jeu son alerte « script personnalisé » ; seulement si le joueur l'active lui-même
 end
 function CO.ToastMacro(c)
   if not (CO.SecureToastOn() and c and CO.IsModern(c.skill)) then return nil end
@@ -589,7 +589,7 @@ function CO.Button()
   b:SetScript("OnEnter", function(self)
     if GameTooltip and self._toast then
       GameTooltip:SetOwner(self, "ANCHOR_TOP")
-      GameTooltip:SetText(Tr[CO.HINT], 1, 1, 1)
+      GameTooltip:SetText(Tr[CO.SecureToastOn() and CO.HINT or "Clic : ouvrir le métier"], 1, 1, 1)
       GameTooltip:Show()
     end
     local t = self._toast
@@ -935,11 +935,11 @@ function CO.Wire(f)
       if self._craft and not CO.Arm(self) and GameTooltip then
         -- 3.6.3 : ne pas écraser l'infobulle déjà remplie (texte intégral + recette).
         if GameTooltip.IsOwned and GameTooltip:IsOwned(self) then
-          if GameTooltip.AddLine then GameTooltip:AddLine(Tr[CO.HINT], 0.25, 1, 0.25, true) end
+          if GameTooltip.AddLine then GameTooltip:AddLine(Tr[CO.SecureToastOn() and CO.HINT or "Clic : ouvrir le métier"], 0.25, 1, 0.25, true) end
           if GameTooltip.Show then GameTooltip:Show() end
         else
           GameTooltip:SetOwner(self, "ANCHOR_TOP")
-          GameTooltip:SetText(Tr[CO.HINT], 1, 1, 1)
+          GameTooltip:SetText(Tr[CO.SecureToastOn() and CO.HINT or "Clic : ouvrir le métier"], 1, 1, 1)
           GameTooltip:Show()
         end
       end

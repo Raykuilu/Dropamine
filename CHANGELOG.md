@@ -13,6 +13,20 @@ Example:
 Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 -->
 
+## 3.22.0
+
+> A little festive cheer
+
+### New
+- **Secret Stranger: a Christmas event, from December 15 to January 2.** Give a useful resource to a player of your faction: Dropamine suggests someone and an idea based on their professions, you put the item in the mail yourself and click Send. A new Christmas tab keeps your notebook, and showing yourself to other Dropamine players is a choice, never ticked by default.
+
+### Fixed
+- **Clicking a recipe alert no longer shows the game’s “custom script” warning.** The click went through a “/run” command, which the game can flag. That macro is now off by default; type /drop toast on to turn it back on.
+- **The arrow choice in the tour no longer overflows.** With EZpex and Polestar loaded, five previews sat on one line and stuck out of the window. They now sit three to a row, the Polestar 3D preview is drawn, and EZpex or Polestar only appear when the addon is really loaded.
+
+### Changed
+- **The drop stays on screen, and clickable, even when the Total level bar is hidden.** Hiding the bar used to remove the drop too. Now only the number and the bar go away: the drop (or the arrow) stays alone in its place, with no grey background or frame, with its tooltip, its click and its states. If you had the bar unticked (the default), you will see the drop appear.
+
 ## 3.21.0
 
 > The first raids
@@ -20,6 +34,7 @@ Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 ### New
 - **Onyxia’s Lair, Barrow Deeps and Hyjal Summit are known to the addon.** Their bosses are listed in the order of the encounter and each kill is recognised by the game itself, whatever language your client uses. Before, a raid boss kill was never counted by its own number.
 - **Raid kills count in your hunt.** Every boss kill is counted for its raid and a first kill is celebrated, even for a boss the addon does not describe yet (it is counted under its number until it is).
+- **A 3D arrow, like Polestar’s.** Options > Display > Guidance arrow offers a new look, “Polestar 3D”, when Polestar is installed. It is Polestar’s own pre-rendered arrow, read from its folder: nothing is copied.
 
 ### Changed
 - Raid loot lists for Barrow Deeps and Hyjal Summit are still empty: they will be filled as the drops are confirmed. Onyxia’s list is still the Classic one and may be corrected

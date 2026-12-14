@@ -822,9 +822,6 @@ end
 
 local function FlaskVisible(t)
   if not (t and t.data and t.data.kind == "total") then return false end
-  -- masquée par option : pas de goutte cible (les z restent sur Niveau).
-  local Wd = ns.Wide
-  if Wd and Wd.Shown and not Wd.Shown() then return false end
   if type(t.IsShown) == "function" then return t:IsShown() and true or false end
   return true
 end

@@ -134,6 +134,7 @@ if Th and Th.StyleTile then
   function Th.StyleTile(t, ...)
     local r = { baseST(t, ...) }
     pcall(Cl.StyleTile, t)
+    if Wd and Wd.BareDrop then pcall(Wd.BareDrop, t) end   -- goutte seule : pas de cadre
     return unpack(r)
   end
 end

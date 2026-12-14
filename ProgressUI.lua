@@ -46,6 +46,8 @@ PU.TABS = {
   { id = "collection", label = "Collection", pages = { "collection", "hunt" }, desc = "ton carnet et les objets que tu chasses" },
   { id = "ach", label = "Succès", pages = { "ach" }, desc = "tes succès Dropamine" },
   { id = "chars", label = "Personnages", pages = { "chars" }, desc = "tous les personnages du compte" },
+  -- 3.22.0 : du 15 décembre au 2 janvier seulement (ns.Noel.Visible)
+  { id = "noel", label = "Noël", title = "L'Illustre Inconnu", pages = { "noel", "noeltop" }, desc = "offrir un objet utile à un joueur de ta faction", season = true },
 }
 function PU.Endgame() return ns.Hunt and ns.Hunt.Endgame and ns.Hunt.Endgame() or false end
 function PU.GroupOf(pageId)
@@ -112,7 +114,8 @@ end
 local function State()
   local s = UIDB()
   if s.tab ~= "overview" and s.tab ~= "charts" and s.tab ~= "ach" and s.tab ~= "spots" and s.tab ~= "weekly" and s.tab ~= "efficiency" and s.tab ~= "chars"
-    and s.tab ~= "hunt" and s.tab ~= "collection" and s.tab ~= "skills" and s.tab ~= "now" then s.tab = "overview" end   -- 3.13.0 : + Compétences
+    and s.tab ~= "hunt" and s.tab ~= "collection" and s.tab ~= "skills" and s.tab ~= "now"
+    and not ((s.tab == "noel" or s.tab == "noeltop") and PU.NoelOn()) then s.tab = "overview" end   -- 3.13.0 : + Compétences ; 3.22.0 : + Noël, pendant la fête seulement
   if s.tab == "hunt" and ns.Hunt and ns.Hunt.On and not ns.Hunt.On() then s.tab = "overview" end
   if s.chartsSub ~= "weekly" then s.chartsSub = "charts" end
   if s.farmSub ~= "efficiency" and s.farmSub ~= "spots" then s.farmSub = "now" end
@@ -1194,7 +1197,8 @@ function PU.LayoutTabs(f)
   local huntOn = not (ns.Hunt and ns.Hunt.On) or ns.Hunt.On()
   local vis, used = {}, 0
   for _, btn in ipairs(f.tabs) do
-    if btn.id == "hunt" and not huntOn then btn:Hide()   -- 3.11.1 : chasse coupée
+    if btn.id == "noel" and not PU.NoelOn() then btn:Hide()   -- 3.22.0 : l'onglet Noël n'existe que pendant la fête
+    elseif btn.id == "hunt" and not huntOn then btn:Hide()   -- 3.11.1 : chasse coupée
     else vis[#vis + 1] = btn used = used + btn._w0 + 6 end
   end
   used = used - 6
@@ -1209,8 +1213,9 @@ function PU.LayoutTabs(f)
     btn:Show()
     x = x + w + ((scale < 1) and 4 or 6)
   end
-  f._tabsEndgame, f._tabsHunt = eg, huntOn
+  f._tabsEndgame, f._tabsHunt, f._tabsNoel = eg, huntOn, PU.NoelOn()
 end
+function PU.NoelOn() return ns.Noel and ns.Noel.Visible and ns.Noel.Visible() or false end
 
 local function Page(f, id)
   local p = CreateFrame("Frame", nil, f)
@@ -3300,6 +3305,7 @@ function PU.Build()
   PU.BuildWeekly(f)
   PU.BuildEfficiency(f)
   PU.BuildChars(f)
+  PU.BuildNoel(f)
   PU.BuildSkills(f)
   PU.BuildFarmNow(f)
   PU.BuildHunt(f)
@@ -3420,7 +3426,20 @@ function PU.RefreshHeader()
     local cc = file and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[file]
     if cc then cls = string.format("|cff%02x%02x%02x%s|r", math.floor(cc.r * 255), math.floor(cc.g * 255), math.floor(cc.b * 255), tostring(cls)) end
   end
+  local full = ns.Noel and ns.Noel.Me and ns.Noel.Me()   -- « Prénom Nom » (Forever rend le nom de famille en second)
+  if type(full) == "string" and full ~= "" then name = full end
   f.subFS:SetText(string.format(Tr["%s · %s niv. %d"], tostring(name), tostring(cls), lvl))
+  -- noms longs : si la ligne déborde sur les boutons de droite, on revient au prénom seul
+  if full and f.subFS.GetStringWidth and f.app and f.app.GetLeft and f.GetLeft then
+    local a, b = f.app:GetLeft(), f:GetLeft()
+    if a and b then
+      local room = a - b - 64 - ((f.bag and f.bag.IsShown and f.bag:IsShown()) and 56 or 6)
+      local w = f.subFS:GetStringWidth()
+      if w and room > 0 and w > room then
+        f.subFS:SetText(string.format(Tr["%s · %s niv. %d"], tostring(Call(_G.UnitName, "player") or name), tostring(cls), lvl))
+      end
+    end
+  end
   local snap = Snap()
   local cur = snap and (N(snap.total) or N(snap.ficTotal)) or N(ns.CharDB and ns.CharDB().lastTotal) or 0
   local mx = snap and (N(snap.totalMax) or N(snap.ficMax)) or N(ns.TOTAL_MAX) or 2460
@@ -3468,7 +3487,7 @@ function PU.RefreshHeader()
   end
   -- onglets : compteur de succès
   local got, all = P.UnlockedCount()
-  if f._tabsEndgame ~= PU.Endgame() or f._tabsHunt ~= (not (ns.Hunt and ns.Hunt.On) or ns.Hunt.On()) then PU.LayoutTabs(f) end
+  if f._tabsEndgame ~= PU.Endgame() or f._tabsHunt ~= (not (ns.Hunt and ns.Hunt.On) or ns.Hunt.On()) or f._tabsNoel ~= PU.NoelOn() then PU.LayoutTabs(f) end
   -- récap de session ouvert : aucun onglet n'est « actif » (le récap n'est pas un onglet) et les sélecteurs du bas se masquent
   local curGroup = nil
   if not State().recapOpen then curGroup = PU.GroupOf(State().tab) end
@@ -3479,7 +3498,7 @@ function PU.RefreshHeader()
   if f.pageTitle then
     local def
     for _, t in ipairs(PU.TABS) do if t.id == curGroup then def = t end end
-    f.pageTitle:SetText(def and Tr[def.label] or "")
+    f.pageTitle:SetText(def and Tr[def.title or def.label] or "")
     f.pageDesc:SetText(def and def.desc and Tr[def.desc] or "")
     if def then f.pageLine:Show() else f.pageLine:Hide() end
   end
@@ -4602,7 +4621,280 @@ function PU.RefreshSkills(p)
   end
 end
 
-PU.REFRESHERS = { now = "RefreshFarmNow", skills = "RefreshSkills", overview = "RefreshOverview", charts = "RefreshCharts", ach = "RefreshAch", spots = "RefreshSpots", weekly = "RefreshWeekly", efficiency = "RefreshEfficiency", chars = "RefreshChars", hunt = "RefreshHunt", collection = "RefreshCollection" }
+-- 3.22.0 (essai) : onglet Noël -------------------------------------------------------------------------------------
+-- À qui offrir (un joueur de ta faction, trouvé par le canal Dropamine, la guilde, le groupe ou à côté de toi), le courrier
+-- préparé en un clic (le joueur pose l'objet et envoie lui-même), un petit carnet local. Aucune animation, aucun OnUpdate.
+function PU.BuildNoel(f)
+  local p = Page(f, "noel")
+  local W, H = PU.CONTENT_W, PU.CONTENT_H
+  local LW = 410
+  local left = PU.Card(p, 0, 0, LW, H, Tr["À qui offrir ?"])
+  local right = PU.Card(p, LW + 8, 0, W - LW - 8, H, Tr["Ensemble"])
+  p.left, p.right = left, right
+  local function Wrap(fs, w) if fs.SetWidth then fs:SetWidth(w) end if fs.SetWordWrap then pcall(fs.SetWordWrap, fs, true) end if fs.SetJustifyV then pcall(fs.SetJustifyV, fs, "TOP") end return fs end
+  p.name = FS(left, "GameFontNormalLarge", "title")
+  p.name:SetPoint("TOPLEFT", left, "TOPLEFT", 14, -30)
+  p.sub = Wrap(FS(left, "GameFontHighlightSmall", "text"), LW - 28)
+  p.sub:SetPoint("TOPLEFT", left, "TOPLEFT", 14, -52)
+  p.profs = Wrap(FS(left, "GameFontHighlightSmall", "sub"), LW - 28)
+  p.profs:SetPoint("TOPLEFT", left, "TOPLEFT", 14, -66)
+  p.need = Wrap(FS(left, "GameFontNormalSmall", "title"), 290)   -- 4 métiers en allemand ou en russe : 2 lignes, « Monte » passe dessous
+  p.need:SetPoint("TOPLEFT", left, "TOPLEFT", 14, -92)
+  p.empty = Wrap(FS(left, "GameFontHighlightSmall", "text"), 300)   -- s'arrête avant le sapin
+  p.empty:SetPoint("TOPLEFT", left, "TOPLEFT", 14, -34)
+  -- quoi offrir : 2 ou 3 objets utiles à son niveau de métier (nom et icône donnés par le jeu)
+  p.giftTitle = FS(left, "GameFontDisableSmall", "sub")
+  p.giftTitle:SetPoint("TOPLEFT", left, "TOPLEFT", 14, -108)
+  p.gifts = {}
+  for i = 1, 3 do
+    local ic = left:CreateTexture(nil, "ARTWORK")
+    ic:SetSize(14, 14)
+    ic:SetPoint("TOPLEFT", left, "TOPLEFT", 14, -122 - (i - 1) * 16)
+    local t = FS(left, "GameFontHighlightSmall", "text")
+    t:SetPoint("LEFT", ic, "RIGHT", 6, 0)
+    t:SetWidth(262)   -- s'arrête avant le sapin (x 310)
+    if t.SetWordWrap then pcall(t.SetWordWrap, t, false) end
+    -- infobulle de l'objet au survol de la ligne
+    local hit = CreateFrame("Button", nil, left)
+    hit:SetSize(284, 16)
+    hit:SetPoint("TOPLEFT", left, "TOPLEFT", 14, -122 - (i - 1) * 16)
+    hit:SetScript("OnEnter", function(self)
+      local g = p.gifts[i]
+      if g.id and _G.GameTooltip and _G.GameTooltip.SetOwner then
+        _G.GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if _G.GameTooltip.SetHyperlink then pcall(_G.GameTooltip.SetHyperlink, _G.GameTooltip, "item:" .. g.id) end
+        _G.GameTooltip:Show()
+      end
+    end)
+    hit:SetScript("OnLeave", function() if _G.GameTooltip and _G.GameTooltip.Hide then _G.GameTooltip:Hide() end end)
+    p.gifts[i] = { icon = ic, text = t, hit = hit }
+  end
+  p.btnPrepare = PU.Button(left, 158, 26, Tr["Préparer le courrier"], "tab", function() PU.NoelPrepare() end)
+  Place(p.btnPrepare, left, 14, 172)
+  p.btnNext = PU.Button(left, 96, 26, Tr["Un autre"], "tab", function() PU.NoelNext() end)
+  Place(p.btnNext, left, 178, 172)
+  p.status = Wrap(FS(left, "GameFontNormalSmall", "title"), 256)
+  p.status:SetPoint("TOPLEFT", left, "TOPLEFT", 14, -204)
+  p.note = Wrap(FS(left, "GameFontDisableSmall", "sub"), LW - 28)   -- sous le sapin : toute la largeur
+  p.note:SetPoint("TOPLEFT", left, "TOPLEFT", 14, -230)
+  p.note:SetText(Tr["Tu poses l'objet toi-même et tu cliques sur Envoyer : l'addon n'envoie jamais rien. Jamais d'argent, ni de contre-remboursement."])
+  p.share = PU.Button(left, 250, 24, "", "tab", function() PU.NoelShare() end)
+  Place(p.share, left, 14, H - 54)
+  p.shareNote = Wrap(FS(left, "GameFontDisableSmall", "sub"), LW - 28)
+  p.shareNote:SetPoint("TOPLEFT", left, "TOPLEFT", 14, -(H - 26))
+  -- ensemble : total vu par mon addon, lutins du moment, puis mon carnet
+  local RW = W - LW - 8 - 24
+  p.total = FS(right, "GameFontNormalLarge", "title")
+  p.total:SetPoint("TOPLEFT", right, "TOPLEFT", 12, -28)
+  p.totalSub = Wrap(FS(right, "GameFontDisableSmall", "sub"), RW)
+  p.totalSub:SetPoint("TOPLEFT", right, "TOPLEFT", 12, -50)
+  p.elvesTitle = FS(right, "GameFontNormalSmall", "label")
+  p.elvesTitle:SetPoint("TOPLEFT", right, "TOPLEFT", 12, -78)
+  p.elves = Wrap(FS(right, "GameFontHighlightSmall", "text"), RW)
+  p.elves:SetPoint("TOPLEFT", right, "TOPLEFT", 12, -94)
+  p.bookTitle = FS(right, "GameFontNormalSmall", "label")
+  p.bookTitle:SetPoint("TOPLEFT", right, "TOPLEFT", 12, -150)
+  p.sent = FS(right, "GameFontHighlightSmall", "text")
+  p.sent:SetPoint("TOPLEFT", right, "TOPLEFT", 12, -166)
+  p.recv = FS(right, "GameFontHighlightSmall", "text")
+  p.recv:SetPoint("TOPLEFT", right, "TOPLEFT", 12, -182)
+  p.lines = {}
+  for i = 1, 4 do
+    local l = FS(right, "GameFontDisableSmall", "sub")
+    l:SetPoint("TOPLEFT", right, "TOPLEFT", 12, -202 - (i - 1) * 14)
+    p.lines[i] = l
+  end
+  p.none = Wrap(FS(right, "GameFontDisableSmall", "sub"), RW)
+  p.none:SetPoint("TOPLEFT", right, "TOPLEFT", 12, -202)
+  if ns.Noel and ns.Noel.TOP_ENABLED then
+    p.btnTop = PU.Button(right, RW, 24, Tr["Top 10 des lutins"], "tab", function() PU.SetTab("noeltop") end)
+    Place(p.btnTop, right, 12, H - 34)
+  end
+  if ns.Noel and ns.Noel.TOP_ENABLED then PU.BuildNoelTop(f) end
+  PU.BuildNoelDecor(p)
+  return p
+end
+-- décor de l'onglet (dessins de Dropamine) : sapin et cadeaux dans le vide de la carte de gauche. Aucune animation ; rien ne prend la souris. Cadeaux : { centre x, bas y, côté, case }
+PU.NOEL_GIFTS = { { 357, 207, 19, 1 }, { 379, 207, 21, 0 }, { 337, 206, 20, 4 }, { 396, 206, 16, 2 }, { 348, 198, 18, 6 }, { 388, 198, 17, 7 } }
+function PU.BuildNoelDecor(p)
+  local left = p.left
+  p.tree = left:CreateTexture(nil, "ARTWORK", nil, 1)
+  p.tree:SetSize(110, 110)
+  p.tree:SetPoint("TOPLEFT", left, "TOPLEFT", 310, -96)
+  p.tree:SetTexture(PU.MEDIA .. "Noel-Sapin")
+  p.presents = {}
+  for i, g in ipairs(PU.NOEL_GIFTS) do
+    local t = left:CreateTexture(nil, "ARTWORK", nil, i <= 4 and 3 or 2)   -- le 5e et le 6e derrière
+    t:SetSize(g[3], g[3])
+    t:SetPoint("BOTTOM", left, "TOPLEFT", g[1], -g[2])
+    t:SetTexture(PU.MEDIA .. "Noel-Cadeaux")
+    local col, row = g[4] % 4, math.floor(g[4] / 4)
+    t:SetTexCoord(col / 4, (col + 1) / 4, row / 2, (row + 1) / 2)
+    t:Hide()
+    p.presents[i] = t
+  end
+end
+-- page à part : le Top 10, par destinataires différents (pas par objets) ; retirable avec ns.Noel.TOP_ENABLED = false
+function PU.BuildNoelTop(f)
+  local p = Page(f, "noeltop")
+  local W, H = PU.CONTENT_W, PU.CONTENT_H
+  local card = PU.Card(p, 0, 0, W, H, Tr["Top 10 des lutins"])
+  p.card = card
+  p.hint = FS(card, "GameFontDisableSmall", "sub")
+  p.hint:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -26)
+  p.hint:SetWidth(W - 24)
+  p.hint:SetText(Tr["Classés par nombre de joueurs différents gâtés, pas par nombre d'objets. Seuls ceux qui se montrent, vus par ton addon."])
+  if p.hint.SetWordWrap then pcall(p.hint.SetWordWrap, p.hint, true) end
+  p.rows = {}
+  for i = 1, 10 do
+    local r = FS(card, "GameFontHighlight", "text")
+    r:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -60 - (i - 1) * 20)
+    p.rows[i] = r
+  end
+  p.empty = FS(card, "GameFontHighlightSmall", "text")
+  p.empty:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -60)
+  p.empty:SetWidth(W - 32)
+  if p.empty.SetWordWrap then pcall(p.empty.SetWordWrap, p.empty, true) end
+  p.back = PU.Button(card, 120, 24, Tr["Retour"], "tab", function() PU.SetTab("noel") end)
+  Place(p.back, card, W - 132, H - 34)
+  return p
+end
+function PU.RefreshNoelTop(p)
+  p = p or (PU.frame and PU.frame.pages.noeltop)
+  local NO = ns.Noel
+  if not (p and NO) then return end
+  if not NO.Visible() then PU.SetTab("overview", true) return end
+  local top = NO.Top()
+  for i = 1, 10 do
+    local e = top[i]
+    p.rows[i]:SetText(e and string.format("%d.  %s  ·  %s", i, e.name, string.format(PU.Plural(e.d) and Tr["%d joueur gâté"] or Tr["%d joueurs gâtés"], e.d)) or "")
+  end
+  p.empty:SetText(#top == 0 and Tr["Personne pour l'instant : le Top 10 se remplit avec les joueurs qui se montrent et offrent des cadeaux."] or "")
+end
+-- vrai si le nombre prend le singulier (français et portugais : 0 et 1 ; les autres : 1 seul)
+function PU.Plural(n)
+  local code = ns.LangCode and ns.LangCode() or "fr"
+  n = tonumber(n) or 0
+  if code == "fr" or code == "pt" then return n < 2 end
+  return n == 1
+end
+function PU.NoelPrepare()
+  local p, NO = PU.frame and PU.frame.pages.noel, ns.Noel
+  if not (p and NO) then return end
+  local ok, why = NO.Prepare(p.current)
+  if ok then
+    local c = NO.cands[p.current]
+    local need = c and NO.Need(c.profs)
+    p.status:SetText(Tr["Courrier prêt : pose ton objet, puis clique sur Envoyer."]
+      .. (need and ("\n" .. string.format(Tr["Idée : un objet utile pour %s."], NO.ProfName(need.id))) or ""))
+  else
+    p.status:SetText(why or "")
+  end
+end
+function PU.NoelNext()
+  local p, NO = PU.frame and PU.frame.pages.noel, ns.Noel
+  if not (p and NO) then return end
+  local c = NO.Pick(p.current)
+  local same = (not c) or c.name == p.current
+  p.current = c and c.name or p.current
+  p.picked = p.current   -- choisi par le joueur : on ne le remplace pas
+  p.status:SetText(same and #NO.List() <= 1 and Tr["Un seul joueur pour l'instant : tu as vu tout le monde."] or "")
+  PU.Refresh()
+end
+function PU.NoelShare()
+  local NO = ns.Noel
+  if not NO then return end
+  NO.SetShare(not NO.Share())
+  PU.Refresh()
+end
+function PU.RefreshNoel(p)
+  p = p or (PU.frame and PU.frame.pages.noel)
+  local NO = ns.Noel
+  if not (p and NO) then return end
+  if not NO.Visible() then PU.SetTab("overview", true) return end
+  pcall(NO.Ask)
+  -- le joueur affiché : on le garde tant qu'il est proposé, sinon on en prend un
+  local list = NO.List()
+  local cur
+  for _, c in ipairs(list) do if c.name == p.current then cur = c end end
+  -- un joueur Dropamine (métiers connus) passe devant un inconnu proche, sauf si « Un autre » l'a choisi
+  if cur and not cur.hasCard and p.picked ~= cur.name then
+    for _, c in ipairs(list) do if c.hasCard then cur = c p.current = c.name break end end
+  end
+  if not cur then
+    cur = NO.Pick(nil)
+    p.current = cur and cur.name or nil
+    if not cur then p.status:SetText("") end
+  end
+  local SRC = { Tr["via le canal Dropamine"], Tr["via ta guilde"], Tr["via ton groupe"], Tr["près de toi"] }
+  if cur then
+    p.empty:SetText("")
+    p.name:SetText(cur.name)
+    local sub = SRC[cur.src] or ""
+    if cur.level and cur.level > 0 then
+      local cn = cur.className
+      if not cn and cur.class and type(_G.LOCALIZED_CLASS_NAMES_MALE) == "table" then cn = _G.LOCALIZED_CLASS_NAMES_MALE[cur.class] end
+      sub = ((type(cn) == "string" and cn ~= "") and (cn .. " ") or "") .. string.format(Tr["niv. %d"], cur.level) .. " · " .. sub
+    end
+    p.sub:SetText(sub)
+    local names = {}
+    for _, x in ipairs(cur.profs or {}) do names[#names + 1] = string.format("%s %d/%d", NO.ProfName(x.id), x.rank, x.max) end
+    p.profs:SetText(#names > 0 and table.concat(names, " · ") or (NO.ActText(cur.name) or (not cur.hasCard and Tr["Métiers inconnus : de quoi monter Secourisme ou Cuisine, ouverts à tous."]) or ""))   -- sans addon : ce qu'on l'a vu faire
+    local need = NO.Need(cur.profs)
+    local ups = {}
+    for _, x in ipairs(NO.Needs(cur.profs)) do ups[#ups + 1] = NO.ProfName(x.id) end
+    if #ups == 0 and need then ups[1] = NO.ProfName(need.id) end
+    p.need:SetText(#ups > 0 and string.format(Tr["Monte : %s"], table.concat(ups, ", ")) or "")
+    local offer = NO.Suggest(cur)   -- selon ses métiers, sinon selon sa classe et son niveau
+    p.giftTitle:SetText(#offer > 0 and Tr["Idées de cadeau"] or "")
+    for i = 1, 3 do
+      local g, o = p.gifts[i], offer[i]
+      if o then
+        local nm, ic = NO.ItemInfo(o.id)
+        g.id = o.id
+        g.text:SetText((nm or ("#" .. o.id)) .. (o.have > 0 and (" · " .. string.format(Tr["tu en as %d"], o.have)) or ""))
+        if ic and g.icon.SetTexture then g.icon:SetTexture(ic) end
+        g.icon:SetShown(ic ~= nil) g.text:Show() g.hit:Show()
+      else g.id = nil g.icon:Hide() g.text:Hide() g.hit:Hide() end
+    end
+    p.btnPrepare:Show() p.btnNext:Show()
+  else
+    p.name:SetText("") p.sub:SetText("") p.profs:SetText("") p.need:SetText("") p.giftTitle:SetText("")
+    for i = 1, 3 do p.gifts[i].id = nil p.gifts[i].icon:Hide() p.gifts[i].text:Hide() p.gifts[i].hit:Hide() end
+    p.btnPrepare:Hide() p.btnNext:Hide()
+    local lines = { Tr["Personne à te proposer pour l'instant."], "", Tr["Survole ou cible un joueur de ta faction pour l'ajouter."], "",
+      Tr["Pour en trouver : joue en groupe, approche-toi d'autres joueurs de ta faction, ou coche « Me montrer » ci-dessous pour que les autres Dropamine te voient (et que tu les voies)."],
+      "", Tr["Cette page se remplit toute seule."] }
+    p.empty:SetText(table.concat(lines, "\n"))
+  end
+  local on = NO.Share()
+  p.share.fs:SetText(on and Tr["Me montrer aux autres : oui"] or Tr["Me montrer aux autres : non"])
+  p.shareNote:SetText(on and Tr["Les autres Dropamine voient ton nom, ton niveau, tes métiers et ton nombre de cadeaux. Re-clique pour te cacher."]
+    or Tr["Éteint : personne ne te voit. Coche pour apparaître dans la liste des autres joueurs Dropamine."])
+  local total, who = NO.Common()
+  p.total:SetText(string.format(PU.Plural(total) and Tr["%d cadeau offert"] or Tr["%d cadeaux offerts"], total))
+  p.totalSub:SetText(string.format(PU.Plural(who) and Tr["vus par ton addon, chez %d joueur qui se montre"] or Tr["vus par ton addon, chez %d joueurs qui se montrent"], who))
+  p.elvesTitle:SetText(Tr["Les lutins du moment"])
+  local elves = NO.Elves()
+  p.elves:SetText(#elves > 0 and table.concat(elves, ", ") or Tr["Personne encore : ceux qui offrent et se montrent apparaissent ici."])
+  p.bookTitle:SetText(Tr["Mon carnet"])
+  local sent, recv, last = NO.Book()
+  p.sent:SetText(string.format(Tr["Offerts : %d"], sent))
+  for i, t in ipairs(p.presents or {}) do if i <= sent then t:Show() else t:Hide() end end   -- un cadeau de plus au pied du sapin à chaque envoi
+  p.recv:SetText(string.format(Tr["Reçus : %d"], recv))
+  for i = 1, 4 do
+    local e = last[i]
+    if e then
+      p.lines[i]:SetText(string.format(e.kind == "sent" and Tr["Offert à %s"] or Tr["Reçu de %s"], tostring(e.n)))   -- pas de flèche : la police du jeu n'a pas ces signes
+    else
+      p.lines[i]:SetText("")
+    end
+  end
+  p.none:SetText(#last == 0 and Tr["Ce carnet reste sur ton ordinateur."] or "")
+end
+ns.PU_Noel_Changed = function() if PU.RequestRefresh then PU.RequestRefresh() end end
+
+PU.REFRESHERS = { noel = "RefreshNoel", noeltop = "RefreshNoelTop", now = "RefreshFarmNow", skills = "RefreshSkills", overview = "RefreshOverview", charts = "RefreshCharts", ach = "RefreshAch", spots = "RefreshSpots", weekly = "RefreshWeekly", efficiency = "RefreshEfficiency", chars = "RefreshChars", hunt = "RefreshHunt", collection = "RefreshCollection" }
 function PU.Refresh()
   local f = PU.frame
   if not (f and f:IsShown()) then return false end

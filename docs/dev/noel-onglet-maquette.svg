@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 420" font-family="Arial, sans-serif">
+  <rect width="700" height="420" fill="#14110d"/>
+  <text x="18" y="24" fill="#8a7a55" font-size="11">Maquette (pas une capture du jeu) : onglet Noël de Dropamine, 3.22.0 essai</text>
+  <g font-size="12" fill="#e8d9a8">
+    <rect x="18" y="38" width="70" height="22" fill="#2a231a" stroke="#6b5a35"/><text x="30" y="54">Aperçu</text>
+    <rect x="94" y="38" width="96" height="22" fill="#2a231a" stroke="#6b5a35"/><text x="106" y="54">Compétences</text>
+    <rect x="196" y="38" width="50" height="22" fill="#2a231a" stroke="#6b5a35"/><text x="208" y="54">Farm</text>
+    <rect x="252" y="38" width="86" height="22" fill="#2a231a" stroke="#6b5a35"/><text x="264" y="54">Collection</text>
+    <rect x="344" y="38" width="86" height="22" fill="#2a231a" stroke="#6b5a35"/><text x="356" y="54">Succès</text>
+    <rect x="436" y="38" width="100" height="22" fill="#2a231a" stroke="#6b5a35"/><text x="448" y="54">Personnages</text>
+    <rect x="542" y="38" width="58" height="22" fill="#3b2f16" stroke="#e6b422"/><text x="556" y="54" fill="#ffd100">Noël</text>
+  </g>
+  <text x="20" y="82" fill="#ffd100" font-size="14">Noël</text>
+  <text x="66" y="82" fill="#8a7a55" font-size="11">offrir un objet utile à un joueur de ta faction</text>
+  <line x1="18" y1="90" x2="682" y2="90" stroke="#6b5a35"/>
+  <!-- carte gauche -->
+  <rect x="18" y="100" width="410" height="300" fill="#1d1812" stroke="#6b5a35"/>
+  <text x="26" y="118" fill="#e6b422" font-size="11">À qui offrir ?</text>
+  <text x="32" y="148" fill="#ffd100" font-size="18">Cyd</text>
+  <text x="32" y="168" fill="#e8d9a8" font-size="11">Niveau 30 · via ta guilde</text>
+  <text x="32" y="186" fill="#8a7a55" font-size="11">Cuisine 20/150 · Pêche 75/75</text>
+  <text x="32" y="204" fill="#e6b422" font-size="11">Monte : Cuisine</text>
+  <rect x="32" y="222" width="190" height="26" fill="#3b2f16" stroke="#e6b422"/><text x="62" y="239" fill="#ffd100" font-size="12">Préparer le courrier</text>
+  <rect x="230" y="222" width="110" height="26" fill="#2a231a" stroke="#6b5a35"/><text x="262" y="239" fill="#e8d9a8" font-size="12">Un autre</text>
+  <text x="32" y="274" fill="#8a7a55" font-size="10">Tu poses l'objet toi-même et tu cliques sur Envoyer : l'addon n'envoie</text>
+  <text x="32" y="287" fill="#8a7a55" font-size="10">jamais rien. Jamais d'argent, ni de contre-remboursement.</text>
+  <rect x="32" y="342" width="250" height="24" fill="#2a231a" stroke="#6b5a35"/><text x="58" y="358" fill="#e8d9a8" font-size="12">Me montrer aux autres : non</text>
+  <text x="32" y="384" fill="#8a7a55" font-size="10">Éteint : personne ne te voit. Coche pour apparaître dans la liste…</text>
+  <!-- carte droite -->
+  <rect x="436" y="100" width="246" height="300" fill="#1d1812" stroke="#6b5a35"/>
+  <text x="444" y="118" fill="#e6b422" font-size="11">Ensemble</text>
+  <text x="448" y="146" fill="#ffd100" font-size="16">23 cadeaux offerts</text>
+  <text x="448" y="162" fill="#8a7a55" font-size="10">vus par ton addon, chez 6 joueurs qui se montrent</text>
+  <text x="448" y="186" fill="#e6b422" font-size="11">Les lutins du moment</text>
+  <text x="448" y="202" fill="#e8d9a8" font-size="11">Kim, Lou, Mia, Noa</text>
+  <text x="448" y="240" fill="#e6b422" font-size="11">Mon carnet</text>
+  <text x="448" y="256" fill="#e8d9a8" font-size="11">Offerts : 2    Reçus : 1</text>
+  <g font-size="10" fill="#8a7a55"><text x="448" y="274">→ Ann</text><text x="448" y="288">← Ivy</text></g>
+  <rect x="448" y="362" width="222" height="24" fill="#2a231a" stroke="#6b5a35"/><text x="512" y="378" fill="#e8d9a8" font-size="12">Top 10 des lutins</text>
+</svg>

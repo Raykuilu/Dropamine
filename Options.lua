@@ -61,7 +61,7 @@ Options.SECTIONS = {
       choices = { { "palier", "Selon le palier" }, { "vert", "Vert" }, { "jaune", "Jaune" } }, cmd = "/drop couleurs palier|vert|jaune",
       help = "Selon le palier : rouge, puis jaune, puis vert près du maximum." },
     { type = "check", key = "showTotal", label = "Barre Niveau total", default = false, cmd = "/drop total on|off",
-      help = "Ajoute une barre fine « total / 2460 » sous les cases.",
+      help = "Ajoute une barre fine « total / 2460 » sous les cases. Décochée, la goutte reste seule, cliquable.",
       get = function() return (ns.db and ns.db.ui and ns.db.ui.showTotal) == true end,
       set = function(v) if ns.Wide then ns.Wide.SetShown(v and true or false) else DBui().showTotal = v and true or nil end end },
     { type = "check", key = "locked", label = "Verrouiller", default = false, cmd = "/drop verrou on|off",

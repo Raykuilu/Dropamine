@@ -403,6 +403,15 @@ function Wd.ShouldWiden(cols, n)
   return cols > 1 and n > 1
 end
 
+-- Barre décochée et goutte seule sur la dernière rangée : même rangée fine que la barre, pour que la goutte
+-- (ou la flèche) et le cadre ne bougent pas quand on coche ou décoche l'option (user, 14/12).
+function Wd.BareRow(cols)
+  cols = N(cols) or 1
+  if Wd.Shown() or cols <= 1 then return false end
+  local n = Wd.NTiles and Wd.NTiles() or 0
+  return n > 1 and (n - 1) % cols == 0
+end
+
 local function Parts(t)
   if t._wideParts then return t._wideParts end
   local p = {}
@@ -782,6 +791,38 @@ function Wd.Paint(t)
   end
 end
 
+-- 3.22 : goutte seule (option « Niveau total » décochée) : pas de nombre sur la case.
+-- Ni fond gris ni cadre non plus : la goutte (ou la flèche) seule, comme à gauche de la barre (user, 14/12).
+local function BareDrop(t)
+  if not (t and t.data and t.data.kind == "total") or Wd.Shown() then
+    if t and t._bare and not t._wideOn then   -- redevient une case ordinaire : fond, cadre et survol reviennent
+      t._bare = nil
+      if t.bg333 then pcall(t.bg333.SetAlpha, t.bg333, 1) t.bg333:Show() end
+      if t.checkTex then pcall(t.checkTex.SetAlpha, t.checkTex, 1) end
+      if t._bevel and ns.Theme and ns.Theme.ShowBevel then pcall(ns.Theme.ShowBevel, t, true) end
+      if t._numShade then t._numShade:Show() end
+      Wd.RestoreTileHighlight(t)
+      local lay = UI and UI.embed and UI.embed._layout
+      if lay and lay.tw and UI.ResizeTile then pcall(UI.ResizeTile, UI, t, lay.tw, lay.th)   -- taille, icône et cadre du thème en cours
+      elseif ns.Theme and ns.Theme.StyleTile then pcall(ns.Theme.StyleTile, t) end
+    end
+    return false
+  end
+  t._bare = true
+  local Lyt, Pn = ns.Layout, ns.Panel
+  if Lyt and Lyt.Cols and Wd.BareRow and Wd.BareRow(Lyt.Cols()) and not (Pn and Pn.IsExpanded and Pn.IsExpanded()) then
+    Wd.PlaceVialIcon(t, Wd.Metrics(ns.Icons and ns.Icons.TILE))
+  else Wd.HideVialChrome(t) end
+  Wd.MuteBarHighlight(t)   -- le voile clair du survol formait le carré gris
+  if t._clsSlot then t._clsSlot:Hide() end
+  if t._numShade then t._numShade:Hide() end
+  if t.countFS then t.countFS:Hide() end
+  if t.countFS2 then t.countFS2:Hide() end
+  if t.levelFS then t.levelFS:Hide() end
+  return true
+end
+Wd.BareDrop = BareDrop
+
 local function Unwide(t)
   if not t._wideOn then return end
   t._wideOn, t._wideW, t._wideH = nil, nil, nil
@@ -798,6 +839,7 @@ local function Unwide(t)
   end
   if t.countFS then t.countFS:Show() end
   if t.countFS2 then t.countFS2:Show() end
+  BareDrop(t)
   Wd.RestoreTileHighlight(t)
   if ns.View and ns.View.PaintTile then pcall(ns.View.PaintTile, t) end
 end
@@ -862,6 +904,7 @@ function UI:UpdateTile(t, d)
       if lay and lay.tw then pcall(UI.ResizeTile, UI, t, lay.tw, lay.th) end
     else pcall(Wd.Paint, t) end
   end
+  BareDrop(t)
   return unpack(r)
 end
 -- le cadre des cases (thème) suit la nouvelle largeur
@@ -871,6 +914,7 @@ if Th and Th.StyleTile then
   function Th.StyleTile(t, ...)
     local r = { baseStyle(t, ...) }
     if t and t._wideOn then pcall(Wd.Paint, t) end
+    pcall(BareDrop, t)
     return unpack(r)
   end
 end
@@ -895,16 +939,9 @@ end
 local baseGroup = UI.GroupTiles
 function UI:GroupTiles(tiles)
   local groups = baseGroup(self, tiles)
-  local function without_total(gs)
-    local out = {}
-    for _, g in ipairs(gs) do
-      local copy = {}
-      for _, d in ipairs(g.tiles) do if d.kind ~= "total" then copy[#copy + 1] = d end end
-      if #copy > 0 then out[#out + 1] = { title = g.title, tiles = copy, flat = g.flat } end
-    end
-    return out
-  end
-  if not Wd.Shown() then return without_total(groups) end
+  -- 3.22 : option décochée = ni nombre, ni texte, ni barre ; la goutte reste
+  -- une case normale (cliquable) à sa place de dernière case.
+  if not Wd.Shown() then return groups end
   -- Isoler le total sur sa propre rangée pour l'étirer en barre fine.
   local cols = (ns.Layout and ns.Layout.Cols and ns.Layout.Cols()) or 1
   if cols <= 1 then return groups end
@@ -922,9 +959,10 @@ function UI:GroupTiles(tiles)
   return out
 end
 local function NTiles()
-  return (UI.snapshot and UI.snapshot.tiles and #UI.snapshot.tiles or 9) + (Wd.Shown() and 1 or 0)
+  return (UI.snapshot and UI.snapshot.tiles and #UI.snapshot.tiles or 9) + 1
     + ((ns.PvP and ns.PvP.Enabled and ns.PvP.Enabled()) and 1 or 0)
 end
+Wd.NTiles = NTiles
 local P, L, W = ns.Panel, ns.Layout, ns.Window
 if L then
   function L.Rows(cols) return math.max(1, math.ceil(NTiles() / (cols or L.Cols()))) end
@@ -990,6 +1028,7 @@ do
     function V.PaintTile(t, ...)
       local r = { base(t, ...) }
       if t and t._wideOn then Wd.MuteBarHighlight(t) end
+      BareDrop(t)
       if t and t.data and t.data.kind == "total" and Wd.SyncHourglass then pcall(Wd.SyncHourglass, t) end
       return unpack(r)
     end

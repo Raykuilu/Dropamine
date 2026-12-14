@@ -873,7 +873,7 @@ function UI:LayoutGrid(wrap, snap)
       local Wd, Lyt = ns.Wide, ns.Layout
       if compact and data and data.kind == "total" and Wd and Wd.ShouldWiden then
         local nTot = (Lyt and Lyt.TileCount and select(1, Lyt.TileCount())) or 0
-        if Wd.ShouldWiden(cols, nTot) then
+        if Wd.ShouldWiden(cols, nTot) or (Wd.BareRow and Wd.BareRow(cols)) then
           local tileH = (ns.Icons and ns.Icons.TILE) or th
           placeH = (Wd.RowHeight and Wd.RowHeight(tileH)) or math.max(Wd.MIN_H or 14, math.floor(tileH * (Wd.SLIM or 0.45) + 0.5))
         end

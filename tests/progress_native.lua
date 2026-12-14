@@ -91,12 +91,12 @@ for _, call in ipairs({ "ApplyTheme", "LayoutTabs" }) do
 end
 print("OK : fenêtre Progression — cadre jeu (onglets, boutons, encadrés, barre du total, nom lisible), quel que soit le thème")
 
--- 3.13.0 : 6 onglets, vues en pastilles, onglet Compétences
+-- 3.13.0 : 6 onglets (+ Noël, caché hors saison), vues en pastilles, onglet Compétences
 do
   local ns3, PU3 = boot("jeu")
   local ids = {}
   for _, t in ipairs(PU3.TABS) do ids[#ids + 1] = t.id end
-  assert(table.concat(ids, ",") == "overview,skills,farm,collection,ach,chars", "onglets : " .. table.concat(ids, ","))
+  assert(table.concat(ids, ",") == "overview,skills,farm,collection,ach,chars,noel", "onglets : " .. table.concat(ids, ","))
   assert(PU3.GroupOf("charts") == "overview" and PU3.GroupOf("weekly") == "overview" and PU3.GroupOf("hunt") == "collection", "vues rangées")
   -- historique : cuisine +20 aujourd'hui, +37 il y a 3 jours ; bâtons +5 hier
   local days = { ["2026-11-27"] = { skills = { cooking = 20 } }, ["2026-11-26"] = { skills = { staves = 5 } }, ["2026-11-24"] = { skills = { cooking = 37 } } }
@@ -160,3 +160,178 @@ do
   assert(pcall(PU4.RefreshSpots, PU4.frame.pages.spots), "vue Spots rafraîchie")
 end
 print("OK : Farm — Maintenant (session, butin, sacs, objectifs), Spots (meilleures zones par points, or/h)")
+
+-- 3.22.0 (essai) : onglet Noël — page construite, écran vide agréable, joueur proposé, carnet, caché hors saison
+do
+  local store = { sheet = { level = 40, classFile = "MAGE", professions = { { id = "cooking", name = "Cuisine", rank = 50, max = 150 } } } }
+  local ns5, PU5 = boot("jeu", function(n)
+    n.CharDB = function() return store end
+    n.noelForce = true
+    n.CatalogById = function(id) return { id = id, name = "Cuisine" } end
+    n.Print = function() end
+    assert(loadfile("Noel.lua"))("Dropamine", n)
+  end)
+  local NO, page = ns5.Noel, PU5.frame.pages.noel
+  assert(page, "page Noël construite")
+  assert(PU5.NoelOn(), "onglet visible pendant l'essai")
+  PU5.LayoutTabs()
+  assert(pcall(PU5.RefreshNoel, page), "page Noël vide rafraîchie")
+  local texts = {}
+  assert(page.empty and page.share, "écran vide et case « me montrer »")
+  assert(not NO.Share(), "se montrer : éteint par défaut")
+  NO.Add("Cyd Vale", 2, { level = 30, class = "MAGE", profs = { { id = "cooking", rank = 20, max = 150 } } })
+  assert(pcall(PU5.RefreshNoel, page), "page Noël avec un joueur rafraîchie")
+  assert(page.current == "Cyd Vale", "joueur proposé : Cyd Vale (nom complet)")
+  assert(page.giftTitle and page.gifts[1] and page.gifts[1].text, "quoi offrir : lignes d'objets")
+  assert(pcall(PU5.NoelNext), "un autre")
+  assert(pcall(PU5.NoelPrepare), "préparer sans boîte aux lettres : message, pas d'erreur")
+  assert(pcall(PU5.NoelShare) and NO.Share(), "se montrer : allumé")
+  -- le vrai clic sur l'onglet (14/12 : la page revenait toujours à la vue d'ensemble)
+  PU5.frame:Show()
+  for _, id in ipairs({ "noel", "noeltop" }) do
+    PU5.SetTab(id) PU5.Refresh()
+    assert(PU5.State().tab == id, "onglet gardé : " .. id)
+    assert(PU5.frame.pages[id]:IsShown() and not PU5.frame.pages.overview:IsShown(), "page affichée : " .. id)
+  end
+  local oldSeason = NO.InSeason
+  ns5.noelForce = false NO.InSeason = function() return false end NO._seasonAt = nil
+  assert(PU5.State().tab == "overview", "hors saison : retour à la vue d'ensemble")
+  NO.InSeason = oldSeason NO._seasonAt = nil
+  ns5.db.ui.noelShare = false
+  PU5.LayoutTabs()
+  assert(not PU5.NoelOn() or NO.InSeason(), "caché hors saison")
+end
+print("OK : onglet Noël — page, écran vide, joueur proposé, case « me montrer », caché hors saison")
+
+-- 3.22.0 (essai) : Top 10 à part, total « vu par ton addon », lutins du moment ; page retirable
+do
+  local store = { sheet = { level = 40, classFile = "MAGE", professions = {} } }
+  local ns6, PU6 = boot("jeu", function(n)
+    n.CharDB = function() return store end
+    n.noelForce = true
+    n.db.ui.noelShare = true
+    n.CatalogById = function() return nil end
+    n.Print = function() end
+    assert(loadfile("Noel.lua"))("Dropamine", n)
+  end)
+  local NO = ns6.Noel
+  assert(PU6.frame.pages.noeltop, "page Top 10 construite")
+  assert(PU6.GroupOf("noeltop") == "noel", "le Top 10 reste dans l'onglet Noël")
+  store.noel = { gifts = 2, to = { Ann = true, Bob = true }, sent = {}, recv = {}, seen = {},
+    peers = { Kim = { g = 3, d = 2, t = os.time(), first = os.time() } } }
+  assert(pcall(PU6.RefreshNoel, PU6.frame.pages.noel), "page Noël avec total et lutins")
+  assert(pcall(PU6.RefreshNoelTop, PU6.frame.pages.noeltop), "page Top 10 rafraîchie")
+  assert(PU6.frame.pages.noeltop.rows[1] and PU6.SetTab("noeltop", true) == "noeltop", "onglet Top 10 choisissable")
+end
+-- 3.22.0 (essai) : textes réellement posés — carnet sans flèche, compteur commun avec mes cadeaux, pluriels, en-tête
+do
+  local store = { sheet = { level = 40, classFile = "MAGE", professions = {} } }
+  local ns7, PU7 = boot("jeu", function(n)
+    n.CharDB = function() return store end
+    n.noelForce = true
+    n.CatalogById = function() return nil end
+    n.Print = function() end
+    n.LangCode = function() return "fr" end
+    assert(loadfile("Noel.lua"))("Dropamine", n)
+  end)
+  local p, f = PU7.frame.pages.noel, PU7.frame
+  local function cap(fs) rawset(fs, "SetText", function(self, t) rawset(self, "_t", t) end) end
+  cap(p.total) cap(p.totalSub) cap(p.lines[1]) cap(p.lines[2]) cap(f.subFS)
+  store.noel = { gifts = 0, to = {}, sent = {}, recv = {}, seen = {}, peers = {} }
+  ns7.db.ui.noelShare = false
+  PU7.RefreshNoel(p)
+  assert(p.total._t == "0 cadeau offert" and p.totalSub._t:find("chez 0 joueur qui se montre", 1, true), "0 : singulier : " .. tostring(p.total._t) .. " / " .. tostring(p.totalSub._t))
+  store.noel = { gifts = 1, to = { ["Zed Quill"] = true }, sent = { { n = "Zed Quill", t = os.time() } }, recv = { { n = "Ivy Vale", t = os.time() - 5 } }, seen = {}, peers = {} }
+  PU7.RefreshNoel(p)
+  assert(p.total._t == "1 cadeau offert", "mes cadeaux comptent même sans me montrer : " .. tostring(p.total._t))
+  assert(p.lines[1]._t == "Offert à Zed Quill" and p.lines[2]._t == "Reçu de Ivy Vale", "carnet en mots : " .. tostring(p.lines[1]._t) .. " / " .. tostring(p.lines[2]._t))
+  assert(not (p.lines[1]._t .. p.lines[2]._t):find("[\226]"), "carnet : aucun signe hors police")
+  ns7.db.ui.noelShare = true
+  store.noel.peers = { Kim = { g = 3, d = 2, t = os.time(), first = os.time() } }
+  PU7.RefreshNoel(p)
+  assert(p.total._t == "4 cadeaux offerts" and p.totalSub._t:find("chez 2 joueurs", 1, true), "je me montre : pas de double compte : " .. tostring(p.total._t) .. " / " .. tostring(p.totalSub._t))
+  -- sapin : un cadeau à son pied par envoi, six au plus
+  assert(p.tree and #p.presents == 6, "sapin et six cadeaux construits")
+  local vis = {}
+  for i, g in ipairs(p.presents) do rawset(g, "Show", function() vis[i] = true end) rawset(g, "Hide", function() vis[i] = false end) end
+  local function seen(n)
+    store.noel.sent, store.noel.gifts = {}, n
+    for i = 1, n do store.noel.sent[i] = { n = "Zed Quill", t = os.time() - i } end
+    PU7.RefreshNoel(p)
+    local c = 0 for i = 1, 6 do if vis[i] then c = c + 1 end end
+    return c
+  end
+  assert(seen(0) == 0 and seen(3) == 3 and seen(9) == 6, "un cadeau de plus à chaque envoi, six au plus")
+  -- en-tête : nom complet, prénom seul si la place manque
+  local oldName = _G.UnitName
+  _G.UnitName = function() return "Ray", "Mox" end
+  pcall(PU7.RefreshHeader)
+  assert(f.subFS._t:find("Ray Mox", 1, true), "en-tête : nom complet : " .. tostring(f.subFS._t))
+  rawset(f.app, "GetLeft", function() return 300 end) rawset(f, "GetLeft", function() return 0 end) rawset(f.subFS, "GetStringWidth", function() return 2000 end)
+  pcall(PU7.RefreshHeader)
+  assert(f.subFS._t:find("Ray ·", 1, true) and not f.subFS._t:find("Mox", 1, true), "en-tête : trop long, prénom seul : " .. tostring(f.subFS._t))
+  _G.UnitName = oldName
+end
+-- 3.22.0 (essai) : joueur proche — classe, niveau, idées de cadeau, « Un autre » par de vrais clics
+do
+  local store = { sheet = { level = 40, classFile = "MAGE", professions = {} } }
+  local ns8, PU8 = boot("jeu", function(n)
+    n.CharDB = function() return store end
+    n.noelForce = true
+    n.CatalogById = function() return nil end
+    n.Print = function() end
+    n.LangCode = function() return "fr" end
+    assert(loadfile("Noel.lua"))("Dropamine", n)
+  end)
+  local NO, p, f = ns8.Noel, PU8.frame.pages.noel, PU8.frame
+  local function cap(fs) rawset(fs, "SetText", function(self, t) rawset(self, "_t", t) end) end
+  cap(p.sub) cap(p.status) cap(p.giftTitle) cap(p.name)
+  for i = 1, 3 do cap(p.gifts[i].text) end
+  local function click(btn) btn:GetScript("OnClick")(btn, "LeftButton") end
+  PU8.frame:Show()
+  PU8.SetTab("noel") PU8.Refresh()
+  -- un seul joueur proche, sans l'addon : classe + niveau, idées, jamais « il veut »
+  NO.Add("Ida Cole", 4, nil, nil, { level = 32, class = "PRIEST", className = "Prêtre" })
+  PU8.Refresh()
+  assert(p.name._t == "Ida Cole", "joueur proche affiché : " .. tostring(p.name._t))
+  assert(p.sub._t == "Prêtre niv. 32 · près de toi", "classe et niveau : " .. tostring(p.sub._t))
+  assert(p.giftTitle._t == "Idées de cadeau", "titre : " .. tostring(p.giftTitle._t))
+  assert(p.gifts[1].id == 4306 and p.gifts[2].id == 3730 and p.gifts[3].id == nil, "métiers inconnus : étoffe et viande de son niveau")
+  assert(p.gifts[1].text._t:find("#4306", 1, true) or p.gifts[1].text._t:find("Silk", 1, true), "ligne d'idée posée")
+  -- l'infobulle de la ligne (survol) ne plante pas
+  p.gifts[1].hit:GetScript("OnEnter")(p.gifts[1].hit) p.gifts[1].hit:GetScript("OnLeave")(p.gifts[1].hit)
+  -- « Un autre » avec un seul joueur : on le dit
+  click(p.btnNext)
+  assert(p.status._t == "Un seul joueur pour l'instant : tu as vu tout le monde.", "un seul joueur : message : " .. tostring(p.status._t))
+  -- deux joueurs : « Un autre » change de joueur, à chaque clic
+  NO.Add("Max Aron", 4, nil, nil, { level = 12, class = "WARRIOR", className = "Guerrier" })
+  PU8.Refresh()
+  local first = p.current
+  click(p.btnNext)
+  assert(p.current ~= first and p.status._t == "", "un autre : change de joueur : " .. tostring(first) .. " → " .. tostring(p.current))
+  local second = p.current
+  click(p.btnNext)
+  assert(p.current ~= second, "un autre, encore : change de nouveau")
+  -- le guerrier de niveau 12 : étoffe de son niveau
+  if p.current ~= "Max Aron" then click(p.btnNext) end
+  assert(p.sub._t == "Guerrier niv. 12 · près de toi" and p.gifts[1].id == 2589, "guerrier 12 : étoffe de lin : " .. tostring(p.gifts[1].id))
+  -- sans l'addon, vu en train de fabriquer : la ligne le dit et les idées suivent la recette
+  cap(p.profs)
+  NO.cands = {}
+  NO.Add("Bea Crane", 4, nil, nil, { level = 40, class = "MAGE", className = "Mage" })
+  ns8.NoelRecipes = { [10841] = { 129, 1, 4338 } }
+  NO.act["Bea Crane"] = { skill = "firstaid", spell = 10841, trade = true, at = (os.clock and 100) or 100, line = 129, orange = 1, reagent = 4338 }
+  p.current = "Bea Crane"
+  PU8.Refresh()
+  assert(p.profs._t and p.profs._t ~= "", "activité affichée : " .. tostring(p.profs._t))
+  assert(p.gifts[1].id == 4338 and p.gifts[2].id == 14047, "idées d'après la recette : " .. tostring(p.gifts[1].id) .. "," .. tostring(p.gifts[2].id))
+  NO.act = {}
+  -- avec l'addon et un métier à monter : idées du métier
+  NO.cands = {}
+  NO.Add("Eve Vale", 3, { level = 30, class = "ROGUE", profs = { { id = "cooking", rank = 120, max = 150 } } })
+  p.current = "Eve Vale"
+  PU8.Refresh()
+  assert(p.gifts[1].id == 3730, "avec l'addon : idée du métier : " .. tostring(p.gifts[1].id))
+end
+
+print("OK : Noël — total commun, lutins du moment, Top 10 à part ; carnet en mots, compteur et pluriels, en-tête nom complet")

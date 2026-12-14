@@ -92,5 +92,15 @@ Nd.Track("C")
 now = now + Nd.MAX_AGE + 1
 check(not Nd.Active(), "au-delà de 30 min : plus d'aiguille")
 
+-- thème « Polestar 3D » : image la plus proche du cap, voisine et part de fondu
+local sh = Nd.THEMES.polestar3d.sheet
+local f, g, w = Nd.SheetBlend(sh, 0)
+check(f == 0 and g == 1 and w == 0, "3D : cap 0 = image 0")
+f, g, w = Nd.SheetBlend(sh, 2 * math.pi * 0.994)
+check(f == 99 and g == 0 and math.abs(w - 0.4) < 1e-9, "3D : l'image 99 touche la 0")
+f, g, w = Nd.SheetBlend(sh, 2 * math.pi * 0.015)
+check(f == 2 and g == 1 and math.abs(w - 0.5) < 1e-9, "3D : à mi-chemin entre deux images, part 0,5")
+check(Nd.THEME_ORDER[#Nd.THEME_ORDER] == "polestar3d" and not Nd.ThemeAvailable("polestar3d"), "3D : proposé seulement si Polestar est chargé")
+
 print(fail == 0 and "OK : aiguille GPS" or (fail .. " échec(s)"))
 os.exit(fail == 0 and 0 or 1)

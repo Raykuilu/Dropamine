@@ -69,6 +69,8 @@ assert(loadfile("ProgressUI.lua"))("Dropamine", ns)
 assert(loadfile("Needle.lua"))("Dropamine", ns)
 assert(loadfile("Setup.lua"))("Dropamine", ns)
 local S = ns.Setup
+-- hors saison (ns.Noel absent) : l'étape de Noël n'est ni montrée ni comptée comme vue
+local SEEN = S.NEWS_VERSION - 1
 local fail = 0
 local function check(ok, what) if not ok then fail = fail + 1 print("ÉCHEC :", what) end end
 local function shown(o) return o:IsShown() end
@@ -88,10 +90,10 @@ local function frameShown() local f = _G.DropamineSetupFrame return f and f:IsSh
 -- la visite complète contient l'étape, avant « C'est prêt ! »
 local idx
 for i, st in ipairs(S.STEPS) do if st.title == "Flèche de guidage" then idx = i end end
-check(idx and idx == #S.STEPS - 2 and S.STEPS[idx].arrows, "visite complète : étape Flèche de guidage")
+check(idx and idx == #S.STEPS - 3 and S.STEPS[idx].arrows, "visite complète : étape Flèche de guidage")
 local gidx
 for i, st in ipairs(S.STEPS) do if st.title == "Guide de métier" then gidx = i end end
-check(gidx and gidx == #S.STEPS - 1 and S.STEPS[gidx].guides, "visite complète : étape Guide de métier avant le récap")
+check(gidx and gidx == #S.STEPS - 2 and S.STEPS[gidx].guides, "visite complète : étape Guide de métier avant le récap")
 check(S.STEPS[idx].checks[1][1] == "needle" and S.STEPS[idx].text:find("EZpex") and S.STEPS[idx].text:find("Zygor")
   and S.STEPS[idx].text:find("Polestar") and S.STEPS[idx].text:find("RestedXP"), "case needle et addons pris en charge cités")
 
@@ -109,11 +111,28 @@ f.arrowCards[3]:GetScript("OnMouseUp")()
 check(ui.arrowTheme == "biseau" and applied == 1, "clic sur Biseau : arrowTheme + repaint")
 f.arrowCards[2]:GetScript("OnMouseUp")()
 check(ui.arrowTheme == "tuile", "clic sur Tuile")
+-- EZpex et Polestar chargés : cinq cases sur deux rangées, chacune dans la fenêtre ; éteints : elles repartent
+do
+  _G.IsAddOnLoaded = function(n) return n == "EZpex" or n == "Polestar" end
+  local height
+  rawset(f, "SetHeight", function(_, h) height = h end)
+  S.Show(idx)
+  check(#f.arrowCards == 5 and f.arrowRows == 2 and shown(f.arrowCards[5]), "EZpex et Polestar chargés : cinq aperçus, deux rangées")
+  check(18 + 3 * f.arrowW + 2 * 8 <= 540 - 18 and f.arrowW >= 16 + 3 * 32 + 2 * 10, "trois cases tiennent dans la fenêtre, trois flèches dans une case")
+  check(height == 420 + f.arrowH + 8, "fenêtre plus haute pour la deuxième rangée")
+  local polestar = f.arrowCards[5]
+  _G.IsAddOnLoaded = function(n) return n == "EZpex" end
+  S.Show(idx)
+  check(#f.arrowCards == 4 and not shown(polestar), "Polestar éteint : sa case disparaît")
+  _G.IsAddOnLoaded = nil
+  S.Show(idx)
+  check(#f.arrowCards == 3 and f.arrowRows == 1 and height == 420, "aucun des deux : trois aperçus, une rangée")
+end
 -- cases d'aperçu : trois flèches (3 couches max) en vert, jaune, rouge
 S.Show(1)
 check(not shown(f.arrowCards[1]), "autre page : aperçus masqués")
 S.Close(true)
-check(ui.setupDone and ui.tourVersion == S.TOUR_VERSION and ui.newsVersion == S.NEWS_VERSION, "visite validée : plus de visite rapide à venir")
+check(ui.setupDone and ui.tourVersion == S.TOUR_VERSION and ui.newsVersion == SEEN, "visite validée : plus de visite rapide à venir")
 boot(ui)
 check(not frameShown(), "visite faite : rien au rechargement")
 
@@ -121,11 +140,11 @@ check(not frameShown(), "visite faite : rien au rechargement")
 boot({ setupDone = true, tourVersion = S.TOUR_VERSION })
 f = _G.DropamineSetupFrame
 check(frameShown() and S.mode == "news", "déjà validée : visite rapide")
-check(#S.NEWS_STEPS == 2 and #S.newsList == 2 and not shown(f.themeCards[1]) and shown(f.arrowCards[1]), "visite rapide (rien vu) : flèche puis guide")
+check(#S.NEWS_STEPS == 3 and #S.newsList == 2 and not shown(f.themeCards[1]) and shown(f.arrowCards[1]), "visite rapide (rien vu) : flèche puis guide")
 check(not shown(f.prev) and shown(f.skip), "visite rapide : Passer, pas de Précédent")
 check(not shown(f.dots[1]) and not shown(f.dots[9]), "visite rapide : pas de points")
 S.Close(true)
-check(ui.newsVersion == S.NEWS_VERSION and ui.setupDone, "Valider : nouveauté vue")
+check(ui.newsVersion == SEEN and ui.setupDone, "Valider : nouveauté vue")
 boot(ui)
 check(not frameShown(), "nouveauté vue : ne revient pas")
 
@@ -155,13 +174,13 @@ for k in pairs(ui) do ui[k] = nil end
 -- Passer
 boot({ setupDone = true, tourVersion = S.TOUR_VERSION })
 f.skip:GetScript("OnClick")(f.skip)
-check(ui.newsVersion == S.NEWS_VERSION, "Passer : nouveauté vue")
+check(ui.newsVersion == SEEN, "Passer : nouveauté vue")
 boot(ui)
 check(not frameShown(), "après Passer : ne revient pas")
 -- bouton Valider
 boot({ setupDone = true, tourVersion = S.TOUR_VERSION })
 f.nextBtn:GetScript("OnClick")(f.nextBtn) f.nextBtn:GetScript("OnClick")(f.nextBtn)
-check(ui.newsVersion == S.NEWS_VERSION and not frameShown(), "bouton Valider : fermé et mémorisé")
+check(ui.newsVersion == SEEN and not frameShown(), "bouton Valider : fermé et mémorisé")
 
 -- compte existant sans visite validée ancienne (tourVersion 1) : visite complète, qui contient l'étape
 boot({ setupDone = true, tourVersion = 1 })
@@ -186,9 +205,9 @@ _G.DropamineSetupFrame:Hide()
 ns.SlashExt.setup("news")
 check(frameShown() and S.mode == "news", "/drop setup news : visite rapide")
 ns.SlashExt.setup("")
-check(S.mode == "tour" and #S.STEPS == 10, "/drop setup : visite complète")
+check(S.mode == "tour" and #S.STEPS == 11, "/drop setup : visite complète")
 -- rejouer la nouveauté quand tout est vu : la dernière étape
-ui.newsVersion = S.NEWS_VERSION
+ui.newsVersion = SEEN
 ns.SlashExt.setup("news")
 check(S.mode == "news" and #S.newsList == 1 and S.newsList[1].guides, "/drop setup news après tout vu : la dernière nouveauté")
 
