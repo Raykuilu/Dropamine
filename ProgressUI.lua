@@ -4798,7 +4798,7 @@ function PU.NoelNext()
   local same = (not c) or c.name == p.current
   p.current = c and c.name or p.current
   p.picked = p.current   -- choisi par le joueur : on ne le remplace pas
-  p.status:SetText(same and #NO.List() <= 1 and Tr["Un seul joueur pour l'instant : tu as vu tout le monde."] or "")
+  p.status:SetText(same and #NO.List() <= 1 and Tr["Un seul joueur pour l'instant. Survole ceux qui t'entourent."] or "")
   PU.Refresh()
 end
 function PU.NoelShare()
@@ -4819,7 +4819,10 @@ function PU.RefreshNoel(p)
   for _, c in ipairs(list) do if c.name == p.current then cur = c end end
   -- un joueur Dropamine (métiers connus) passe devant un inconnu proche, sauf si « Un autre » l'a choisi
   if cur and not cur.hasCard and p.picked ~= cur.name then
-    for _, c in ipairs(list) do if c.hasCard then cur = c p.current = c.name break end end
+    local cards = {}
+    for _, c in ipairs(list) do if c.hasCard then cards[#cards + 1] = c end end
+    local c = NO.LowFirst(cards)[1]   -- à choisir, un joueur qui monte encore
+    if c and (NO.IsLow(c) or not NO.IsLow(cur)) then cur = c p.current = c.name end   -- un 60 ne remplace pas un inconnu qui monte encore
   end
   if not cur then
     cur = NO.Pick(nil)
@@ -4869,13 +4872,16 @@ function PU.RefreshNoel(p)
   end
   local on = NO.Share()
   p.share.fs:SetText(on and Tr["Me montrer aux autres : oui"] or Tr["Me montrer aux autres : non"])
-  p.shareNote:SetText(on and Tr["Les autres Dropamine voient ton nom, ton niveau, tes métiers et ton nombre de cadeaux. Re-clique pour te cacher."]
+  p.shareNote:SetText(on and Tr["Les autres Dropamine voient ton nom, ton niveau, tes métiers, tes cadeaux et tes autres personnages qui en ont offert."]
     or Tr["Éteint : personne ne te voit. Coche pour apparaître dans la liste des autres joueurs Dropamine."])
   local total, who = NO.Common()
   p.total:SetText(string.format(PU.Plural(total) and Tr["%d cadeau offert"] or Tr["%d cadeaux offerts"], total))
   p.totalSub:SetText(string.format(PU.Plural(who) and Tr["vus par ton addon, chez %d joueur qui se montre"] or Tr["vus par ton addon, chez %d joueurs qui se montrent"], who))
   p.elvesTitle:SetText(Tr["Les lutins du moment"])
   local elves = NO.Elves()
+  if #elves == 0 then   -- seuls mes personnages ont offert : on les montre plutôt que « personne encore »
+    for i, e in ipairs(NO.Top()) do if i <= (NO.ELVES or 6) then elves[#elves + 1] = e.name end end
+  end
   p.elves:SetText(#elves > 0 and table.concat(elves, ", ") or Tr["Personne encore : ceux qui offrent et se montrent apparaissent ici."])
   p.bookTitle:SetText(Tr["Mon carnet"])
   local sent, recv, last = NO.Book()

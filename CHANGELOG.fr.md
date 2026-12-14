@@ -15,7 +15,7 @@ Exemple :
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
-## 3.22.0
+## 3.22.1
 
 > Un peu de fête
 

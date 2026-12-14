@@ -61,6 +61,7 @@ run "$LUA" tests/app_bridge.lua
 run "$LUA" tests/setup_tour.lua
 run "$LUA" tests/setup_news.lua
 run "$LUA" tests/setup_noel.lua
+run "$LUA" tests/noel_correctifs.lua
 for t in hunt_autotile hunt_loot_kc hunt_rare_alert hunt_missing progress_run collection_home recap_table; do
   run "$LUA" tests/$t.lua >/dev/null
 done

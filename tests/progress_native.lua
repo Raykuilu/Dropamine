@@ -302,7 +302,7 @@ do
   p.gifts[1].hit:GetScript("OnEnter")(p.gifts[1].hit) p.gifts[1].hit:GetScript("OnLeave")(p.gifts[1].hit)
   -- « Un autre » avec un seul joueur : on le dit
   click(p.btnNext)
-  assert(p.status._t == "Un seul joueur pour l'instant : tu as vu tout le monde.", "un seul joueur : message : " .. tostring(p.status._t))
+  assert(p.status._t == "Un seul joueur pour l'instant. Survole ceux qui t'entourent.", "un seul joueur : message : " .. tostring(p.status._t))
   -- deux joueurs : « Un autre » change de joueur, à chaque clic
   NO.Add("Max Aron", 4, nil, nil, { level = 12, class = "WARRIOR", className = "Guerrier" })
   PU8.Refresh()

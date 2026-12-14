@@ -13,7 +13,7 @@ Example:
 Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 -->
 
-## 3.22.0
+## 3.22.1
 
 > A little festive cheer
 

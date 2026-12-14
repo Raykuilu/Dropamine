@@ -29,8 +29,13 @@ local function Key(name)
   if type(name) ~= "string" then return nil end
   name = name:gsub("^%s+", ""):gsub("%s+$", "")
   if name == "" then return nil end
-  local base, suf = name:match("^(.-)%-([^%- ]+)$")
-  if base and base ~= "" and IsRealm(suf) then name = base end
+  -- « Prénom-Nom-Royaume » : le dernier morceau est un royaume, quel qu'il soit (comme NO.Full) ; « Prénom Nom-Royaume » aussi
+  local a, b, c = name:match("^([^%- ]+)%-([^%- ]+)%-([^%- ]+)$")
+  if a then name = a .. "-" .. b
+  else
+    local base, suf = name:match("^(.-)%-([^%- ]+)$")
+    if base and base ~= "" and (IsRealm(suf) or base:find(" ", 1, true)) then name = base end
+  end
   if not name:find(" ", 1, true) then name = name:gsub("%-", " ", 1) end
   return name
 end

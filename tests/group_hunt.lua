@@ -27,6 +27,10 @@ assert(table.concat(GH.Hunters(7720), ",") == "Bob Lund", "qui chasse la capuche
 GH.OnMessage("DROPAMINE", "H1:5yg", "PARTY", "Bob-Aron")
 assert(#GH.Hunters(7720) == 2, "deux Bob différents")
 GH.lists["Bob Aron"] = nil
+-- « Prénom-Nom-Royaume » avec un royaume qui n'est pas le nôtre : la clé reste « Prénom Nom »
+GH.OnMessage("DROPAMINE", "H1:5yg", "PARTY", "Cyd-Voss-AutreRoyaume")
+assert(GH.lists["Cyd Voss"] and not GH.lists["Cyd-Voss Autreroyaume"], "troisième morceau (royaume) retiré, quel qu'il soit")
+GH.lists["Cyd Voss"] = nil
 -- question d'un nouveau membre : on répond
 local before = #sent
 GH.OnMessage("DROPAMINE", "Q", "PARTY", "Alice Vale")

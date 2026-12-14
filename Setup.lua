@@ -67,7 +67,7 @@ local NOEL_STEP = { title = "L'Illustre Inconnu", icon = ICONS .. "INV_Holiday_C
   checks = { { "noelShare", false, "Me montrer aux autres Dropamine",
     get = function() return ns.Noel and ns.Noel.Share and ns.Noel.Share() or false end,
     set = function(v) if ns.Noel and ns.Noel.SetShare then ns.Noel.SetShare(v and true or false) end end } },
-  note = "Les autres Dropamine voient ton nom, ton niveau, tes métiers et ton nombre de cadeaux. Tu peux changer d'avis à tout moment dans l'onglet Noël.",
+  note = "Les autres Dropamine voient ton nom, ton niveau, tes métiers et ton nombre de cadeaux, ainsi que le nom et les cadeaux de tes autres personnages qui en ont offert. Tu peux changer d'avis à tout moment dans l'onglet Noël.",
   actions = { { "Ouvrir l'onglet Noël", function() OpenProgress("noel") end } } }
 S.NOEL_STEP = NOEL_STEP
 -- l'étape de Noël n'existe que pendant l'événement (ou si on la demande : /drop setup noel)

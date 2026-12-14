@@ -131,8 +131,20 @@ function NO.Test() return ns.noelForce == true end
 function NO.Visible()
   if NO.Test() then return true end
   local now = Clock()
-  if not NO._seasonAt or now - NO._seasonAt > 60 or now < NO._seasonAt then NO._seasonAt, NO._season = now, NO.InSeason() end
+  if not NO._seasonAt or now - NO._seasonAt > 60 or now < NO._seasonAt then
+    NO._seasonAt, NO._season = now, NO.InSeason()
+    local ui = UI()
+    if not NO._season and ui and ui.noelShare == true then NO.EndSeason() end   -- la fête est finie : on se cache, le canal est quitté
+  end
   return NO._season
+end
+-- fin de saison : plus de partage ni de canal ; la saison suivante redemande l'accord du joueur
+function NO.EndSeason()
+  local ui = UI()
+  if ui then ui.noelShare = false end
+  NO.Leave()
+  NO.cands = {}
+  return true
 end
 function NO.Share() local ui = UI() return ui and ui.noelShare == true or false end
 -- le canal met un instant à apparaître : la liste est lue 4 secondes après l'avoir rejoint
@@ -158,6 +170,7 @@ local function Store()
   s.sent = type(s.sent) == "table" and s.sent or {}
   s.recv = type(s.recv) == "table" and s.recv or {}
   s.seen = type(s.seen) == "table" and s.seen or {}
+  s.mail = type(s.mail) == "table" and s.mail or {}   -- courriers reçus déjà comptés : { s = expéditeur, due = échéance en jours, t = vu le }
   s.me = Me() or s.me   -- nom complet : mes autres personnages me reconnaissent
   -- les essais d'avant la 3.22.0 gardaient le dernier diagnostic : on l'efface (ce personnage, puis les autres, une fois)
   s.diag = nil
@@ -231,8 +244,11 @@ end
 function NO.Decode(msg)
   local lvl, cls, profs, g, d = tostring(msg):match("^C~(%d+)~(%w*)~([^~]*)~?(%d*)~?(%d*)$")
   if not lvl then return nil end
+  -- bornes : niveau 60 au plus, rang et plafond 300 au plus, aucun nombre de plus de 6 chiffres
+  if #lvl > 6 or #g > 6 or #d > 6 or tonumber(lvl) > 60 then return nil end
   local out = { level = tonumber(lvl), class = cls, profs = {}, gifts = tonumber(g), distinct = tonumber(d) }
   for id, r, m in profs:gmatch("(%w+):(%d+):(%d+)") do
+    if #r > 6 or #m > 6 or tonumber(r) > 300 or tonumber(m) > 300 then return nil end
     if #out.profs < NO.CARD_PROFS and tonumber(r) > 0 and tonumber(m) > 0 then out.profs[#out.profs + 1] = { id = id, rank = tonumber(r), max = tonumber(m) } end
   end
   return out
@@ -272,8 +288,12 @@ function NO.Add(name, src, card, raw, info)
     local n = 0
     for _ in pairs(NO.cands) do n = n + 1 end
     if n >= NO.MAX_CAND then
-      local old, oldAt
-      for k, v in pairs(NO.cands) do if not oldAt or v.at < oldAt then old, oldAt = k, v.at end end
+      -- d'abord un inconnu proche (sans fiche Dropamine), le plus ancien ; seulement s'il n'y en a plus, le plus ancien de tous
+      local old, oldAt, oldCard
+      for k, v in pairs(NO.cands) do
+        local card = v.hasCard and true or false
+        if not old or (oldCard and not card) or (card == oldCard and v.at < oldAt) then old, oldAt, oldCard = k, v.at, card end
+      end
       if old then NO.cands[old] = nil end
     end
     c = { name = name, src = src }
@@ -310,19 +330,43 @@ function NO.List()
   end)
   return out
 end
--- « un autre » : un joueur de la meilleure source qui en a, différent de l'actuel si possible
+-- Ceux qui montent encore passent avant les niveaux 60, quelle que soit la source (décision de l'utilisateur, 14/12).
+-- Niveau inconnu : le jeu cache celui des joueurs bien plus hauts, donc pas compté comme un bas niveau.
+function NO.IsLow(c)
+  local l = c and tonumber(c.level)
+  return l ~= nil and l >= 1 and l < 60
+end
+function NO.LowFirst(list)
+  local low = {}
+  for _, c in ipairs(list) do if NO.IsLow(c) then low[#low + 1] = c end end
+  return #low > 0 and low or list
+end
+-- tirage au sort, avec plus de chances pour les plus bas niveaux (jamais toujours le même)
+local function Draw(pool)
+  local function weight(c) return NO.IsLow(c) and (61 - math.floor(tonumber(c.level))) or 1 end
+  local total = 0
+  for _, c in ipairs(pool) do total = total + weight(c) end
+  local r = math.random(total)
+  for _, c in ipairs(pool) do r = r - weight(c) if r <= 0 then return c end end
+  return pool[#pool]
+end
+-- « un autre » : différent de l'actuel si possible ; d'abord ceux d'avant 60, puis la meilleure source, puis ceux vus en train de faire un métier
 function NO.Pick(current)
   local list = NO.List()
   if #list == 0 then return nil end
-  local best = list[1].src
-  local pool = {}
-  for _, c in ipairs(list) do if c.src == best and c.name ~= current then pool[#pool + 1] = c end end
-  local active = {}
-  for _, c in ipairs(pool) do if NO.Activity(c.name) then active[#active + 1] = c end end
-  if #active > 0 then pool = active end
-  if #pool == 0 then for _, c in ipairs(list) do if c.name ~= current then pool[#pool + 1] = c end end end
-  if #pool == 0 then return list[1] end
-  return pool[math.random(#pool)]
+  local others = {}
+  for _, c in ipairs(list) do if c.name ~= current then others[#others + 1] = c end end
+  if #others == 0 then return list[1] end
+  others = NO.LowFirst(others)
+  local best = others[1].src   -- NO.List est triée par source
+  local pool, active = {}, {}
+  for _, c in ipairs(others) do
+    if c.src == best then
+      pool[#pool + 1] = c
+      if NO.Activity(c.name) then active[#active + 1] = c end
+    end
+  end
+  return Draw(#active > 0 and active or pool)
 end
 
 ------------------------------------------------------------------------------
@@ -449,6 +493,7 @@ function NO.RequestRoster()
   local mine, _, other = ScanDisplay()
   if not mine then return false end
   NO.dir.index, NO.dir.askedAt = mine, Clock()
+  NO.dir.waitUntil = Clock() + 10   -- seule la liste demandée sera lue (un événement du jeu arrive aussi pour d'autres raisons)
   if other then pcall(_G.SetSelectedDisplayChannel, other) end
   pcall(_G.SetSelectedDisplayChannel, mine)
   return true
@@ -457,6 +502,7 @@ end
 function NO.OnRoster(index, count)
   NO.rosterEv = { n = (NO.rosterEv and NO.rosterEv.n or 0) + 1, index = tostring(Plain(index)), count = tostring(Plain(count)), at = Clock() }
   if index ~= NO.dir.index then return end
+  if Clock() > (NO.dir.waitUntil or -math.huge) then return end   -- pas demandée par nous
   local ci = CI()
   if not (ci and type(ci.GetChannelRosterInfo) == "function" and type(_G.GetChannelDisplayInfo) == "function") then return end
   local okI, nm = pcall(_G.GetChannelDisplayInfo, index)
@@ -553,10 +599,12 @@ function NO.Ask(force)
   if not NO.Visible() or InRaidInstance() or (ns.InCombat and ns.InCombat()) then return false end
   if not force and Clock() - NO._askedAt < NO.ASK_EVERY then return false end
   NO._askedAt = Clock()
+  -- rien ne part avant l'accord du joueur (« Me montrer ») : la page dit que personne ne le voit
+  if not NO.Share() then return false end
   if type(_G.IsInGuild) == "function" and _G.IsInGuild() then Send("Q", "GUILD") end
   local g = GroupKind()
   if g then NO.LearnGroup() Send("Q", g) end
-  if NO.Share() then
+  do
     if not ChannelId() then NO.Join() NO.RosterSoon() end   -- pas encore dans le canal (ou sorti) : on redemande
     if Clock() - (NO.dir.at or -math.huge) > (FromChannel() and NO.DIR_READ or NO.DIR_RETRY) then NO.RequestRoster() end
     NO.AskRoster()
@@ -567,6 +615,7 @@ end
 NO._replied = {}
 NO.rx = { Q = 0, C = 0, P = 0, G = 0, sent = 0, held = 0 }   -- pour le diagnostic : reçus par sorte, réponses envoyées ou retenues
 NO._gAt = {}
+NO._farN = {}
 function NO.OnMessage(prefix, msg, dist, sender)
   if prefix ~= NO.PREFIX or type(msg) ~= "string" or #msg > 250 then return end
   local raw = Plain(sender)
@@ -577,6 +626,7 @@ function NO.OnMessage(prefix, msg, dist, sender)
     NO.selfTest.got, NO.selfTest.dist, NO.selfTest.sender = Clock(), dist, raw
     return
   end
+  if not NO.Visible() then return end   -- hors saison : rien n'est lu ni gardé
   sender = NO.Full(raw)
   if not sender or sender == Me() then return end   -- nom de famille inconnu : on ne retient personne
   do   -- dernier message reçu par voie (pour le diagnostic)
@@ -603,11 +653,17 @@ function NO.OnMessage(prefix, msg, dist, sender)
     if card.gifts then NO.Note(sender, card.gifts, card.distinct) end
     if NO.Add(sender, src, card, raw) and ns.PU_Noel_Changed then pcall(ns.PU_Noel_Changed) end
   elseif msg:sub(1, 2) == "P~" then   -- seulement en réponse à ma demande
-    if not (NO.askedAt[sender] and Clock() - NO.askedAt[sender] < 60) then return end
+    local asked = NO.askedAt[sender]
+    if not (asked and Clock() - asked < 60) then return end
+    -- au plus FAR_MSGS messages par demande et par expéditeur (une nouvelle demande rouvre le relais)
+    local fr = NO._farN[sender]
+    if not fr or fr.asked ~= asked then fr = { asked = asked, n = 0 } NO._farN[sender] = fr end
+    fr.n = fr.n + 1
+    if fr.n > NO.FAR_MSGS then return end
     if NO.Hear(msg) and ns.PU_Noel_Changed then pcall(ns.PU_Noel_Changed) end
   elseif msg:sub(1, 2) == "G~" then
     local g, d = msg:match("^G~(%d+)~(%d+)$")
-    if not g then return end
+    if not g or #g > 6 or #d > 6 then return end
     if Clock() - (NO._gAt[sender] or -999) < 20 then return end   -- un message de cadeau par joueur toutes les 20 s au plus
     NO._gAt[sender] = Clock()
     if NO.Note(sender, g, d) and ns.PU_Noel_Changed then pcall(ns.PU_Noel_Changed) end
@@ -653,18 +709,20 @@ end
 ------------------------------------------------------------------------------
 -- Courrier : préparer (nom, sujet, texte), jamais envoyer
 ------------------------------------------------------------------------------
+-- La lettre est en anglais pour tout le monde (décision de l'utilisateur, 14/12) : les joueurs d'une faction ne partagent pas la même langue.
+-- Les autres langues servent seulement à reconnaître une lettre reçue (GreetingSubjects).
 local GREET = {
   fr = { "Joyeux Noël !", "Joyeux Noël, de la part d'un joueur de ta faction. Bonne fête !" },
-  en = { "Merry Christmas!", "Merry Christmas from a player of your faction. Happy Winter Veil!" },
+  en = { "Merry Christmas!", "Merry Christmas from a player of your faction! Here are some materials to help you level up your professions.\n\nHappy Winter Veil! Pass it on: be someone's secret stranger too!" },
   de = { "Frohe Weihnachten!", "Frohe Weihnachten von einem Spieler deiner Fraktion. Schönes Winterhauchfest!" },
   es = { "¡Feliz Navidad!", "Feliz Navidad de parte de un jugador de tu facción. ¡Felices fiestas!" },
   it = { "Buon Natale!", "Buon Natale da un giocatore della tua fazione. Buone feste!" },
   pt = { "Feliz Natal!", "Feliz Natal de um jogador da sua facção. Boas festas!" },
   ru = { "С Рождеством!", "С Рождеством от игрока вашей фракции. Хорошего праздника!" },
 }
+-- jamais le nom de l'addon ni du site dans la lettre : Blizzard interdit la publicité dans les addons (règle 4 de sa politique)
 function NO.Greeting()
-  local code = ns.LangCode and ns.LangCode() or "fr"
-  local g = GREET[code] or GREET.en
+  local g = GREET.en
   return g[1], g[2]
 end
 function NO.MailOpen()
@@ -698,7 +756,17 @@ end
 
 -- envoi réel : on note le cadeau quand le jeu confirme (MAIL_SEND_SUCCESS), pour le courrier préparé ici ou à la main
 function NO.OnSendMail(target, subject)
-  NO._lastSend = { name = NO.Full(target) or Plain(target), subject = subject, at = Clock() }
+  NO._lastSend = { name = NO.Full(target) or Plain(target), subject = subject, at = Clock(), items = NO._items }
+end
+-- pièces jointes de la lettre en cours d'écriture (relevé à chaque changement : au moment de l'envoi elles sont déjà parties)
+function NO.OnMailItems()
+  if type(_G.GetSendMailItem) ~= "function" then NO._items = nil return end
+  local n = 0
+  for i = 1, 12 do
+    local ok, name = pcall(_G.GetSendMailItem, i)
+    if ok and Plain(name) then n = n + 1 end
+  end
+  NO._items = n
 end
 function NO.OnSendSuccess()
   local l = NO._lastSend
@@ -708,6 +776,7 @@ function NO.OnSendSuccess()
   if not l or Clock() - l.at > 60 then return end
   if not (NO.pending and NO.pending.name == l.name and Clock() - NO.pending.at < 900) then return end
   NO.pending = nil
+  if l.items == 0 then return end   -- une lettre sans objet n'est pas un cadeau
   CountPrepared()
   Log("sent", l.name)
   local st = Store()
@@ -1126,7 +1195,7 @@ function NO.Hear(msg)
   for name, g, d in msg:sub(3):gmatch("([^:;]+):(%d+):(%d+);") do
     n = n + 1
     if n > NO.FAR_MAX then break end
-    if #name <= 60 and name:find("^%S+ %S+$") and not name:find("[%d%p%c]") and NO.Note(name, g, d, true) then new = true end
+    if #g <= 6 and #d <= 6 and #name <= 60 and name:find("^%S+ %S+$") and not name:find("[%d%p%c]") and NO.Note(name, g, d, true) then new = true end
   end
   return new
 end
@@ -1180,21 +1249,31 @@ function NO.ScanInbox()
   local s = Store()
   if not s then return end
   local subjects = GreetingSubjects()
+  local used = {}
   local n = select(1, _G.GetInboxNumItems())
   for i = 1, tonumber(n) or 0 do
     local ok, _, _, sender, subject, money, cod, daysLeft, itemCount = pcall(_G.GetInboxHeaderInfo, i)
     sender, subject = Plain(sender), Plain(subject)
     if ok and type(sender) == "string" and type(subject) == "string" and subjects[subject] and ((tonumber(itemCount) or 0) > 0 or itemCount == true)
       and (tonumber(money) or 0) == 0 and (tonumber(cod) or 0) == 0 then
-      local key = sender .. "|" .. tostring(math.floor((tonumber(daysLeft) or 0) * 10 + 0.5))
-      if not s.seen[key] then
-        s.seen[key] = Now()
+      -- clé = l'ÉCHÉANCE du courrier (maintenant + jours restants), qui ne bouge pas, et pas daysLeft, qui baisse sans cesse.
+      -- Chaque courrier de la boîte est rapproché d'une marque différente (±0,1 jour) : deux vrais courriers du même joueur comptent deux fois.
+      local due = Now() / 86400 + (tonumber(daysLeft) or 0)
+      local hit
+      for j, mk in ipairs(s.mail) do
+        if not used[j] and mk.s == sender and math.abs((tonumber(mk.due) or 0) - due) <= 0.1 then hit = j break end
+      end
+      if hit then used[hit] = true
+      else
+        s.mail[#s.mail + 1] = { s = sender, due = due, t = Now() }
+        used[#s.mail] = true
         Log("recv", NO.Full(sender) or sender)
       end
     end
   end
   -- on oublie les anciennes marques (30 jours au plus)
   for k, t in pairs(s.seen) do if Now() - (tonumber(t) or 0) > 30 * 86400 then s.seen[k] = nil end end
+  for j = #s.mail, 1, -1 do if Now() - (tonumber(s.mail[j].t) or 0) > 30 * 86400 then table.remove(s.mail, j) end end
   if ns.PU_Noel_Changed then pcall(ns.PU_Noel_Changed) end
 end
 
@@ -1364,6 +1443,7 @@ if ns.On then
   end)
   local addFilter = rawget(_G, "ChatFrame_AddMessageEventFilter") or (rawget(_G, "ChatFrameUtil") and _G.ChatFrameUtil.AddMessageEventFilter)
   if type(addFilter) == "function" then pcall(addFilter, "CHAT_MSG_SYSTEM", NO.HideNotFound) end
+  ns.On("MAIL_SEND_INFO_UPDATE", function() pcall(NO.OnMailItems) end)
   ns.On("MAIL_SEND_SUCCESS", function() pcall(NO.OnSendSuccess) end)
   ns.On("MAIL_INBOX_UPDATE", function() if NO.Visible() then pcall(NO.ScanInbox) end end)
   ns.On("PLAYER_ENTERING_WORLD", function()

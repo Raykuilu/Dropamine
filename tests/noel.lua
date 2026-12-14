@@ -74,8 +74,8 @@ check(NO.Need({ { id = "fishing", rank = 75, max = 75 } }) == nil, "aucun besoin
 NO.Add("Zed Vale", 4, nil) NO.Add("Bob Vale", 3, back) NO.Add("Ann Vale", 2, nil) NO.Add("Cyd Vale", 1, nil)
 local list = NO.List()
 check(#list == 4 and list[1].name == "Cyd Vale" and list[2].name == "Ann Vale" and list[3].name == "Bob Vale" and list[4].name == "Zed Vale", "ordre des sources")
-check(NO.Pick(nil).name == "Cyd Vale", "le meilleur canal d'abord")
-check(NO.Pick("Cyd Vale").name == "Cyd Vale" or true, "un autre")   -- un seul joueur au meilleur niveau : on passe au niveau suivant
+check(NO.Pick(nil).name == "Bob Vale", "le seul dont on sait qu'il monte encore (31) passe devant, même trouvé par le groupe")
+check(NO.Pick("Bob Vale").name == "Cyd Vale", "ensuite, la meilleure source d'abord")
 check(NO.Pick("Cyd Vale").name ~= "Cyd Vale", "« un autre » ne répète pas le joueur actuel quand il y en a d'autres")
 check(not NO.Add("Ray Mox", 1, nil), "moi-même jamais proposé")
 NO.Add("Bob Vale-Royaume", 2, nil)
@@ -129,12 +129,14 @@ _G.MailFrame = nil
 ok, why = NO.Prepare("Cyd Vale") check(not ok and why == "Ouvre d'abord une boîte aux lettres.", "boîte fermée : refus")
 _G.MailFrame = { IsShown = function() return true end }
 ok = NO.Prepare("Cyd Vale")
-check(ok and SendMailNameEditBox.text == "Cyd Vale" and SendMailSubjectEditBox.text == "Joyeux Noël !" and SendMailBodyEditBox.text:find("Joyeux Noël"), "courrier rempli : nom, sujet, texte")
+check(ok and SendMailNameEditBox.text == "Cyd Vale" and SendMailSubjectEditBox.text == "Merry Christmas!" and SendMailBodyEditBox.text:find("Merry Christmas"), "courrier rempli : nom, sujet, texte")
 check(money == 0 and SendMailCODButton.checked == false, "jamais d'argent ni de contre-remboursement")
 check(sendCalls == 0, "l'addon n'envoie jamais le courrier")
 check(not SendMailBodyEditBox.text:lower():find("dropamine") and not SendMailBodyEditBox.text:find("http"), "aucune pub dans le texte")
-ns.LangCode = function() return "en" end
-NO.Prepare("Cyd Vale") check(SendMailSubjectEditBox.text == "Merry Christmas!", "texte en anglais")
+check(SendMailBodyEditBox.text:find("be someone's secret stranger too!", 1, true), "la lettre invite à continuer la chaîne")
+check(SendMailBodyEditBox.text:find("to help you level up your professions", 1, true) and #SendMailBodyEditBox.text < 500, "la lettre dit à quoi sert le cadeau et tient dans un courrier")
+for _, l in ipairs({ "en", "de", "ru" }) do ns.LangCode = function() return l end
+NO.Prepare("Cyd Vale") check(SendMailSubjectEditBox.text == "Merry Christmas!", "lettre en anglais pour tous : " .. l) end
 ns.LangCode = function() return "fr" end
 
 -- le jeu confirme l'envoi : carnet et limite du jour (5)
