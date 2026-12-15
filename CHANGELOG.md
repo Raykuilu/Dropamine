@@ -13,6 +13,13 @@ Example:
 Same content in CHANGELOG.fr.md. This file is what CurseForge shows.
 -->
 
+## 3.22.3
+
+> Patch notes in the game
+
+### New
+- **Optional Addon Gazette support.** Patch notes readable in-game with Addon Gazette. No dependency: Dropamine works the same without it.
+
 ## 3.22.2
 
 > A little festive cheer

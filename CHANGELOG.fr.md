@@ -15,6 +15,13 @@ Exemple :
 
 Version française du journal (le journal de référence est CHANGELOG.md, en anglais). Les versions plus anciennes ne sont qu'en anglais.
 
+## 3.22.3
+
+> Les notes de version dans le jeu
+
+### Nouveau
+- **Prise en charge facultative d’Addon Gazette.** Les notes de version se lisent en jeu avec Addon Gazette. Aucune dépendance : Dropamine marche pareil sans lui.
+
 ## 3.22.2
 
 > Un peu de fête
